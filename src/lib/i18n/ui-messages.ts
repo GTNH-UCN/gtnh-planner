@@ -639,6 +639,15 @@ upstream supply	上游供给
 
 Object.assign(UI_MESSAGES, {
   "Search...": "搜索…",
+  "Select, drag, wire": "选择、拖动和连线",
+  "Menus, go back a choice": "菜单、退回上一个选项",
+  "Pan; over a rate, clear it": "平移；指向速率时清除速率",
+  "Screenshot...": "截图…",
+  "edited {0}": "编辑于{0}",
+  "posted {0}": "发布于{0}",
+  "commented {0}": "评论于{0}",
+  "active {0}": "活跃于{0}",
+  "link copied": "链接已复制",
   "Filter...": "筛选…",
   "any": "任意",
   "Plan picture preview": "计划截图预览",

@@ -32,7 +32,7 @@ function Tag({ tier }: { tier: string }) {
 }
 
 function overclockText(facts: PowerFacts): string {
-  if (facts.overclocks === 0) return "none";
+  if (facts.overclocks === 0) return tr("none");
   if (facts.perfect === 0) return String(facts.overclocks);
   return trf`${facts.perfect} perfect, ${facts.overclocks - facts.perfect}`;
 }
@@ -115,7 +115,7 @@ export function PowerFactsPanel({ facts }: { facts: PowerFacts }) {
       <div className="pw-stats">
         {stats.map(([label, value]) => (
           <div key={label} className="pw-stat">
-            <span>{label}</span>
+            <span>{tr(label)}</span>
             <span>{value}</span>
           </div>
         ))}
@@ -131,8 +131,8 @@ export function PowerFactsPanel({ facts }: { facts: PowerFacts }) {
             </span>
           </div>
           <div className="pw-boxes">
-            <Box label={tr("Output")} unit="recipes/s" before={compact(now.runsPerSecond)} after={compact(next.runsPerSecond)} />
-            <Box label={tr("Time")} unit="per recipe" before={seconds(now.duration)} after={seconds(next.duration)} />
+            <Box label={tr("Output")} unit={tr("recipes/s")} before={compact(now.runsPerSecond)} after={compact(next.runsPerSecond)} />
+            <Box label={tr("Time")} unit={tr("per recipe")} before={seconds(now.duration)} after={seconds(next.duration)} />
             <Box label={tr("Draw")} unit="EU/t" before={compact(now.eut)} after={compact(next.eut)} />
           </div>
           <Scale facts={facts} />
@@ -170,11 +170,11 @@ export function PowerGuide({ part }: { part?: "amps" | "tier" | "power" }) {
   ];
   const section = (title: string, rows: Array<[string, string]>, on: boolean) => (
     <div className="pw-guide-sec" data-on={on ? "" : undefined}>
-      <div className="pw-title">{title}</div>
+      <div className="pw-title">{tr(title)}</div>
       {rows.map(([what, how]) => (
         <div key={what} className="pw-guide-row">
-          <span>{what}</span>
-          <span>{how}</span>
+          <span>{tr(what)}</span>
+          <span>{tr(how)}</span>
         </div>
       ))}
     </div>

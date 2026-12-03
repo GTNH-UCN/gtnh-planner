@@ -138,6 +138,18 @@ describe("the mod's top bar", () => {
     expect(onShare).toHaveBeenCalledWith("new");
   });
 
+  it("截图菜单随语言切换，点击仍调用截图操作", async () => {
+    const onScreenshot = vi.fn();
+    setLocale("zh-CN");
+    renderBar({ onScreenshot });
+    await openShare();
+    expect(shareRows()).toContain("截图…");
+    act(() => setLocale("en-US"));
+    expect(shareRows()).toContain("Screenshot...");
+    fireEvent.click(shareRow("Screenshot..."));
+    expect(onScreenshot).toHaveBeenCalledOnce();
+  });
+
   it("Open in the mod is greyed with a tip while no game answers", async () => {
     renderBar();
     await openShare();

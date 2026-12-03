@@ -106,7 +106,7 @@ function ControlsPicture() {
           <span className="sp-mouse">
             <MouseIcon input={input} />
           </span>
-          <span>{text}</span>
+          <span>{tr(text)}</span>
         </div>
       ))}
     </div>

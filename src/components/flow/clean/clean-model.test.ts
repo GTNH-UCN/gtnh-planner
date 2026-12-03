@@ -275,6 +275,45 @@ describe("writing a count", () => {
 describe("the bar along the foot", () => {
   const upToCount = { rule: "upTo" as const, set: 24 };
 
+  it("简中状态栏先翻译再测宽，保留原因枚举、产能及玩家资源名", () => {
+    setLocale("zh-CN");
+    const cases = [
+      ["FULL", "满载", "没有更多需求"],
+      ["BOTTLENECK", "产能瓶颈", "产线需求更高"],
+      ["STARVED", "供应不足", "缺少输入"],
+      ["CLOGGED", "输出堵塞", "输出堵塞"],
+      ["UNUSED", "无需求", "没有设备消耗"],
+      ["LIMITED", "受限", "受到计划限制"],
+    ] as const;
+    for (const [reason, word, say] of cases) {
+      const reading = { capacity: 24, reached: 12, reason };
+      const view = buildFootView(upToCount, reading, ports)!;
+      expect([view.word, view.say, view.frac, view.facts.reason]).toEqual([word, say, "12 / 24", reason]);
+      expect(reading).toEqual({ capacity: 24, reached: 12, reason });
+    }
+    const oxygen = port("input", "FULL 玩家资源");
+    const starved = buildFootView(upToCount, { capacity: 24, reached: 12, reason: "STARVED", resourceKey: oxygen.resourceKey }, { inputs: [oxygen], outputs: [] })!;
+    expect([starved.say, starved.facts.resource]).toEqual(["缺少FULL 玩家资源", "FULL 玩家资源"]);
+    const neck = buildFootView(upToCount, { capacity: 24, reached: 24, reason: "BOTTLENECK", wants: 31 }, ports)!;
+    expect([neck.say, neck.facts.wants]).toEqual(["产线需要 31", 31]);
+    const long = "玩家资源".repeat(50);
+    const clogged = buildFootView(upToCount, { capacity: 24, reached: 12, reason: "CLOGGED", resourceKey: `item:${long}` }, { inputs: [], outputs: [port("output", long)] })!;
+    expect(clogged.say).toBe("输出堵塞");
+  });
+
+  it("简中固定数量的强制输入说明覆盖单项与多项，保留速率和事实", () => {
+    setLocale("zh-CN");
+    const oxygen = port("input", "FULL", { number: "720", unit: "L/s" });
+    const fed = { inputs: [oxygen], outputs: [] };
+    const one = buildFootView({ rule: "exact", set: 1 }, undefined, fed)!;
+    expect([one.word, one.say, one.facts.reason, one.facts.forced]).toEqual(["强制输入", "720 L/s FULL，以维持运行", "FORCED", ["720 L/s FULL"]]);
+    const several = buildFootView({ rule: "exact", set: 2 }, undefined, fed)!;
+    expect(several.say).toBe("720 L/s FULL，以维持 2 的运行量");
+    const multi = buildFootView({ rule: "exact", set: 2 }, undefined, { inputs: [oxygen, port("input", "水", { number: "10", unit: "L/s" })], outputs: [] })!;
+    expect(multi.say).toBe("720 L/s FULL及另 1 种输入");
+    expect(multi.facts.forced).toEqual(["720 L/s FULL", "10 L/s 水"]);
+  });
+
   it("fills to reached over the count, with the reason's word, line and fraction", () => {
     const starved = buildFootView(
       upToCount,

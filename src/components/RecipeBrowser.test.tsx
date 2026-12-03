@@ -198,6 +198,30 @@ describe("RecipeBrowser", () => {
     cleanup();
   });
 
+  it("物品栏的六种显示筛选跟随语言切换，保持查询与工程", async () => {
+    useFactoryStore.setState({ dataset: {
+      schemaVersion: 1, datasetVersionId: datasetVersion.id, gtnhVersion: "test", sourceInfo: datasetVersion.sourceInfo,
+      resources: [], resourceIndex: [], recipes: [], oreDictionary: {}, recipeMaps: [], generatedAt: "",
+    } });
+    setLocale("zh-CN");
+    render(<RecipeBrowser onLoadDatasetVersion={() => {}} />);
+    await screen.findByText("第 1/1 页");
+    const project = useFactoryStore.getState().project;
+    const result = useFactoryStore.getState().lastResult;
+    const requests = vi.mocked(queryRecipeDatasetRecipes).mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "显示与排序" }));
+    for (const name of ["全部", "仅物品", "仅流体", "在此画布上", "作物产出", "蜜蜂产出"]) {
+      expect(screen.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeTruthy();
+    }
+    act(() => setLocale("en-US"));
+    for (const name of ["Everything", "Items only", "Fluids only", "On this board", "Grown by crops", "Made by bees"]) {
+      expect(screen.getByRole("menuitem", { name: new RegExp(`^${name}`) })).toBeTruthy();
+    }
+    expect(vi.mocked(queryRecipeDatasetRecipes).mock.calls).toHaveLength(requests);
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(result);
+  });
+
   it("导览在简中和英文均能定位实际查询卡片并添加配方", async () => {
     const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 260, 100));
     try {

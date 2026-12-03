@@ -451,7 +451,7 @@ export function SetupsGrid({
                   setQuery((current) => withAuthor(current, detailPlan.authorName ?? ""));
                 }
               : undefined,
-            when: `posted ${formatRelativeDate(detailPlan.createdAt)}`,
+            when: trf`posted ${formatRelativeDate(detailPlan.createdAt)}`,
             tier: detailPlan.highestTier,
             machines: detailPlan.machineCount,
             euT: detailPlan.totalEuT,
@@ -588,14 +588,14 @@ export function SetupsGrid({
                     onCreator={plan.authorName ? () => setQuery((current) => withAuthor(current, plan.authorName ?? "")) : undefined}
                     when={
                       copiedId === plan.id
-                        ? "link copied"
+                        ? tr("link copied")
                         : sort === "commented" && plan.lastCommentAt
-                          ? `commented ${formatRelativeDate(plan.lastCommentAt)}`
+                          ? trf`commented ${formatRelativeDate(plan.lastCommentAt)}`
                           : sort === "active" && plan.lastActivityAt
-                            ? `active ${formatRelativeDate(plan.lastActivityAt)}`
+                            ? trf`active ${formatRelativeDate(plan.lastActivityAt)}`
                             : wasEdited(plan)
-                              ? `edited ${formatRelativeDate(plan.updatedAt ?? plan.createdAt)}`
-                              : `posted ${formatRelativeDate(plan.createdAt)}`
+                              ? trf`edited ${formatRelativeDate(plan.updatedAt ?? plan.createdAt)}`
+                              : trf`posted ${formatRelativeDate(plan.createdAt)}`
                     }
                     tier={plan.highestTier}
                     onTier={

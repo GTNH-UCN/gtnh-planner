@@ -555,7 +555,7 @@ export function LibraryPage() {
                   name: detailDesign.name,
                   icon: detailDesign.icon,
                   creator: folders.find((folder) => folder.id === detailDesign.folderId)?.name,
-                  when: `edited ${formatRelativeDate(detailDesign.updatedAt)}`,
+                  when: trf`edited ${formatRelativeDate(detailDesign.updatedAt)}`,
                   tier: detailDesign.stats?.tier,
                   machines: detailDesign.stats?.machines,
                   euT: detailDesign.stats?.euT,

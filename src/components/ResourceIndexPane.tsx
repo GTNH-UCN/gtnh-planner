@@ -982,7 +982,7 @@ function NeiListMenu({
           minWidth={170}
           entries={[
             ...RESOURCE_FILTER_CHOICES.map((choice, index) => ({
-              label: choice.menu,
+              label: tr(choice.menu),
               detail: index === 0 ? tr("Show") : undefined,
               current: filter === choice.mode,
               onSelect: () => onFilter(choice.mode),

@@ -7134,6 +7134,7 @@ const SelectionActionsBar = memo(function SelectionActionsBar({
         <button
           type="button"
           onClick={onCombine}
+          data-ui-label={`Combine ${selectionCount}`}
           {...tipAttrs(COMBINE_TIP)}
           className="flex h-9 items-center gap-1.5 whitespace-nowrap border-2 border-[var(--selection)] bg-[#0b5563] px-3 font-mono text-[12px] font-bold text-white shadow-[inset_2px_2px_0_var(--selection-soft),inset_-2px_-2px_0_#063640] hover:brightness-110"
         >

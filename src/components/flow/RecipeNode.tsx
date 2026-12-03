@@ -4835,8 +4835,8 @@ function CropConfigPanel({
           1,
           31,
           control.id === CROP_GROWTH_STAT_CONTROL_ID
-            ? "Higher ripens sooner"
-            : "Higher drops more per harvest",
+            ? tr("Higher ripens sooner")
+            : tr("Higher drops more per harvest"),
         );
       }
       case CROP_IF_GROWTH_UNIT_CONTROL_ID:
@@ -4846,9 +4846,9 @@ function CropConfigPanel({
           0,
           setup.overclocks > 0 ? 0 : setup.growthUnits + remaining,
           setup.overclocks > 0
-            ? "The Overclocked unit replaces these"
-            : `+${setup.growthUnits * 100}% growth speed`,
-          setup.overclocks > 0 ? "The Overclocked unit replaces these" : "No free upgrade slot",
+            ? tr("The Overclocked unit replaces these")
+            : trf`+${setup.growthUnits * 100}% growth speed`,
+          setup.overclocks > 0 ? tr("The Overclocked unit replaces these") : tr("No free upgrade slot"),
         );
       case CROP_IF_FERTILIZER_UNIT_CONTROL_ID:
         return stepperRow(
@@ -4856,8 +4856,8 @@ function CropConfigPanel({
           setup.fertilizerUnits,
           0,
           Math.min(1, setup.fertilizerUnits + remaining),
-          setup.fertilizerUnits > 0 ? "×1.5 speed · +0.5 harvest rounds" : "Feeds enriched fertilizer",
-          remaining === 0 && setup.fertilizerUnits === 0 ? "No free upgrade slot" : "The farm fits one",
+          setup.fertilizerUnits > 0 ? tr("×1.5 speed · +0.5 harvest rounds") : tr("Feeds enriched fertilizer"),
+          remaining === 0 && setup.fertilizerUnits === 0 ? tr("No free upgrade slot") : tr("The farm fits one"),
         );
       case CROP_IF_HARVEST_UNIT_CONTROL_ID:
         return stepperRow(
@@ -4865,8 +4865,8 @@ function CropConfigPanel({
           setup.harvestUnits,
           0,
           Math.min(2, setup.harvestUnits + remaining),
-          `×${(1 + setup.harvestUnits * 0.2).toFixed(1)} harvest rounds`,
-          remaining === 0 && setup.harvestUnits < 2 ? "No free upgrade slot" : "The farm fits two",
+          trf`×${(1 + setup.harvestUnits * 0.2).toFixed(1)} harvest rounds`,
+          remaining === 0 && setup.harvestUnits < 2 ? tr("No free upgrade slot") : tr("The farm fits two"),
         );
       case CROP_IF_ENVIRONMENT_UNIT_CONTROL_ID: {
         // A card adds a liked biome TAG, which stacks with the biome's own
@@ -4883,8 +4883,8 @@ function CropConfigPanel({
           setup.environmentUnits,
           0,
           Math.min(2, setup.environmentUnits + remaining),
-          `+${withCards.biomeBonus - withoutCards.biomeBonus} biome score in this biome`,
-          remaining === 0 && setup.environmentUnits < 2 ? "No free upgrade slot" : "The farm fits two",
+          trf`+${withCards.biomeBonus - withoutCards.biomeBonus} biome score in this biome`,
+          remaining === 0 && setup.environmentUnits < 2 ? tr("No free upgrade slot") : tr("The farm fits two"),
         );
       }
       case CROP_IF_OVERCLOCK_CONTROL_ID: {
@@ -4896,9 +4896,9 @@ function CropConfigPanel({
           0,
           belowZpm || noSlot ? setup.overclocks : 6,
           setup.overclocks > 0
-            ? `×${2 ** setup.overclocks} output · ×${4 ** setup.overclocks} EU`
-            : "Doubles output, quadruples EU, per step",
-          belowZpm ? "Needs a ZPM seed bed or better" : "No free upgrade slot",
+            ? trf`×${2 ** setup.overclocks} output · ×${4 ** setup.overclocks} EU`
+            : tr("Doubles output, quadruples EU, per step"),
+          belowZpm ? tr("Needs a ZPM seed bed or better") : tr("No free upgrade slot"),
         );
       }
       default:
@@ -5251,8 +5251,8 @@ function cropControlHelp(recipe: Recipe, controlId: string): ReactNode {
   }
   const meta = (recipe.metadata as { cropsNh?: { biomeTags?: string[] } } | undefined)?.cropsNh;
   const biomeTags = Array.isArray(meta?.biomeTags) ? meta.biomeTags : [];
-  const good = (text: string) => <span style={{ color: CROP_HELP_GOOD }}>{text}</span>;
-  const bad = (text: string) => <span style={{ color: CROP_HELP_BAD }}>{text}</span>;
+  const good = (text: string) => <span style={{ color: CROP_HELP_GOOD }}>{tr(text)}</span>;
+  const bad = (text: string) => <span style={{ color: CROP_HELP_BAD }}>{tr(text)}</span>;
 
   switch (controlId) {
     case "cropGrowthStat":

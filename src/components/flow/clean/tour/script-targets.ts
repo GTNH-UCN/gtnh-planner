@@ -18,6 +18,7 @@ import {
   type Target,
 } from "./targets";
 import { getBoardBridge } from "./TourBridge";
+import { tourDesignId } from "./sandbox";
 
 /**
  * Where the script's steps point, by name, for the website's planner: the items column, the recipe search, a
@@ -284,6 +285,12 @@ export const forcedRow = (cardIndex: number, side: "Input" | "Output", name: str
 // endregion
 
 // region The top bar and the chrome
+
+/** 按沙盒保存的设计身份定位桌面标签名称，避开标签关闭按钮。 */
+export const tourPlanTab: Target = () => {
+  const id = tourDesignId();
+  return id ? q(`.mt-tab[data-design-id="${CSS.escape(id)}"] .mt-name`) : null;
+};
 
 /** A key of the board's toolbars or the app's header by its label or title. */
 export const topKey = (re: RegExp): Target => () => {

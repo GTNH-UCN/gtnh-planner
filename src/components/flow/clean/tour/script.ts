@@ -47,6 +47,7 @@ import {
   spareBlock,
   storageCount,
   topKey,
+  tourPlanTab,
   undoKey,
 } from "./script-targets";
 import { card, css, keepDetail, portRow, textOf, within, type Target } from "./targets";
@@ -571,6 +572,15 @@ const forcedWired: Step = {
   id: "forced-wired",
   actions: [
     ...searchFromPort(portRow(0, "Input", "Oxygen"), 0, "the oxygen input"),
+    // 完整数据集的产氧配方有数十页；在原端口搜索内按水筛选，保留添加时的自动连线。
+    A.when(
+      () => within(recipeOverlay, 'input[data-ui-label="Filter recipes by name"]')() === null,
+      A.click(overlayKey("Filter recipes by name")),
+    ),
+    A.type(within(recipeOverlay, 'input[data-ui-label="Filter recipes by name"]'), "water", {
+      get label() { return tr("Filter recipes by name"); },
+    }),
+    A.until(recipePageSettled, "water recipes", 20000),
     ...openMachineTab(ELECTROLYZER, "the electrolyzer"),
     ...pageToRecipe(ELECTROLYZER, WATER_TO_OXYGEN, "the electrolyzer's recipe"),
     A.show(addRecipe(ELECTROLYZER, WATER_TO_OXYGEN)),
@@ -768,10 +778,10 @@ const stickyNote: Step = {
     }),
     A.until(() => css(".sn")() !== null, "the note"),
     A.wait(300),
-    A.type(css(".sn-area"), "Hydrogen comes from the electrolyzers by the door.", {
+    (context) => A.type(css(".sn-area"), tr("Hydrogen comes from the electrolyzers by the door."), {
       keep: true,
       get label() { return tr("the note's text"); },
-    }),
+    })(context),
     A.wait(300),
     A.click(boardSpot(0.5, 0.92), { get label() { return tr("free board"); } }),
     A.wait(300),
@@ -835,8 +845,8 @@ const taskStep: Step = {
 
 // endregion
 
-// The Community shelf, in the library Plans opens.
-const libraryTab: Target = textOf(".ml-tab", /^COMMUNITY/);
+// 社区标签的计数不属于文案；只按标题识别，避免误将已打开的计划库关闭。
+const libraryTab: Target = textOf("[data-mod-library] .ml-tab > span", /^COMMUNITY$/);
 
 const libraryStep: Step = {
   id: "library",
@@ -852,7 +862,7 @@ const libraryStep: Step = {
 const newPlan: Step = {
   id: "new-plan",
   actions: [
-    A.click(textOf("[data-design-id]", /^Tour plan/), { get label() { return tr("the Tour plan tab"); } }),
+    A.click(tourPlanTab, { get label() { return tr("the Tour plan tab"); } }),
     A.wait(600),
   ],
   note: {

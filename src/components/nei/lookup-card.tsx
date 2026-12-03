@@ -322,7 +322,7 @@ export const LookupRecipeCard = memo(function LookupRecipeCard({
     const keptHere = !isRecipeInputConsumed(chip.raw);
     const free = keptHere && isFreeRecipeInput(chip.raw) && !isControllerSlotInput(chip.raw);
     const amount: ChipAmount = keptHere
-      ? { text: free ? "free" : tr("not used up") }
+      ? { text: free ? tr("free") : tr("not used up") }
       : rateView === "eu"
         ? formatChipEnergy(chip.resource, "input", eut, durationTicks)
         : formatChipAmount(chip.resource, rateView, durationTicks, ratioDivisor);
@@ -712,7 +712,7 @@ function LookupRow({
   const consumeChance = (resource as { consumeChance?: number }).consumeChance;
   const consumeText =
     consumeChance !== undefined && consumeChance < 1
-      ? `Used up ${Math.round(consumeChance * 1000) / 10}% of runs, counted in`
+      ? trf`Used up ${Math.round(consumeChance * 1000) / 10}% of runs, counted in`
       : undefined;
   const unit = amount.unit ?? "";
   const nameSmall = mcTextWidth(name) > 71;
@@ -728,7 +728,7 @@ function LookupRow({
     const extra = [
       ...(reading ? [reading] : []),
       ...(tip ? [tip] : []),
-      ...(chanceText ? [`${chanceText} chance, counted in`] : []),
+      ...(chanceText ? [trf`${chanceText} chance, counted in`] : []),
       ...(consumeText ? [consumeText] : []),
     ];
     const out = itemTipLines({ name, id: resource.id, tooltip: resource.tooltip, extra });

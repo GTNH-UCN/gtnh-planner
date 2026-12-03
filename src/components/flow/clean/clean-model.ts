@@ -745,8 +745,8 @@ export function buildFootView(
           : undefined;
       })
       .filter((name): name is string => name !== undefined);
-    const upstream = (upTo.upstream ?? []).map((id) => cardName(id) ?? "a card");
-    const word = loop ? tr(LOOP_WORD[loop]) : (reason ?? "");
+    const upstream = (upTo.upstream ?? []).map((id) => cardName(id) ?? tr("a card"));
+    const word = loop ? tr(LOOP_WORD[loop]) : tr(reason ?? "");
     const room =
       FOOT_TEXT -
       (word ? measureClean(word, FOOT_SIZE) + FOOT_GAP : 0) -
@@ -754,25 +754,25 @@ export function buildFootView(
       FOOT_GAP;
     const lines: string[] =
       reason === "FULL"
-        ? ["nothing wants more"]
+        ? [tr("nothing wants more")]
         : reason === "BOTTLENECK"
           ? wants !== undefined
-            ? [`the line wants ${fmt(wants)}`, `wants ${fmt(wants)}`]
-            : ["the line wants more"]
+            ? [trf`the line wants ${fmt(wants)}`, trf`wants ${fmt(wants)}`]
+            : [tr("the line wants more")]
           : reason === "STARVED"
             ? resource
-              ? [`short of ${resource}`, "short of an input"]
-              : ["short of an input"]
+              ? [trf`short of ${resource}`, tr("short of an input")]
+              : [tr("short of an input")]
             : reason === "CLOGGED" || loop === "clog"
               ? resource
-                ? [`${resource} has nowhere to go`, `nowhere for ${resource}`, "an output backs up"]
-                : ["an output backs up"]
+                ? [trf`${resource} has nowhere to go`, trf`nowhere for ${resource}`, tr("an output backs up")]
+                : [tr("an output backs up")]
               : reason === "UNUSED"
                 ? resource
-                  ? [`nothing takes ${resource}`, "nothing takes it"]
-                  : ["nothing takes it"]
+                  ? [trf`nothing takes ${resource}`, tr("nothing takes it")]
+                  : [tr("nothing takes it")]
                 : reason === "LIMITED"
-                  ? ["the plan holds it back", "held back"]
+                  ? [tr("the plan holds it back"), tr("held back")]
                   : [];
     return {
       tone: loop ? LOOP_FOOT_TONE[loop] : reason ? FOOT_TONE[reason] : "plain",
@@ -801,16 +801,16 @@ export function buildFootView(
     const first = forced[0]!;
     const rate = `${first.forced!.number}${first.forced!.unit ? ` ${first.forced!.unit}` : ""}`;
     const set = count.set ?? 0;
-    const keep = set === 1 ? "to keep it running" : `to keep all ${fmt(set)} running`;
-    const word = "FORCED IN";
+    const keep = set === 1 ? tr("to keep it running") : trf`to keep all ${fmt(set)} running`;
+    const word = tr("FORCED IN");
     const room = FOOT_TEXT - measureClean(word, FOOT_SIZE) - FOOT_GAP;
     const lines =
       forced.length === 1
-        ? [`${rate} of ${first.name} ${keep}`, `${rate} of ${first.name}`, rate]
+        ? [trf`${rate} of ${first.name} ${keep}`, trf`${rate} of ${first.name}`, rate]
         : [
-            `${rate} of ${first.name} and ${forced.length - 1} more`,
-            `${first.name} and ${forced.length - 1} more`,
-            `${forced.length} inputs`,
+            trf`${rate} of ${first.name} and ${forced.length - 1} more`,
+            trf`${first.name} and ${forced.length - 1} more`,
+            trf`${forced.length} inputs`,
           ];
     return {
       tone: "forced",

@@ -1,6 +1,6 @@
 "use client";
 
-import { tr } from "@/lib/i18n";
+import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { create } from "zustand";
 import { ChromeMenu, type ChromeAnchor, type MenuEntry } from "@/components/chrome/ChromeMenu";
@@ -90,7 +90,7 @@ export function AddToTaskMenu() {
   const entries: MenuEntry[] = [
     ...boards.map((board) => ({
       label: board.name,
-      detail: board.tasks === 0 ? "" : `${board.tasks} ${board.tasks === 1 ? "task" : "tasks"}`,
+      detail: board.tasks === 0 ? "" : board.tasks === 1 ? tr("1 task") : trf`${board.tasks} tasks`,
       // The menu stays open for the second step: the row's own close is undone by the next menu opening.
       onSelect: () => {
         const anchor = open.anchor;

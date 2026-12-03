@@ -444,6 +444,35 @@ Any amount	任意数量
 Can't be met	无法满足
 Type a rate	输入速率
 Step by 1 (Ctrl 10, Shift 100)	每次调整 1（Ctrl 为 10，Shift 为 100）
+FULL	满载
+CLOGGED	输出堵塞
+UNUSED	无需求
+LIMITED	受限
+a card	一张卡片
+nothing wants more	没有更多需求
+the line wants {0}	产线需要 {0}
+wants {0}	需要 {0}
+the line wants more	产线需求更高
+short of {0}	缺少{0}
+short of an input	缺少输入
+{0} has nowhere to go	{0}无处输出
+nowhere for {0}	{0}无处输出
+an output backs up	输出堵塞
+nothing takes {0}	没有设备消耗{0}
+nothing takes it	没有设备消耗
+the plan holds it back	受到计划限制
+held back	受到限制
+to keep it running	以维持运行
+to keep all {0} running	以维持 {0} 的运行量
+{0} of {1} {2}	{0} {1}，{2}
+{0} of {1}	{0} {1}
+{0} of {1} and {2} more	{0} {1}及另 {2} 种输入
+{0} and {1} more	{0}及另 {1} 种输入
+{0} inputs	{0} 种输入
+Items only	仅物品
+Fluids only	仅流体
+Grown by crops	作物产出
+Made by bees	蜜蜂产出
 `.trim().split("\n").map((line) => {
   const [source, ...translation] = line.split("\t");
   return [source, translation.join("\t")];

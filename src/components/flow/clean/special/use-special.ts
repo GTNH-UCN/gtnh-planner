@@ -441,9 +441,9 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
   const strip = layoutStrip(
     stripRows.map((row) => ({
       id: row.id,
-      label: row.label,
-      value: row.value,
-      title: `${row.label}: ${row.value}`,
+      label: powerLabel(row.label),
+      value: powerLabel(row.value),
+      title: `${powerLabel(row.label)}: ${powerLabel(row.value)}`,
     })),
   );
   const chips: SpecialChip[] = strip.chips.map((chip) => {
@@ -535,16 +535,18 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
     ...base.context,
     machineHandlers: [],
     settings: [],
-    readings: info.stats,
+    readings: info.stats.map((row) => ({ ...row, label: powerLabel(row.label), value: powerText(row.value) })),
     sheet: {
       kind: "rows",
-      foot: "Pinned settings show on the card. Click, right-click or scroll to change.",
+      foot: tr("Pinned settings show on the card. Click, right-click or scroll to change."),
       rows: rows.map(
         (row): SheetRow => ({
           id: row.id,
-          label: row.label,
-          value: row.value,
-          options: row.setting.type === "select" ? row.setting.options : undefined,
+          label: powerLabel(row.label),
+          value: powerLabel(row.value),
+          options: row.setting.type === "select"
+            ? row.setting.options.map((option) => ({ ...option, label: powerLabel(option.label) }))
+            : undefined,
           currentKey: row.key,
           number:
             row.setting.type === "number"
@@ -824,7 +826,7 @@ export function useHolderCardModel(
       {
         id: "mode",
         label: tr("Mode"),
-        value: dial.mode === "supply" ? "Supply" : "Request",
+        value: tr(dial.mode === "supply" ? "Supply" : "Request"),
         title: tr("Which way the card faces."),
       },
       {
@@ -923,7 +925,7 @@ export function useHolderCardModel(
             {
               id: "mode",
               label: tr("Mode"),
-              value: dial.mode === "supply" ? "Supply" : "Request",
+              value: tr(dial.mode === "supply" ? "Supply" : "Request"),
               options: [
                 { key: "supply", label: tr("Supply") },
                 { key: "request", label: tr("Request") },

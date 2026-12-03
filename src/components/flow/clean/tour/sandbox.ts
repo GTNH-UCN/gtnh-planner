@@ -1,6 +1,7 @@
 "use client";
 
 import { createNewProject } from "@/examples";
+import { tr } from "@/lib/i18n";
 import type { FactoryProject } from "@/lib/model/types";
 import { leaveLibrary } from "@/lib/library/library-tab";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
@@ -36,7 +37,7 @@ export function sandboxActive(): boolean {
 
 /** A fresh plan for the tour: the new-design project in the merged mode, named for the tour. */
 export function tourProject(): FactoryProject {
-  return { ...structuredClone(createNewProject()), name: TOUR_PLAN_NAME, planMode: true };
+  return { ...structuredClone(createNewProject()), name: tr(TOUR_PLAN_NAME), planMode: true };
 }
 
 export async function enterSandbox(): Promise<void> {
@@ -53,7 +54,8 @@ export async function enterSandbox(): Promise<void> {
   if (prior) await designs.saveActiveProject(prior, factory.project);
   leaveWelcomeTab();
   leaveLibrary();
-  await designs.importProjectAsDesign(tourProject(), TOUR_PLAN_NAME);
+  const project = tourProject();
+  await designs.importProjectAsDesign(project, project.name);
   saved.tourDesignId = useDesignStore.getState().activeDesignId;
   saved.known = new Set(useDesignStore.getState().designs.map((d) => d.id));
   // The tour shows its own board: the map on.
@@ -76,6 +78,11 @@ function madeByTour(s: Saved): string[] {
 /** The design in front of the player, so a step's start can name it. */
 export function currentDesignId(): string | undefined {
   return useDesignStore.getState().activeDesignId;
+}
+
+/** 导览自身的设计身份，避免本地化名称、同名设计或标签附文影响定位。 */
+export function tourDesignId(): string | undefined {
+  return saved?.tourDesignId;
 }
 
 /**

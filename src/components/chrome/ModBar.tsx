@@ -167,7 +167,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
     { label: tr("Copy plan link"), ruleAbove: LIVE, onSelect: () => void copyPlanLink(plan()) },
     { label: tr("Copy plan code"), onSelect: () => void copyPlanCode(plan()) },
     { label: tr("Export plan file"), onSelect: () => downloadPlanFile(plan()) },
-    { label: "Screenshot...", onSelect: onScreenshot },
+    { label: tr("Screenshot..."), onSelect: onScreenshot },
     openInModRow(modReach, plan),
     ...libraryRows(Boolean(linkedPost), onShare, { disabled: isReadOnly, taskBoard: isTaskBoardPlan }).map(({ detail, ...row }, index) => {
       void detail;

@@ -352,7 +352,7 @@ export function LibraryDetail({
                   {entry.onEdit ? (
                     <IconKey
                       label={tr("Edit the name, description and tags")}
-                      word="Edit"
+                      word={tr("Edit")}
                       onClick={() =>
                         setEditing({
                           name: entry.name,

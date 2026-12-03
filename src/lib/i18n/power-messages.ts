@@ -1,5 +1,18 @@
 /** 内置发电设备的固定界面说明；燃料身份仍由原始数据表决定。 */
 export const POWER_MESSAGES: Record<string, string> = Object.fromEntries(`
+Time / recipe	单次耗时
+Recipes / second	每秒配方次数
+EU / recipe	单次耗能
+recipes/s	配方/s
+per recipe	每次配方
+Type amps	输入电流
+Click	单击
+Right click	右键单击
+Click, wheel up	单击或向上滚动
+Right click, wheel down	右键单击或向下滚动
+×4 or ÷4	×4 或 ÷4
+Ctrl+Wheel	Ctrl+滚轮
+Shift+Wheel	Shift+滚轮
 A 3x3x3 tank that fills itself with water from the sky.	3×3×3 水箱，从露天环境收集水。
 A materials machine with a power bill.	处理材料并消耗电力的机器。
 A preset rod layout heating coolant.	使用预设燃料棒布局加热冷却液。
