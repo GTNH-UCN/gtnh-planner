@@ -137,8 +137,12 @@ export function normalizeSearchText(value: string): string {
 }
 
 export function splitSearchTokens(value: string): string[] {
+  // Unicode-aware: CJK (and other non-Latin) names must survive tokenization
+  // as whole runs, or datasets localized into those scripts become
+  // unsearchable — the matcher already handles substring/prefix scoring
+  // within a token, which is what CJK queries need.
   return normalizeSearchText(value)
-    .split(/[^a-z0-9]+/i)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 }
 
