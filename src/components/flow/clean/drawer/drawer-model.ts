@@ -302,7 +302,7 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
               rows: [{ label: tr("At its makers"), value: `${spillText} ${unitLabel}` }],
               notes: [
                 {
-                  text: `Its makers make ${spillText} ${unitLabel} more than its users take. They force it out themselves; this adds it up.`,
+                  text: trf`Its makers make ${spillText} ${unitLabel} more than its users take. They force it out themselves; this adds it up.`,
                   tone: "muted",
                 },
               ],

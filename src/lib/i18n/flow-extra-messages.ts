@@ -98,6 +98,7 @@ No rate yet	尚未设置速率
 Type (2.5k, 1/3)	输入数值（支持 2.5k、1/3）
 +1, Ctrl 10, Shift 100	每次 1；Ctrl 为 10，Shift 为 100
 Its makers put in what its users take out.	上游存入的数量与下游取出的数量相同。
+Its makers make {0} {1} more than its users take. They force it out themselves; this adds it up.	上游比下游多产出 {0} {1}。多余部分在上游形成强制输出，此处显示合计。
 Unconnected	未连接
 Reaches only {0} of its {1} {2} target	目标为 {1} {2}，仅能达到 {0}
 Wire to a card	连线到卡片

@@ -47,19 +47,23 @@ prefix included); bees, crops, veins, mobs and underground fluids keep theirs by
 - Prefer data exported from NEI or the runtime over hand-written tables and fallbacks.
 - A missing recipe: check the raw oracle export first, then the mod source at the pack's
   exact GT tag.
-- A map with one uncapped machine family carries no `machineHandlers` by design; a lone
-  capped singleblock keeps its handler (below).
+- A lone uncapped machine family omits `machineHandlers` only when its handler has no
+  stable `single:` or `machine:` id. Preserve stable-identity and capped handlers even
+  when they are the map's only family, so identity and tier limits survive.
 - Never parse tooltips globally. Multiblock stats come from tooltips only for catalysts
   flagged `multiblock` (`isMultiblockCatalyst` in `machine-configs.mjs`); singleblocks read
   only `Voltage IN` and `Machine Type`.
 - Fold singleblock tier variants into one family (Liquefying Suckers are Fluid
   Extractors); multiblocks stay separate handlers (Large Fluid Extractor, Steam
   Separator). A map with one real family keeps the map name.
-- Singleblock families: group voltage-input singleblocks by Java class plus their
-  `Machine Type` tooltip (else recipe-map membership), named from the lowest tier. Keep a
-  lone capped handler, or its `maximumTier` disappears. Exam:
-  `scripts/singleblock-tiers.test.mjs`. A multiblock whose name collides with a
-  singleblock gets its own id.
+- Singleblock families with a known voltage tier and `sourceClass`: prefer exported
+  `recipeMapId` plus `sourceClass`, named from the lowest tier. Without `recipeMapId`,
+  the legacy path requires a `Voltage IN` tooltip and groups by `sourceClass` plus
+  `Machine Type` (else the recipe-map name). Other catalysts group by resource id when
+  `recipeMapId` is present, else by normalized label. Localized labels do not replace
+  stable ids. Exams: `scripts/singleblock-tiers.test.mjs` and
+  `scripts/machine-identities.test.mjs`. A multiblock whose name collides with a
+  singleblock keeps its own id.
 - Concrete items carry their oredict membership.
 - What a slot accepts (`mAltFluidInputs`, `mOreDictAlt`) stays on that recipe's input. The
   catalog and the resource index carry only item-level alternatives: the server gives

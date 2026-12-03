@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { setLocale } from "@/lib/i18n";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesignSummary } from "@/lib/designs/design-library";
 import { stampOpened, resetLastOpenForTests } from "@/lib/library/last-open";
@@ -17,9 +17,9 @@ vi.mock("@/components/library/SetupsGrid", () => ({
     { value: "top", label: "Top voted" },
     { value: "active", label: "Recently active" },
   ],
-  SetupsGrid: ({ onTotal }: { onTotal?: (n: number) => void }) => {
+  SetupsGrid: ({ onTotal, filters }: { onTotal?: (n: number) => void; filters?: { maxTier: string } }) => {
     onTotal?.(7);
-    return <div data-testid="public-grid">grid</div>;
+    return <div data-testid="public-grid" data-max-tier={filters?.maxTier}>grid</div>;
   },
 }));
 
@@ -146,6 +146,21 @@ describe("the library", () => {
     render(<ModLibrary />);
     expect(document.querySelector("[data-signed-in-as]")?.textContent).toBe("Signed in as arodoid");
     expect(document.querySelector(".ml-account")).toBeNull();
+  });
+
+  it("选择等级后随语言切换更新按钮文案，保留实际筛选等级", () => {
+    render(<ModLibrary />);
+    fireEvent.click(screen.getByText("COMMUNITY"));
+    fireEvent.click(screen.getByText("Any tier"));
+    fireEvent.click(screen.getByText("Up to HV"));
+    const tier = () => [...document.querySelectorAll(".ml-drop")].at(-1)?.textContent;
+    expect(tier()).toBe("Up to HV");
+    expect(screen.getByTestId("public-grid").getAttribute("data-max-tier")).toBe("3");
+    act(() => setLocale("zh-CN"));
+    expect(tier()).toBe("最多 HV");
+    expect(screen.getByTestId("public-grid").getAttribute("data-max-tier")).toBe("3");
+    act(() => setLocale("en-US"));
+    expect(tier()).toBe("Up to HV");
   });
 });
 

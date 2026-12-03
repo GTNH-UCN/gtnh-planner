@@ -320,3 +320,24 @@ it("抽屉保留资源双语名，语言切换只更新展示", () => {
   expect(container.querySelector(".cd-name")?.textContent).toBe("铜粉");
   expect(useFactoryStore.getState().project).toBe(project);
 });
+
+it("缓冲抽屉的溢出说明随语言更新，合计速率和求解结果保持原样", () => {
+  const s = storage();
+  load(s, { unanchored: [] });
+  const before = useFactoryStore.getState().lastResult;
+  useFactoryStore.setState({ lastResult: { ...before, plan: { ...before.plan!, spills: [
+    { nodeId: "maker", drawerId: s.id, portKey: "output", resourceKey: "item:mock:dust", perSecond: 80 },
+  ] } } });
+  const result = useFactoryStore.getState().lastResult;
+  const { container } = renderDrawer(s, "buffer", 20);
+  const spill = container.querySelector(".cd-forced")!;
+  const note = () => JSON.parse(spill.getAttribute("data-tip")!).notes[0].text;
+  expect(note()).toBe("Its makers make 80 /s more than its users take. They force it out themselves; this adds it up.");
+  act(() => setLocale("zh-CN"));
+  expect(note()).toBe("上游比下游多产出 80 /s。多余部分在上游形成强制输出，此处显示合计。");
+  expect(spill.querySelector(".cd-forced-num")?.textContent).toBe("80");
+  expect(spill.querySelector(".cd-forced-num")?.getAttribute("data-unit")).toBe("/s");
+  expect(useFactoryStore.getState().lastResult).toBe(result);
+  act(() => setLocale("en-US"));
+  expect(note()).toBe("Its makers make 80 /s more than its users take. They force it out themselves; this adds it up.");
+});

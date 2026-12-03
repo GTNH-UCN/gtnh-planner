@@ -75,7 +75,7 @@ export function ModLibrary() {
 
   const sortLabel = SETUP_SORTS.find((entry) => entry.value === filters.sort)?.label ?? tr("Top voted");
   const tierIndex = filters.maxTier === "" ? -1 : Number(filters.maxTier);
-  const tierLabel = tierIndex < 0 ? tr("Any tier") : `Up to ${GT_VOLTAGE_TIERS[tierIndex]?.tier ?? ""}`;
+  const tierLabel = tierIndex < 0 ? tr("Any tier") : trf`Up to ${GT_VOLTAGE_TIERS[tierIndex]?.tier ?? ""}`;
 
   const menuEntries = (kind: "sort" | "tier"): MenuEntry[] => {
     if (kind === "sort") {
