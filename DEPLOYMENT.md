@@ -24,7 +24,7 @@
 
 - 内容：`datasets/gtnh/local-2.9.2/`（287,991 条配方、69,428 个资源、108,116 个图标）+
   `datasets/gtnh/datasets.manifest.json`，约 390 MB（tar 约 495 MB）。
-- 存放：Deck `~/dev/gtnh-planner-data/gtnh-dataset-fixed.tar`；NAS 生产目录
+- 存放：Deck `~/dev/gtnh-planner-data/gtnh-dataset-local-2.9.2.tar`；NAS 生产目录
   `/volume3/docker/gtnh-planner/datasets/`；原始加工母本在 KA-26
   `C:\Users\i\gtnh-factory-flow\public\datasets\`。
 - `.gitignore` 已排除 `public/datasets/`。
