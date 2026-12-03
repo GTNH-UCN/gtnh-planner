@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getStorageRole } from "@/lib/model/storage-role";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
-import { applyMachineHandlerToRecipe } from "@/lib/model/recipe-rules";
+import { applyMachineHandlerToRecipe, getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
 import { factoryProjectSchema } from "@/lib/model/schemas";
 import { makeResourceHandleId } from "@/components/flow/resource-handles";
 import { captureBoardSelection, useFactoryStore } from "./factory-store";
@@ -1158,6 +1158,60 @@ describe("factory resource links", () => {
     ]);
   });
 
+  it("replaces a game's legacy handler with its dataset identity while keeping game-only machines", () => {
+    const before = useFactoryStore.getState().project;
+    const original = before.recipes[0]!;
+    const node = before.nodes.find((entry) => entry.recipeId === original.id)!;
+    const legacy = { id: "industrial-bending-machine", label: "Industrial Bending Machine",
+      machineType: "Industrial Bending Machine", minimumTier: "LV" as const };
+    const gameOnly = { id: "game-only", label: "Game Machine", machineType: "Game Machine",
+      minimumTier: "LV" as const };
+    const game = { ...original, id: `gtnhplanner:${node.id}`, machineHandlers: [legacy, gameOnly] };
+    useFactoryStore.getState().setProject({
+      ...before,
+      recipes: before.recipes.map((recipe) => recipe.id === original.id ? game : recipe),
+      nodes: before.nodes.map((entry) => entry.id === node.id
+        ? { ...entry, recipeId: game.id, machineHandlerId: legacy.id } : entry),
+    });
+    const canonical = { ...legacy, id: "machine:gregtech:gt.blockmachines@15553",
+      legacyIds: [legacy.id], label: "工业卷板机" };
+    const dataset = { ...original, id: "dataset-recipe", machineHandlers: [
+      { id: "single:bender", label: "Bending Machine", machineType: "Bending Machine", minimumTier: "LV" as const },
+      canonical,
+    ] };
+    useFactoryStore.getState().refreshProjectRecipes([dataset], { [game.id]: dataset.id });
+    const after = useFactoryStore.getState().project;
+    expect(after.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(canonical.id);
+    expect(after.recipes.find((recipe) => recipe.id === dataset.id)?.machineHandlers?.map((handler) => handler.id))
+      .toEqual([gameOnly.id, "single:bender", canonical.id]);
+  });
+
+  it.each(["Shaped Crafting", "Shapeless Crafting"])(
+    "keeps both synthesized choices when refreshing a game's %s recipe",
+    (machineType) => {
+      const before = useFactoryStore.getState().project;
+      const original = before.recipes[0]!;
+      const node = before.nodes.find((entry) => entry.recipeId === original.id)!;
+      const dataset: Recipe = { ...original, id: "dataset-crafting", machineType, source: undefined,
+        machineHandlers: undefined, durationTicks: 1, eut: 0 };
+      const autoWorkbench = getRecipeMachineHandlers(dataset)[0]!;
+      const game = { ...dataset, id: `gtnhplanner:${node.id}`, machineHandlers: [autoWorkbench] };
+      useFactoryStore.getState().setProject({
+        ...before,
+        recipes: before.recipes.map((recipe) => recipe.id === original.id ? game : recipe),
+        nodes: before.nodes.map((entry) => entry.id === node.id
+          ? { ...entry, recipeId: game.id, machineHandlerId: autoWorkbench.id } : entry),
+      });
+      useFactoryStore.getState().refreshProjectRecipes([dataset], { [game.id]: dataset.id });
+      const after = useFactoryStore.getState().project;
+      const refreshed = after.recipes.find((recipe) => recipe.id === dataset.id)!;
+      expect(after.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(autoWorkbench.id);
+      expect(getRecipeMachineHandlers(refreshed).map((handler) => handler.id))
+        .toEqual(getRecipeMachineHandlers(dataset).map((handler) => handler.id));
+      expect(getRecipeMachineHandlers(refreshed)).toHaveLength(2);
+    },
+  );
+
   it("undoes and redoes structural project edits", () => {
     useFactoryStore.getState().connectNodes("item-source", "item-target", {
       kind: "item",
@@ -1239,6 +1293,28 @@ describe("factory resource links", () => {
 });
 
 describe("project recipe refresh", () => {
+  it.each(["refresh", "pick", "context"] as const)("%s 的具体输入保留自身双语名和检索别名", (path) => {
+    const spruce = { kind: "item" as const, id: "minecraft:log@1", displayName: "Spruce Log",
+      localizedNames: { "zh-CN": "云杉原木", "en-US": "Spruce Log" }, searchAliases: ["spruce-only"] };
+    const generic: Recipe = { id: "coke-metadata", name: "Coke", machineType: "Coke Oven", minimumTier: "MV",
+      durationTicks: 256, eut: 96, inputs: [{ kind: "item", id: "oredict:logWood", amount: 16,
+        displayName: "Oak Log", localizedNames: { "zh-CN": "橡木原木", "en-US": "Oak Log" },
+        searchAliases: ["oak-only"], alternatives: [spruce] }], outputs: [{ kind: "item", id: "charcoal", amount: 20 }] };
+    useFactoryStore.getState().setProject({ schemaVersion: PROJECT_SCHEMA_VERSION, id: "metadata", name: "原始名称",
+      fuelProfiles: [], recipes: [], nodes: [], edges: [] });
+    if (path === "refresh") {
+      useFactoryStore.getState().addNodeForRecipeObject({ ...generic, inputs: [{ ...spruce, amount: 16 }] });
+      useFactoryStore.getState().refreshProjectRecipes([generic]);
+    } else if (path === "pick") {
+      useFactoryStore.getState().addNodeForRecipeObject(generic, undefined, { inputPicks: { 0: spruce } });
+    } else {
+      useFactoryStore.getState().addNodeForRecipeObject(generic, { ...spruce, mode: "uses" });
+    }
+    const override = useFactoryStore.getState().project.nodes[0]?.recipeInputOverrides?.["0"];
+    expect(override).toMatchObject({ id: spruce.id, localizedNames: spruce.localizedNames, searchAliases: spruce.searchAliases });
+    expect(useFactoryStore.getState().project.name).toBe("原始名称");
+  });
+
   it.each([
     ["Shaped Crafting", "shaped-crafting", false],
     ["Shapeless Crafting", "shapeless-crafting", false],

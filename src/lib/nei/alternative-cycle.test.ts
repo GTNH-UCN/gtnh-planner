@@ -35,6 +35,23 @@ function oredictInput(overrides: Partial<ResourceAmount> = {}): ResourceAmount {
 }
 
 describe("getAlternativeCycleFaces", () => {
+  it("具体物料自身与替代项各自携带语言名称和检索别名", () => {
+    const resource = { kind: "item" as const, id: "oak", displayName: "Oak",
+      localizedNames: { "zh-CN": "橡木", "en-US": "Oak" }, searchAliases: ["oak-only"],
+      alternatives: [{ kind: "item" as const, id: "spruce", displayName: "Spruce",
+        localizedNames: { "zh-CN": "云杉", "en-US": "Spruce" }, searchAliases: ["spruce-only"] }] };
+    const [own, alternate] = getAlternativeCycleFaces(resource);
+    expect(own.localizedNames).toEqual(resource.localizedNames);
+    expect(own.searchAliases).toEqual(["oak-only"]);
+    const shown = applyAlternativeCycleFace(resource, alternate);
+    expect(shown.localizedNames).toEqual(alternate.localizedNames);
+    expect(shown.searchAliases).toEqual(["spruce-only"]);
+    expect(applyAlternativeCycleFace(resource, { kind: "item", id: "oak" }).localizedNames).toEqual(resource.localizedNames);
+    expect(applyAlternativeCycleFace(resource, { kind: "item", id: "other" }).localizedNames).toBeUndefined();
+    expect(applyAlternativeCycleFace(resource, { kind: "item", id: "other" }).searchAliases).toBeUndefined();
+    expect(resource.localizedNames).toEqual({ "zh-CN": "橡木", "en-US": "Oak" });
+  });
+
   it("cycles only the concrete members of an oredict, never the placeholder", () => {
     const faces = getAlternativeCycleFaces(oredictInput());
 

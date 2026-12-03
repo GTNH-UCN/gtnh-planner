@@ -14,7 +14,7 @@ export const ALTERNATIVE_CYCLE_INTERVAL_MS = 1500;
  */
 export type AlternativeCycleFace = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
+  "kind" | "id" | "displayName" | "localizedNames" | "searchAliases" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
 > &
   Partial<Pick<ResourceAmount, "amount">>;
 
@@ -23,6 +23,8 @@ type CycleResource = Pick<
   | "kind"
   | "id"
   | "displayName"
+  | "localizedNames"
+  | "searchAliases"
   | "iconPath"
   | "iconAtlas"
   | "dominantColor"
@@ -145,6 +147,8 @@ export function getAlternativeCycleFaces(resource: CycleResource): AlternativeCy
           kind: resource.kind,
           id: resource.id,
           displayName: resource.displayName,
+          localizedNames: resource.localizedNames,
+          searchAliases: resource.searchAliases,
           iconPath: resource.iconPath,
           iconAtlas: resource.iconAtlas,
           dominantColor: resource.dominantColor,
@@ -186,6 +190,8 @@ export function applyAlternativeCycleFace<T extends CycleResource>(
     ratio !== 1
       ? { amount: ownAmount * ratio }
       : undefined;
+  const sameResource = face.kind === resource.kind && face.id === resource.id;
+  const originalNames = sameResource ? resource.localizedNames : undefined;
 
   return {
     ...resource,
@@ -193,6 +199,11 @@ export function applyAlternativeCycleFace<T extends CycleResource>(
     kind: face.kind,
     id: face.id,
     displayName: face.displayName ?? resource.displayName,
+    // 展示的名称和别名属于当前物料，不能让替代物沿用原槽的语言元数据。
+    localizedNames: originalNames || face.localizedNames
+      ? { ...originalNames, ...face.localizedNames }
+      : undefined,
+    searchAliases: face.searchAliases ?? (sameResource ? resource.searchAliases : undefined),
     iconPath: faceHasIcon ? face.iconPath : resource.iconPath,
     iconAtlas: faceHasIcon ? face.iconAtlas : resource.iconAtlas,
     dominantColor: face.dominantColor ?? resource.dominantColor,

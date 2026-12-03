@@ -98,6 +98,21 @@ function project(): FactoryProject {
 }
 
 describe("recipeInputOverrides round trip", () => {
+  it("具体物料的双语名和别名通过保存与导入，不能被原槽名称覆盖", () => {
+    const source = project();
+    source.recipes[0]!.inputs[0]!.localizedNames = { "zh-CN": "橡木木板", "en-US": "Oak Planks" };
+    source.recipes[0]!.inputs[0]!.searchAliases = ["oak-only"];
+    const selected = source.nodes[0]!.recipeInputOverrides!["0"]!;
+    selected.localizedNames = { "zh-CN": "云杉木板", "en-US": "Spruce Planks" };
+    selected.searchAliases = ["spruce-only"];
+    const loaded = parseFactoryProjectJson(serializeFactoryProject(source));
+    const effective = applyRecipeInputOverrides(loaded.recipes[0]!, loaded.nodes[0]!).inputs[0]!;
+    expect(effective.id).toBe(selected.id);
+    expect(effective.localizedNames).toEqual(selected.localizedNames);
+    expect(effective.searchAliases).toEqual(["spruce-only"]);
+    expect(loaded.nodes[0]!.recipeInputOverrides!["0"]).toEqual(selected);
+  });
+
   it("keeps every pick through a save and a load", () => {
     const loaded = parseFactoryProjectJson(serializeFactoryProject(project()));
     const overrides = loaded.nodes[0]!.recipeInputOverrides!;

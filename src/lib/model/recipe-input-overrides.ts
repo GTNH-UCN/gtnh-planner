@@ -4,6 +4,22 @@ import { applyInputConsumeChances } from "./input-chance";
 import { applyVatInputs, isVatRecipe } from "@/lib/machines/bacterial-vat";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
 
+/** 语言名称和检索别名归属具体物料；换料时只继承同身份候选的元数据。 */
+export function inputOverrideNames(
+  input: Pick<ResourceAmount, "kind" | "id" | "localizedNames" | "searchAliases" | "alternatives">,
+  selected: Pick<ResourceAmount, "kind" | "id" | "localizedNames" | "searchAliases">,
+): Pick<ResourceAmount, "localizedNames" | "searchAliases"> {
+  const original = input.kind === selected.kind && input.id === selected.id
+    ? input
+    : input.alternatives?.find((entry) => entry.kind === selected.kind && entry.id === selected.id);
+  return {
+    localizedNames: original?.localizedNames || selected.localizedNames
+      ? { ...original?.localizedNames, ...selected.localizedNames }
+      : undefined,
+    searchAliases: selected.searchAliases ?? original?.searchAliases,
+  };
+}
+
 /**
  * The recipe's input amount, restated in the units of the substitute actually
  * being wired in.
@@ -83,6 +99,7 @@ function applyWiredOverrides(recipe: Recipe, node: Pick<FactoryNode, "recipeInpu
     return {
       ...input,
       ...override,
+      ...inputOverrideNames(input, override),
       amount: override.amount ?? input.amount,
       optional: input.optional,
       consumed: input.consumed,

@@ -24,7 +24,7 @@ import {
   findDuplicateEdge,
 } from "@/lib/model/edge-identity";
 import { applySettingMemory } from "@/lib/model/setting-memory";
-import { getRecipeMachineHandlers, recipeMapName } from "@/lib/model/recipe-rules";
+import { getRecipeMachineHandlers, getSelectedMachineHandler, recipeMapName } from "@/lib/model/recipe-rules";
 import {
   edgeSectionAt,
   getSharedMachineHandlers,
@@ -62,6 +62,7 @@ import { applyEdgeInputOverride } from "@/lib/model/edge-input-overrides";
 import {
   applyRecipeInputOverrides,
   inputOverrideAmount,
+  inputOverrideNames,
   switchesSlotToOwnProduct,
 } from "@/lib/model/recipe-input-overrides";
 import type { AlternativeCycleFace } from "@/lib/nei/alternative-cycle";
@@ -894,7 +895,7 @@ export type TierFilter = "all" | Exclude<MachineTier, "DEMO">;
 
 type RecipeInputContextResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
+  "kind" | "id" | "displayName" | "localizedNames" | "searchAliases" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
 > & {
   mode: RecipeBrowserMode;
   inputIndex?: number;
@@ -1867,8 +1868,9 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
       const recipesById = new Map(state.project.recipes.map((entry) => [entry.id, entry]));
       const handlers = getSharedMachineHandlers(node, recipesById);
+      const selectedHandler = getSelectedMachineHandler(recipe, node);
       const handler =
-        handlers.find((entry) => entry.id === node.machineHandlerId) ?? handlers[0];
+        handlers.find((entry) => entry.id === selectedHandler.id) ?? handlers[0];
       const label = handler?.label ?? recipe.machineType;
       // The maps the card's recipes live on: one, nearly always, and the
       // search is scoped to them.
@@ -1923,7 +1925,8 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
       // The card's machine must run the newcomer: keep it when it does,
       // else the first machine that runs everything on the card.
-      const handler = shared.find((entry) => entry.id === node.machineHandlerId) ?? shared[0];
+      const selectedHandler = getSelectedMachineHandler(primary, node);
+      const handler = shared.find((entry) => entry.id === selectedHandler.id) ?? shared[0];
       const recipeInputOverrides = mergeRecipeInputOverrides(
         options?.resource ? buildRecipeInputOverrides(recipe, options.resource) : undefined,
         buildRecipeInputPickOverrides(recipe, options?.inputPicks),
@@ -3836,8 +3839,9 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         return state;
       }
       const host = cards[0]!;
+      const selectedHandler = getSelectedMachineHandler(recipesById.get(host.recipeId)!, host);
       const handler =
-        handlers.find((entry) => entry.id === host.machineHandlerId) ?? handlers[0]!;
+        handlers.find((entry) => entry.id === selectedHandler.id) ?? handlers[0]!;
       // The other cards' recipes become the host's next sections, in
       // order, and every wire on them moves to the host under the section
       // it now is.
@@ -5608,6 +5612,7 @@ function buildRecipeInputPickOverrides(
 
     overrides[key] = {
       ...input,
+      ...inputOverrideNames(input, face),
       kind: face.kind,
       id: face.id,
       // A face's own `amount` is a per-unit ratio, not a stack size, so the
@@ -5677,6 +5682,7 @@ function buildRecipeInputOverrides(
     overrides[String(index)] = {
       ...input,
       ...alternative,
+      ...inputOverrideNames(input, resource),
       kind: resource.kind,
       id: resource.id,
       displayName: resource.displayName ?? alternative?.displayName ?? input.displayName,
@@ -5713,7 +5719,10 @@ function mergeRefreshedRecipe(incoming: Recipe, stored?: Recipe): Recipe {
   if (!stored?.id.startsWith(GAME_RECIPE_PREFIX) || !stored.machineHandlers?.length) {
     return { ...incoming };
   }
-  const listed = new Set((incoming.machineHandlers ?? []).map((handler) => handler.id));
+  // 有效候选含工作台等动态项；旧游戏别名也不能被当作游戏专属机器重复保留。
+  const listed = new Set(getRecipeMachineHandlers(incoming).flatMap(
+    (handler) => [handler.id, ...(handler.legacyIds ?? [])],
+  ));
   const gameOnly = stored.machineHandlers.filter((handler) => !listed.has(handler.id));
   return gameOnly.length > 0
     ? { ...incoming, machineHandlers: [...gameOnly, ...(incoming.machineHandlers ?? [])] }
@@ -5736,6 +5745,7 @@ function buildRecipeInputOverridesFromContextualRecipeInputs(
 
     overrides[String(index)] = {
       ...refreshedInput,
+      ...inputOverrideNames(refreshedInput, existingInput),
       id: existingInput.id,
       displayName: existingInput.displayName ?? refreshedInput.displayName,
       iconPath: existingInput.iconPath ?? refreshedInput.iconPath,

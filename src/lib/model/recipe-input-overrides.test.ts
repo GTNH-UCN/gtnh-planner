@@ -57,6 +57,31 @@ describe("switching a slot to a substitute of the same kind", () => {
 });
 
 describe("applyRecipeInputOverrides", () => {
+  it.each([true, false])("名称元数据只从同身份物料继承（保留身份：%s）", (sameIdentity) => {
+    const input = { kind: "item" as const, id: "oak", amount: 3, displayName: "Oak",
+      localizedNames: { "zh-CN": "橡木" }, searchAliases: ["oak-alias"] };
+    const recipe: Recipe = { id: "r", name: "Test", machineType: "Test", minimumTier: "LV",
+      durationTicks: 20, eut: 0, inputs: [input], outputs: [] };
+    const effective = applyRecipeInputOverrides(recipe, { recipeInputOverrides: {
+      "0": { kind: "item", id: sameIdentity ? "oak" : "spruce", amount: 3 },
+    } }).inputs[0]!;
+    expect(effective.localizedNames).toEqual(sameIdentity ? input.localizedNames : undefined);
+    expect(effective.searchAliases).toEqual(sameIdentity ? input.searchAliases : undefined);
+    expect(input.localizedNames).toEqual({ "zh-CN": "橡木" });
+  });
+
+  it("替换物料可继承自身候选名称，并保留覆盖项已有的语言", () => {
+    const recipe: Recipe = { id: "r", name: "Test", machineType: "Test", minimumTier: "LV",
+      durationTicks: 20, eut: 0, outputs: [], inputs: [{ kind: "item", id: "oak", amount: 3,
+        localizedNames: { "zh-CN": "橡木" }, searchAliases: ["oak-alias"],
+        alternatives: [{ kind: "item", id: "spruce", localizedNames: { "zh-CN": "云杉", "en-US": "Spruce" }, searchAliases: ["spruce-alias"] }] }] };
+    const effective = applyRecipeInputOverrides(recipe, { recipeInputOverrides: {
+      "0": { kind: "item", id: "spruce", amount: 3, localizedNames: { "en-US": "Stored Spruce" } },
+    } }).inputs[0]!;
+    expect(effective.localizedNames).toEqual({ "zh-CN": "云杉", "en-US": "Stored Spruce" });
+    expect(effective.searchAliases).toEqual(["spruce-alias"]);
+  });
+
   it("applies a same-kind substitute to the slot", () => {
     const recipe: Recipe = {
       id: "circuit",

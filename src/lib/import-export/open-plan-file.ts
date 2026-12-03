@@ -14,6 +14,7 @@ import {
   splitSectionHandleId,
 } from "@/components/flow/resource-handles";
 import { sectionNodeView } from "@/lib/model/shared-machine";
+import { getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
 import { extractProjectJsonFromPng, extractProjectJsonFromSvg } from "@/lib/import-export/plan-image";
 import { isPowerRecipe } from "@/lib/power/power-recipe";
 import { pickRecipeRefMatch, recipeContentRef } from "@/lib/import-export/recipe-ref-match";
@@ -400,12 +401,8 @@ async function resolveImportedRecipe(
 const RECIPE_MIGRATION_SCORE = 300;
 
 /**
- * A node whose recipe was migrated keeps only the choices the new recipe
- * can honour: a handler id the new recipe does not list is dropped (the
- * card falls back to its first handler, as a dataset load would leave it),
- * and slot overrides move from the old recipe's slot numbers to the slot
- * holding the same resource on the new one, since the exporter's slot
- * order is not part of what makes two recipes the same.
+ * 内容迁移保留新配方支持的机器选择（包括动态生成项），旧别名归一为当前标识；
+ * 不再支持的机器回到首选项。导出器槽位顺序可能变化，因此输入覆盖按资源重定位。
  */
 function carryNodeOntoMigratedRecipe(
   node: FactoryProject["nodes"][number],
@@ -415,11 +412,16 @@ function carryNodeOntoMigratedRecipe(
     return node;
   }
   const carried: FactoryProject["nodes"][number] = { ...node, recipeId: recipe.id };
-  if (
-    node.machineHandlerId &&
-    !(recipe.machineHandlers ?? []).some((handler) => handler.id === node.machineHandlerId)
-  ) {
-    delete carried.machineHandlerId;
+  const machineHandlerId = node.machineHandlerId;
+  if (machineHandlerId) {
+    const handlers = getRecipeMachineHandlers(recipe);
+    const selected = handlers.find((handler) => handler.id === machineHandlerId)
+      ?? handlers.find((handler) => handler.legacyIds?.includes(machineHandlerId));
+    if (selected) {
+      carried.machineHandlerId = selected.id;
+    } else {
+      delete carried.machineHandlerId;
+    }
   }
   const overrides = node.recipeInputOverrides;
   if (overrides) {
