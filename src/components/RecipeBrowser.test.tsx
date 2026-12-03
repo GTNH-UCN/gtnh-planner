@@ -197,6 +197,25 @@ describe("RecipeBrowser", () => {
     cleanup();
   });
 
+  it("空工程和空 catalog 的查询材料携带双语名进入 stencil，切语言不重新查询", async () => {
+    useFactoryStore.setState({ dataset: undefined });
+    useFactoryStore.getState().browseResource({ kind: "item", id: "minecraft:log@1", displayName: "云杉原木",
+      localizedNames: { "zh-CN": "云杉原木", "en-US": "Spruce Log" } }, "uses");
+    setLocale("zh-CN");
+    render(<RecipeBrowser onLoadDatasetVersion={() => {}} />);
+    await screen.findByText("第 1/1 页");
+    expect(screen.getAllByText("云杉原木").length).toBeGreaterThan(0);
+    const project = useFactoryStore.getState().project;
+    const result = useFactoryStore.getState().lastResult;
+    const requests = vi.mocked(queryRecipeDatasetRecipes).mock.calls.length;
+    act(() => setLocale("en-US"));
+    expect(screen.queryByText("云杉原木")).toBeNull();
+    expect(screen.getAllByText("Spruce Log").length).toBeGreaterThan(0);
+    expect(vi.mocked(queryRecipeDatasetRecipes).mock.calls).toHaveLength(requests);
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(result);
+  });
+
   it("keeps filled-cell recipe slots renderable when browsing by equivalent fluid", () => {
     const recipe: Recipe = {
       id: "fluid-canner-empty-oxygen-cell",

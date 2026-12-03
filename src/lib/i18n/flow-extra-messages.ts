@@ -1,6 +1,24 @@
 /** 画布、抽屉与流量说明。占位符保留资源名、机器名和数值。 */
 export const FLOW_EXTRA_MESSAGES: Record<string, string> = Object.fromEntries(`
 Ratio	比例
+People	成员
+Unblocks	解除阻塞
+Created	创建信息
+crops	作物
+mobs	生物
+Could not load crops.	无法加载作物。
+Could not load mobs.	无法加载生物。
+under a day	不足一天
+1 day	一天
+{0} days	{0} 天
+In {0} for {1}	处于{0}状态已{1}
+In {0} {1}	{0}已{1}
+just now	刚刚
+{0}m ago	{0} 分钟前
+{0}h ago	{0} 小时前
+{0}d ago	{0} 天前
+{0}mo ago	{0} 个月前
+. Done {0}	。于{0}完成
 Clean the board and remove all nodes and links?	清空画布，移除所有节点和连线？
 Only	仅限
 Page {0}/{1}	第 {0}/{1} 页

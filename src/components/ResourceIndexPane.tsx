@@ -33,6 +33,7 @@ import { isFromBrowseMenu, useBrowseMenu } from "./browse-menu";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor } from "./chrome/ChromeMenu";
 import "./chrome/mod-panel.css";
 import "./nei/nei.css";
+import { registerTourResources } from "./flow/clean/tour/resource-targets";
 import { isEditableKeyboardTarget } from "./flow/keyboard";
 import { itemTipLines, McFloatingTip, type McTipLine } from "./nei/McTip";
 import { isSwatchFluid, ResourceIcon, spriteArtPixels } from "./nei/ResourceIcon";
@@ -195,6 +196,7 @@ export function ResourceIndexPane({
     const cached = getCachedResourceQuery(resourceQueryCacheRef.current, cacheKey);
     if (cached) {
       return deferStateUpdate(() => {
+        registerTourResources(cached.resources, selectedDatasetVersion.id);
         setResourceResults(cached.resources);
         setResourceTotal(cached.total);
         setResourceMods(cached.mods ?? []);
@@ -233,6 +235,7 @@ export function ResourceIndexPane({
         }
         setCachedResourceQuery(resourceQueryCacheRef.current, cacheKey, result);
         trimResourceQueryCache(resourceQueryCacheRef.current);
+        registerTourResources(result.resources, selectedDatasetVersion.id);
         setResourceResults(result.resources);
         setResourceTotal(result.total);
         setResourceMods(result.mods ?? []);
@@ -596,6 +599,7 @@ function useBoardResources(enabled: boolean): IndexedResource[] {
         kind: storage.kind,
         id: storage.resourceId,
         displayName: storage.displayName,
+        localizedNames: storage.localizedNames,
         iconPath: storage.iconPath,
         iconAtlas: storage.iconAtlas,
         dominantColor: storage.dominantColor,

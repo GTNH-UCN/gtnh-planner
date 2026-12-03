@@ -263,6 +263,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
         kind: browserResource.kind,
         id: browserResource.id,
         displayName: browserResource.displayName,
+        localizedNames: browserResource.localizedNames,
         iconPath: browserResource.iconPath,
         iconAtlas: browserResource.iconAtlas,
         dominantColor: browserResource.dominantColor ?? browserResource.iconAtlas?.dominantColor,

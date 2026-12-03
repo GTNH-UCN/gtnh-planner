@@ -153,13 +153,13 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
                     : s.bufferMode === "strict"
                       ? tr("Strict")
                       : tr("Buffer")
-                  : ({
+                  : tr({
                       source: "Source",
                       product: "Product",
                       byproduct: "Byproduct",
                       trash: "Trash",
                       idle: "Drawer",
-                    }[roles.get(s.id) as Exclude<StorageRole, "buffer">] ?? tr("Drawer")),
+                    }[roles.get(s.id) as Exclude<StorageRole, "buffer">] ?? "Drawer"),
               drawerRole: roles.get(s.id),
               icon:
                 roles.get(s.id) === "source" ? { ...s, id: s.resourceId, amount: 1 } : undefined,
@@ -227,7 +227,7 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
               </h3>
               <button
                 type="button"
-                aria-label={trf`Equal split ${side === "input" ? "incoming" : "outgoing"}`} data-ui-label={`Equal split ${side === "input" ? "incoming" : "outgoing"}`}
+                aria-label={trf`Equal split ${tr(side === "input" ? "incoming" : "outgoing")}`} data-ui-label={`Equal split ${side === "input" ? "incoming" : "outgoing"}`}
                 onClick={() => equalize(request.storageId, side)}
                 disabled={entries.filter((branch) => branch.edges.length).length < 2}
                 style={{ fontSize: 10, lineHeight: "14px" }}
@@ -242,8 +242,8 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
                 storageId={request.storageId}
                 name={
                   !branch.edges.length
-                    ? "Setup output"
-                    : (peers.get(branch.targetId)?.name ?? "Machine")
+                    ? tr("Setup output")
+                    : (peers.get(branch.targetId)?.name ?? tr("Machine"))
                 }
                 icon={peers.get(branch.targetId)?.icon}
                 drawerRole={peers.get(branch.targetId)?.drawerRole}
@@ -294,7 +294,9 @@ function RatioBranchRow({
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const edgeId = branch.edges[0]?.id;
-  const fieldLabel = branch.edges.length ? `${name} ${side} percentage` : tr("Setup output percentage");
+  const fieldLabel = branch.edges.length
+    ? side === "input" ? trf`${name} input percentage` : trf`${name} output percentage`
+    : tr("Setup output percentage");
   const step = (direction: number, shift: boolean) => {
     const parsed = Number(editing ? draft : percentage);
     const value = Math.min(
@@ -370,7 +372,7 @@ function RatioBranchRow({
       </label>
       <span
         data-ratio-rate
-        aria-label={trf`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`} data-ui-label={`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`}
+        aria-label={trf`${name} current ${tr(side === "input" ? "incoming" : "outgoing")} rate`} data-ui-label={`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`}
         title={tr("Current flow")}
         className="whitespace-nowrap text-right text-[10px] tabular-nums text-[var(--mc-ink-muted)] opacity-70"
       >

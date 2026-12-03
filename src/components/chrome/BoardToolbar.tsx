@@ -226,7 +226,7 @@ function BoardKeys({ tight }: { tight: boolean }) {
           onClose={() => setArrangeMenu(undefined)}
         />
       ) : null}
-      <BarKey id="fit" label={tr("Fit")} width={24} tip={tr("Zoom to fit the whole plan")} onClick={() => getBoardCommands()?.fit()} />
+      <BarKey id="fit" label={tr("Fit")} tip={tr("Zoom to fit the whole plan")} onClick={() => getBoardCommands()?.fit()} />
       <BarKey
         id="rate"
         gap

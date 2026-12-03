@@ -210,13 +210,13 @@ export function RecipeListPicker({
             onClose();
           }
         }}
-        placeholder={trf`Search ${noun} or drops...`}
+        placeholder={trf`Search ${tr(noun)} or drops...`}
         className="mb-1 h-7 w-full border border-[var(--mc-33)] bg-[var(--mc-85)] px-2 text-[12px] font-bold text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-100),inset_-1px_-1px_0_var(--mc-54)] outline-none focus:border-cyan-700 focus:bg-[var(--mc-100)]"
-        aria-label={trf`Search ${noun}`} data-ui-label={`Search ${noun}`}
+        aria-label={trf`Search ${tr(noun)}`} data-ui-label={`Search ${noun}`}
       />
       {isLoading ? (
         <div className="flex items-center gap-2 px-2 py-3 text-[12px] font-bold text-[var(--mc-ink)]">
-          <LoaderCircle className="h-4 w-4 animate-spin" /> {"" + tr("Loading") + " "}{noun}...
+          <LoaderCircle className="h-4 w-4 animate-spin" /> {"" + tr("Loading") + " "}{tr(noun)}...
         </div>
       ) : error ? (
         <div className="px-2 py-3 text-[12px] font-bold text-[var(--mc-bad)]">{tr(error)}</div>

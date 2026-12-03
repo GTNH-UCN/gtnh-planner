@@ -8,6 +8,7 @@ import { CONTROL_MESSAGES } from "./control-messages";
 import { TOUR_MESSAGES } from "./tour-messages";
 import { UI_MESSAGES } from "./ui-messages";
 import { translatedError } from "./error-messages";
+import { diagnosticMessage } from "./diagnostic-messages";
 import { resourceLabel as originalResourceLabel } from "@/lib/model/resources";
 
 export type Locale = "zh-CN" | "en-US";
@@ -85,7 +86,7 @@ export function setResourceNames(resources: readonly UiResourceName[]): void {
 /** 翻译应用自己的固定文案；资源、计划名称和玩家输入不得传入此函数。 */
 export function tr(source: string): string {
   if (getLocale() === "en-US") return source;
-  return (messages as Record<string, string>)[source] ?? UI_MESSAGES[source] ?? TOUR_MESSAGES[source] ?? CONTROL_MESSAGES[source] ?? POWER_MESSAGES[source] ?? FLOW_MESSAGES[source] ?? FLOW_EXTRA_MESSAGES[source] ?? RAW_MESSAGES[source] ?? CHANGELOG_MESSAGES[source] ?? translatedError(source) ?? source;
+  return (messages as Record<string, string>)[source] ?? UI_MESSAGES[source] ?? TOUR_MESSAGES[source] ?? CONTROL_MESSAGES[source] ?? POWER_MESSAGES[source] ?? FLOW_MESSAGES[source] ?? FLOW_EXTRA_MESSAGES[source] ?? RAW_MESSAGES[source] ?? CHANGELOG_MESSAGES[source] ?? diagnosticMessage(source) ?? translatedError(source) ?? source;
 }
 
 /** 模板内容是固定文案，插值是不可翻译的玩家内容或数值。 */

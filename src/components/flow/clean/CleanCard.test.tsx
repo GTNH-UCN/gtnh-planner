@@ -180,6 +180,21 @@ function renderCard(view: CleanCardView, actions: CleanCardActions = actionsSpy(
   );
 }
 
+it("机器数量的任意规则与设定占位随语言切换，保留自动化标识", () => {
+  setLocale("en-US");
+  const { container } = renderCard(referenceView());
+  const control = container.querySelector(".cc-count")!;
+  const canonicalLabel = control.getAttribute("data-ui-label");
+  expect(control.getAttribute("data-set")).toBe("Set");
+  expect(container.querySelector(".cc-rule")?.textContent).toBe("Any");
+  act(() => setLocale("zh-CN"));
+  expect(control.getAttribute("data-set")).toBe("设置");
+  expect(container.querySelector(".cc-rule")?.textContent).toBe("任意");
+  expect(control.getAttribute("data-ui-label")).toBe(canonicalLabel);
+  act(() => setLocale("en-US"));
+  expect(control.getAttribute("data-set")).toBe("Set");
+});
+
 it("lights a spill's Forced tile with the rest of the spill, and lights the rest from its own row", () => {
   const view = referenceView();
   view.outputs = [

@@ -4,7 +4,7 @@ import type { Recipe, ResourceAmount } from "@/lib/model/types";
 
 export type PreviewContextResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
 >;
 
 export function summaryToPreviewRecipe(summary: RecipeSummary): Recipe {
@@ -53,6 +53,9 @@ export function contextualizePreviewRecipe(
       kind: resource.kind,
       id: resource.id,
       displayName: resource.displayName ?? input.displayName,
+      localizedNames: input.id === resource.id
+        ? { ...input.localizedNames, ...resource.localizedNames }
+        : resource.localizedNames,
       iconPath: resource.iconPath ?? input.iconPath,
       iconAtlas: resource.iconAtlas ?? input.iconAtlas,
       dominantColor: resource.dominantColor ?? input.dominantColor,
@@ -68,6 +71,7 @@ export function contextualizePreviewRecipe(
     return {
       ...output,
       displayName: resource.displayName ?? output.displayName,
+      localizedNames: { ...output.localizedNames, ...resource.localizedNames },
       iconPath: resource.iconPath ?? output.iconPath,
       iconAtlas: resource.iconAtlas ?? output.iconAtlas,
       dominantColor: resource.dominantColor ?? output.dominantColor,

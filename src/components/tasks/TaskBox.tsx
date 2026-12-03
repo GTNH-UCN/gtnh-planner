@@ -1,5 +1,6 @@
 "use client";
 
+import { taskAgoText as agoText, taskColumnShort as inColumnShort } from "./task-copy";
 import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./tasks.css";
@@ -33,12 +34,10 @@ import { PLAN_TASK_LIMITS } from "@/lib/model/schemas";
 import {
   addBlocker,
   addTaskComment,
-  agoText,
   blockersOf,
   commentsOfTask,
   deleteTask,
   deleteTaskComment,
-  inColumnShort,
   itemsOfTask,
   looseLinks,
   moveTaskItemTo,
@@ -371,7 +370,7 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
             <span className="tbx-where">
               {boardName}
               <i>/</i>
-              {TASK_STATUS_LABEL[task.status]}
+              {tr(TASK_STATUS_LABEL[task.status])}
             </span>
             <button
               type="button"
@@ -1114,7 +1113,7 @@ function SidePanel({
       label: tr("Status"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: TASK_STATUSES.map((status) => ({
-        label: TASK_STATUS_LABEL[status],
+        label: tr(TASK_STATUS_LABEL[status]),
         dot: TASK_STATUS_COLOR[status],
         current: status === task.status,
         onSelect: () => editTasks((plan) => moveTaskTo(plan, task.id, status)),
@@ -1125,7 +1124,7 @@ function SidePanel({
       label: tr("Priority"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: TASK_PRIORITIES.map((each) => ({
-        label: TASK_PRIORITY_LABEL[each],
+        label: tr(TASK_PRIORITY_LABEL[each]),
         icon: <PriorityIcon priority={each} className="mm-prio" />,
         current: each === priority,
         onSelect: () => editTasks((plan) => updateTask(plan, task.id, { priority: each })),
@@ -1205,7 +1204,7 @@ function SidePanel({
       onClick={pickStatus}
     >
       <StatusDot status={task.status} />
-      <span>{TASK_STATUS_LABEL[task.status]}</span>
+      <span>{tr(TASK_STATUS_LABEL[task.status])}</span>
       <Caret />
     </button>
   );
@@ -1220,7 +1219,7 @@ function SidePanel({
       onClick={pickPriority}
     >
       <PriorityIcon priority={priority} />
-      <span>{TASK_PRIORITY_LABEL[priority]}</span>
+      <span>{tr(TASK_PRIORITY_LABEL[priority])}</span>
       <Caret />
     </button>
   );
@@ -1324,7 +1323,7 @@ function SidePanel({
         <Item name="Unblocks">{unblocksField}</Item>
         <hr />
         <Fact name="Board" value={boardName} />
-        <Fact name="Made" value={made} />
+        <Fact name="Created" value={made ?? tr("Not known")} />
         <Fact name="Time" value={inColumnShort(task)} />
       </div>
     );
@@ -1353,8 +1352,8 @@ function SidePanel({
       <div className="tbx-narrow-foot">
         <span className="tbx-parts">
           <span>{boardName}</span>
-          <span>{made === "Not known" ? inColumnShort(task) : trf`made by ${made}`}</span>
-          {made === "Not known" ? null : <span>{inColumnShort(task)}</span>}
+          <span>{made === undefined ? inColumnShort(task) : trf`made by ${made}`}</span>
+          {made === undefined ? null : <span>{inColumnShort(task)}</span>}
         </span>
         {isReadOnly ? null : (
           <button
@@ -1375,18 +1374,18 @@ function SidePanel({
 }
 
 /** "You, 3d ago", "ann, 5m ago": who made it and when; done tasks say when. */
-function madeText(task: PlanTask, me: string, nameOf: (id: string) => string | undefined): string {
+function madeText(task: PlanTask, me: string, nameOf: (id: string) => string | undefined): string | undefined {
   const when = agoText(task.createdAt);
   const by =
     task.createdBy === me || task.createdBy === "local"
-      ? "You"
+      ? tr("You")
       : task.createdBy
         ? nameOf(task.createdBy)
         : undefined;
   let text = by ?? "";
   if (when) text = text ? `${text}, ${when}` : when;
-  if (task.status === "done" && task.doneAt) text += `. Done ${agoText(task.doneAt)}`;
-  return text || tr("Not known");
+  if (task.status === "done" && task.doneAt) text += trf`. Done ${agoText(task.doneAt)}`;
+  return text || undefined;
 }
 
 function Item({ name, children }: { name: string; children: ReactNode }) {
@@ -1394,7 +1393,7 @@ function Item({ name, children }: { name: string; children: ReactNode }) {
 
   return (
     <div className="tbx-item">
-      <div className="tbx-item-label">{name.toUpperCase()}</div>
+      <div className="tbx-item-label">{tr(name).toUpperCase()}</div>
       {children}
     </div>
   );
@@ -1405,7 +1404,7 @@ function Fact({ name, value }: { name: string; value: string }) {
 
   return (
     <div className="tbx-fact">
-      <span>{name}</span>
+      <span>{tr(name)}</span>
       <span>{value}</span>
     </div>
   );
@@ -1453,7 +1452,7 @@ function TaskLinkRow({
       {...tipAttrs({
         id: `task-box|link|${task.id}|${tip}`,
         title: task.title,
-        sub: `${TASK_STATUS_LABEL[task.status]}. ${tip}`,
+        sub: `${tr(TASK_STATUS_LABEL[task.status])}. ${tip}`,
         actions: [{ input: "left", label: tr("Open it") }],
       })}
       onClick={(event) => {

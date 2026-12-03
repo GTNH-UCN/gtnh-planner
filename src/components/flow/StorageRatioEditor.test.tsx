@@ -59,6 +59,32 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("localizes fixed directions and roles in Chinese percentage and current-rate labels", () => {
+  setLocale("zh-CN");
+  render(<StorageRatioEditor />);
+  act(() => openRatioEditor("split"));
+  expect(screen.getByRole("button", { name: "平均分配流入" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "平均分配流出" })).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: "产物的流出百分比" })).toBeTruthy();
+  expect(screen.getByLabelText("产物当前流出速率")).toBeTruthy();
+  expect(screen.getByText("计划输出")).toBeTruthy();
+});
+
+it("keeps a dynamic machine name unchanged when it resembles a fixed UI label", () => {
+  setLocale("zh-CN");
+  const project = board();
+  project.storages = project.storages?.filter((storage) => storage.id !== "Plate");
+  project.recipes = [{ id: "custom", name: "Player recipe", machineType: "Incoming",
+    minimumTier: "LV", durationTicks: 20, eut: 30, inputs: [], outputs: [] }];
+  project.nodes = [{ id: "Plate", recipeId: "custom", enabled: true, machineCount: 1,
+    parallel: 1, position: { x: 0, y: 0 }, overclockTier: "LV" }];
+  useFactoryStore.setState({ project });
+  render(<StorageRatioEditor />);
+  act(() => openRatioEditor("split"));
+  expect(screen.getByRole("spinbutton", { name: "Incoming的流出百分比" })).toBeTruthy();
+  expect(screen.getByLabelText("Incoming当前流出速率")).toBeTruthy();
+});
+
 it("uses the shared mouse fade and page sounds without fading touch or the rate toolbar", () => {
   render(
     <>

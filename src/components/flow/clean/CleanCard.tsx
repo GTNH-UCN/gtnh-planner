@@ -494,11 +494,11 @@ export function CountBox({
       tabIndex={0}
       className="cc-count nowheel"
       data-wheel-value=""
-      aria-label={trf`${view.text}${view.unit ? ` ${view.unit}` : ""} running, ${view.ruleWord.toLowerCase()}${view.pinned ? ` ${view.setText}` : ""}`} data-ui-label={`${view.text}${view.unit ? ` ${view.unit}` : ""} running, ${view.ruleWord.toLowerCase()}${view.pinned ? ` ${view.setText}` : ""}`}
+      aria-label={trf`${view.text}${view.unit ? ` ${view.unit}` : ""} running, ${tr(view.ruleWord).toLowerCase()}${view.pinned ? ` ${view.setText}` : ""}`} data-ui-label={`${view.text}${view.unit ? ` ${view.unit}` : ""} running, ${view.ruleWord.toLowerCase()}${view.pinned ? ` ${view.setText}` : ""}`}
       data-rule={view.rule}
       data-run={view.text}
       data-unit={view.unit}
-      data-set={view.box}
+      data-set={view.pinned ? view.box : tr(view.box)}
       data-pinned={view.pinned ? "" : undefined}
       data-zero={view.zero ? "" : undefined}
       data-prompt={view.prompt ? "" : undefined}
@@ -550,7 +550,7 @@ export function CountBox({
           setRuleMenu(ruleMenu ? undefined : anchorOf(event.currentTarget));
         }}
       >
-        {view.ruleWord}
+        {tr(view.ruleWord)}
       </div>
       {editing ? (
         <input

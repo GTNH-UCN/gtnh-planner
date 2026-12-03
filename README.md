@@ -50,7 +50,7 @@ Zod 和 Vitest。`src/lib/solver/plan/` 是当前求解核心，`tools/dataset-p
 
 ## 许可与来源
 
-代码使用 MIT 许可。GTNH、Minecraft、模组素材、生成的数据集和图标不随源码分发，
-其许可归各自所有者。本项目经由 jackwrichards 的版本继承自
+代码使用 MIT 许可。生成的数据集及其配套图标不随 Git 分发；`public/nei/` 中包含应用自带的模组界面素材，
+其权利归各自所有者。GTNH、Minecraft 及相关模组的许可仍以各自项目为准。本项目经由 jackwrichards 的版本继承自
 [Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow)，
 原作版权保留于 [LICENSE](LICENSE)。

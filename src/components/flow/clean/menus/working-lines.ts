@@ -1,4 +1,4 @@
-import { trf } from "@/lib/i18n";
+import { tr, trf } from "@/lib/i18n";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
   applyMachineHandlerToRecipe,
@@ -66,7 +66,7 @@ export function workingLines(recipe: Recipe, node: FactoryNode): FormulaLine[] {
     out.push(line("supply", `${n(pool)} EU/t`, undefined, knob(n(voltage), TIER_KNOB), " V · ", knob(n(amps), AMPS_KNOB), " A"));
   } else {
     out.push(
-      line("supply", `${n(pool)} EU/t`, undefined, knob(tier, TIER_KNOB), ` machine${amps !== 1 ? ` · ${n(amps)} A` : ""}`),
+      line("supply", `${n(pool)} EU/t`, undefined, knob(tier, TIER_KNOB), ` ${tr("machine")}${amps !== 1 ? ` · ${n(amps)} A` : ""}`),
     );
   }
 

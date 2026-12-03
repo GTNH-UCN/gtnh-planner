@@ -171,7 +171,7 @@ export function PlanIdentityDrawer() {
             disabled={project.nodes.length === 0}
             title={
               project.nodes.length === 0
-                ? trf`${live ? "Publish" : "Share"}: build something first`
+                ? tr(live ? "Publish: build something first" : "Share: build something first")
                 : live
                   ? tr("Post a copy to Community")
                   : tr("Share")

@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { RateBox, RuleKey, wheelHandlerFor } from "./rail-controls";
+import { setLocale } from "@/lib/i18n";
 
 const sfx = vi.hoisted(() => ({ sfxClick: vi.fn(), playEditSfx: vi.fn() }));
 vi.mock("@/lib/sound/sfx", async (original) => ({
@@ -17,6 +18,18 @@ afterEach(() => {
 });
 
 const tip = () => ({ title: "" }) as never;
+
+it("未设置数量的占位随语言切换，实际数值保持原样", () => {
+  const props = { text: "3", gold: false, editing: false, initial: "3", onStartEdit: vi.fn(), onCommit: vi.fn(), onCancel: vi.fn(), tip, label: "Count" };
+  setLocale("zh-CN");
+  const view = render(<RateBox {...props} />);
+  expect(view.container.querySelector(".rail-box")?.textContent).toBe("设置");
+  act(() => setLocale("en-US"));
+  expect(view.container.querySelector(".rail-box")?.textContent).toBe("Set");
+  view.rerender(<RateBox {...props} gold />);
+  act(() => setLocale("zh-CN"));
+  expect(view.container.querySelector(".rail-box")?.textContent).toBe("3");
+});
 
 it("the rate box clicks for itself and ticks before every wheel step", () => {
   const onStartEdit = vi.fn();

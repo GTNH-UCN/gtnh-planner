@@ -1,5 +1,6 @@
 "use client";
 
+import { taskColumnText as inColumnText } from "./task-copy";
 import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./tasks.css";
@@ -13,7 +14,6 @@ import {
   addTask,
   deleteTask,
   firstPicture,
-  inColumnText,
   moveTask,
   moveTaskTo,
   NEW_TASK_TITLE,
@@ -58,7 +58,7 @@ export function TaskBoard() {
     if (isReadOnly) return;
     let made: string | undefined;
     editTasks((project) => {
-      const result = addTask(project, { title: NEW_TASK_TITLE, status, author });
+      const result = addTask(project, { title: tr(NEW_TASK_TITLE), status, author });
       made = result.id;
       return result.project;
     });
@@ -243,7 +243,7 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
   const menuEntries = (task: PlanTask): MenuEntry[] => [
     { label: tr("Open"), onSelect: () => selectTask(task.id) },
     ...TASK_STATUSES.filter((status) => status !== task.status).map((status) => ({
-      label: trf`Move to ${TASK_STATUS_LABEL[status]}`,
+      label: trf`Move to ${tr(TASK_STATUS_LABEL[status])}`,
       disabled: isReadOnly,
       onSelect: () => editTasks((project) => moveTaskTo(project, task.id, status)),
     })),
@@ -260,7 +260,7 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
     <div ref={rootRef} className="tb-columns" data-task-columns="">
       {TASK_STATUSES.map((status) => {
         const list = columns.get(status) ?? [];
-        const label = TASK_STATUS_LABEL[status];
+        const label = tr(TASK_STATUS_LABEL[status]);
         let place = 0;
         const gapAt = carry && drop?.status === status ? drop.index : -1;
         return (
@@ -409,7 +409,7 @@ const TaskCard = memo(function TaskCard({
             id: `task|${task.id}`,
             title: task.title,
             sub: inColumnText(task),
-            rows: [{ label: tr("Priority"), value: TASK_PRIORITY_LABEL[priority] }],
+            rows: [{ label: tr("Priority"), value: tr(TASK_PRIORITY_LABEL[priority]) }],
             actions: [
               { input: "left", label: tr("Open it") },
               { input: "drag", label: tr("Move it") },

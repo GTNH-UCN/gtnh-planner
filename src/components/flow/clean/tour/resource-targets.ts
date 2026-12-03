@@ -13,11 +13,37 @@ const IDENTITIES: Record<string, { ore?: string; id?: string }> = {
   "Charcoal": { ore: "gemCharcoal", id: "minecraft:coal@1" },
 };
 
-export function tourResourceMatches(resource: { id: string; displayName?: string; oreDictionary?: string[]; localizedNames?: { "en-US"?: string } }, name: string): boolean {
+export function tourResourceMatches(resource: { id: string; displayName?: string; oreDictionary?: string[]; localizedNames?: { "en-US"?: string; "zh-CN"?: string } }, name: string): boolean {
   const identity = IDENTITIES[name];
   if (identity?.ore && resource.oreDictionary?.includes(identity.ore)) return true;
   if (identity?.id && resource.id === identity.id) return true;
   return resource.localizedNames?.["en-US"] === name || resource.displayName === name;
+}
+
+type TourResource = Parameters<typeof tourResourceMatches>[0];
+let queryVersion: string | undefined;
+let queryResources = new Map<string, TourResource>();
+let queryRevision = 0;
+let cachedQueryRevision = -1;
+
+/** 仅保留导览示例的真实资源身份，跨查询翻页保留，换数据版本时清空。 */
+export function registerTourResources(resources: readonly TourResource[], versionId: string): void {
+  resetQueryVersion();
+  if (versionId !== queryVersion) return;
+  for (const resource of resources) {
+    if (Object.keys(IDENTITIES).some((name) => tourResourceMatches(resource, name))) {
+      queryResources.set(resource.id, resource);
+    }
+  }
+  queryRevision++;
+}
+
+function resetQueryVersion(): void {
+  const version = useFactoryStore.getState().selectedDatasetVersionId;
+  if (version === queryVersion) return;
+  queryVersion = version;
+  queryResources = new Map();
+  queryRevision++;
 }
 
 let cachedDataset: unknown;
@@ -28,17 +54,21 @@ let replacements: Array<[string, string]> = [];
 /** 数据集或配方引用变化时重建；逐帧定位只遍历少量导览名称。 */
 function refreshIdentities(): void {
   const state = useFactoryStore.getState();
-  if (state.dataset === cachedDataset && state.project.recipes === cachedRecipes) return;
+  resetQueryVersion();
+  if (state.dataset === cachedDataset && state.project.recipes === cachedRecipes && queryRevision === cachedQueryRevision) return;
+  cachedQueryRevision = queryRevision;
   cachedDataset = state.dataset;
   cachedRecipes = state.project.recipes;
-  const resources = [...(state.dataset?.resources ?? []), ...state.project.recipes.flatMap((recipe) => [...recipe.inputs, ...recipe.outputs])];
+  const resources = [...(state.dataset?.resources ?? []), ...(state.dataset?.resourceIndex ?? []), ...queryResources.values(), ...state.project.recipes.flatMap((recipe) => [...recipe.inputs, ...recipe.outputs])];
   identities = new Map(Object.keys(IDENTITIES).map((name) => [name, new Set<string>()]));
   const actualNames = new Map<string, string>();
   for (const resource of resources) {
     for (const [name, ids] of identities) {
       if (!tourResourceMatches(resource, name)) continue;
       ids.add(resource.id);
-      if (resource.displayName && resource.displayName !== name) actualNames.set(resource.displayName, name);
+      for (const alias of [resource.displayName, ...Object.values(resource.localizedNames ?? {})]) {
+        if (alias && alias !== name) actualNames.set(alias, name);
+      }
     }
   }
   replacements = [...actualNames].sort((left, right) => right[0].length - left[0].length);

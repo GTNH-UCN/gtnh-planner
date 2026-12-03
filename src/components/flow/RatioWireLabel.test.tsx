@@ -75,6 +75,13 @@ function show() {
   );
 }
 
+it("localizes fixed percentage directions in Chinese", () => {
+  setLocale("zh-CN");
+  show();
+  expect(screen.getByRole("spinbutton", { name: "流入的百分比" })).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: "流出的百分比" })).toBeTruthy();
+});
+
 it("previews the full split on hover and keeps every percentage live while scrolling", async () => {
   show();
   const output = screen.getByRole("spinbutton", { name: "Outgoing percentage" });

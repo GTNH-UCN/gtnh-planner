@@ -1,6 +1,6 @@
 "use client";
 
-import { trf } from "@/lib/i18n";
+import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { parseRateInput } from "./rail-math";
@@ -203,7 +203,7 @@ export function RateBox({
         onMiddle();
       }}
     >
-      <span>{gold ? text : placeholder}</span>
+      <span>{gold ? text : tr(placeholder)}</span>
     </div>
   );
 }

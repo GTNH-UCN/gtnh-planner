@@ -69,7 +69,7 @@ import { overlayInsets } from "@/lib/workspace-columns";
  */
 export interface StencilClause extends Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
 > {
   role: RecipeQueryRole;
 }
@@ -350,6 +350,7 @@ export function RecipeSearchOverlay({
             kind: resource.kind,
             id: resource.id,
             displayName: resource.displayName,
+            localizedNames: resource.localizedNames,
             iconPath: resource.iconPath,
             iconAtlas: resource.iconAtlas,
             dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -462,6 +463,7 @@ export function RecipeSearchOverlay({
           kind: resource.kind,
           id: resource.id,
           displayName: resource.displayName,
+          localizedNames: resource.localizedNames,
           iconPath: resource.iconPath,
           iconAtlas: resource.iconAtlas,
           dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -597,6 +599,7 @@ export function RecipeSearchOverlay({
           kind: entry.kind,
           id: entry.id,
           displayName: entry.displayName,
+          localizedNames: entry.localizedNames,
           iconPath: entry.iconPath,
           iconAtlas: entry.iconAtlas,
           dominantColor: entry.dominantColor ?? entry.iconAtlas?.dominantColor,
@@ -1675,7 +1678,7 @@ export function RecipeSearchOverlay({
 
 type CatalystResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
 >;
 
 /** A side size and its observer, in the element's own (shell) px. */

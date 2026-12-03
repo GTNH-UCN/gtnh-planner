@@ -1,6 +1,6 @@
 "use client";
 
-import { trf } from "@/lib/i18n";
+import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo, useEffect, useRef } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
@@ -182,7 +182,7 @@ function WirePercentage({
         data-ratio-control={side}
         role="spinbutton"
         tabIndex={locked ? -1 : 0}
-        aria-label={trf`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`} data-ui-label={`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`}
+        aria-label={trf`${tr(side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing")} percentage`} data-ui-label={`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={share * 100}

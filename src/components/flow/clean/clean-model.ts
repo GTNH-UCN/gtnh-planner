@@ -1057,7 +1057,7 @@ export function useCleanCardModel(
       name: tr("Power"),
       stalled,
       title: stalled
-        ? (powerReport.recipeGateReason ?? tr("This machine's tier is too low to run the recipe."))
+        ? tr(powerReport.recipeGateReason ?? "This machine's tier is too low to run the recipe.")
         : trf`${powerReport.tier} machine, ${formatCompact(powerReport.amps)}A`,
     };
   } else if (steamReport) {

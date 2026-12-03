@@ -31,6 +31,15 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("the board's toolbar", () => {
+  it("中文适应画布按钮使用文字宽度，切回英文后保持自然宽度", () => {
+    renderStrip();
+    act(() => setLocale("zh-CN"));
+    expect(key("fit").textContent).toBe("适应画布");
+    expect(key("fit").style.width).toBe("");
+    act(() => setLocale("en-US"));
+    expect(key("fit").textContent).toBe("Fit");
+    expect(key("fit").style.width).toBe("");
+  });
   it("has the keys in the mod's order, in its words", () => {
     renderStrip();
     const order = [...document.querySelectorAll("[data-mb]")].map((element) => element.getAttribute("data-mb"));

@@ -1,12 +1,12 @@
 "use client";
 
+import { taskColumnText as inColumnText } from "./task-copy";
 import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tipAttrs } from "@/components/flow/clean/interaction";
 import type { PlanTask } from "@/lib/model/types";
 import {
-  inColumnText,
   shownPriority,
   TASK_PRIORITY_LABEL,
   TASK_STATUS_LABEL,
@@ -387,8 +387,8 @@ export function TaskChainView() {
                   {...tipAttrs({
                     id: `task-node|${id}`,
                     title: task.title,
-                    sub: `${TASK_STATUS_LABEL[task.status]}. ${inColumnText(task)}`,
-                    rows: [{ label: tr("Priority"), value: TASK_PRIORITY_LABEL[priority] }],
+                    sub: `${tr(TASK_STATUS_LABEL[task.status])}. ${inColumnText(task)}`,
+                    rows: [{ label: tr("Priority"), value: tr(TASK_PRIORITY_LABEL[priority]) }],
                     actions: [{ input: "left", label: tr("Open it") }],
                   })}
                   onPointerEnter={() => setHover(id)}
@@ -454,7 +454,7 @@ function ListRow({
       {...tipAttrs({
         id: `task-row|${task.id}`,
         title: task.title,
-        sub: TASK_STATUS_LABEL[task.status],
+        sub: tr(TASK_STATUS_LABEL[task.status]),
         actions: [{ input: "left", label: tr("Show it on the map") }],
       })}
       onClick={onClick}
