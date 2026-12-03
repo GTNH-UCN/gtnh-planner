@@ -1212,6 +1212,39 @@ describe("factory resource links", () => {
     },
   );
 
+  it.each([
+    ["Shaped Crafting", 0], ["Shaped Crafting", 1],
+    ["Shapeless Crafting", 0], ["Shapeless Crafting", 1],
+  ] as const)("keeps synthesized choice %s[%s] beside a true game-only machine", (machineType, choice) => {
+    const before = useFactoryStore.getState().project;
+    const original = before.recipes[0]!;
+    const node = before.nodes.find((entry) => entry.recipeId === original.id)!;
+    const dataset: Recipe = { ...original, id: "dataset-crafting", machineType, source: undefined,
+      machineHandlers: undefined, durationTicks: 1, eut: 0 };
+    const candidates = getRecipeMachineHandlers(dataset);
+    const selected = candidates[choice]!;
+    const gameOnly = { id: "game-only", label: "Game Machine", machineType: "Game Machine",
+      minimumTier: "LV" as const };
+    const game = { ...dataset, id: `gtnhplanner:${node.id}`, machineHandlers: [selected, gameOnly] };
+    useFactoryStore.getState().setProject({
+      ...before,
+      recipes: before.recipes.map((recipe) => recipe.id === original.id ? game : recipe),
+      nodes: before.nodes.map((entry) => entry.id === node.id
+        ? { ...entry, recipeId: game.id, machineHandlerId: selected.id } : entry),
+    });
+    useFactoryStore.getState().refreshProjectRecipes([dataset], { [game.id]: dataset.id });
+    const after = useFactoryStore.getState().project;
+    const card = after.nodes.find((entry) => entry.id === node.id)!;
+    const refreshed = after.recipes.find((recipe) => recipe.id === dataset.id)!;
+    expect(card.machineHandlerId).toBe(selected.id);
+    expect(getRecipeMachineHandlers(refreshed).map((handler) => handler.id))
+      .toEqual([gameOnly.id, ...candidates.map((handler) => handler.id)]);
+    const expected = applyMachineHandlerToRecipe(dataset, { machineHandlerId: selected.id });
+    expect(applyMachineHandlerToRecipe(refreshed, card)).toMatchObject({
+      machineType: expected.machineType, durationTicks: expected.durationTicks, eut: expected.eut,
+    });
+  });
+
   it("undoes and redoes structural project edits", () => {
     useFactoryStore.getState().connectNodes("item-source", "item-target", {
       kind: "item",

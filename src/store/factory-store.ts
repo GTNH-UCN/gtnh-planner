@@ -5720,12 +5720,13 @@ function mergeRefreshedRecipe(incoming: Recipe, stored?: Recipe): Recipe {
     return { ...incoming };
   }
   // 有效候选含工作台等动态项；旧游戏别名也不能被当作游戏专属机器重复保留。
-  const listed = new Set(getRecipeMachineHandlers(incoming).flatMap(
+  const incomingHandlers = getRecipeMachineHandlers(incoming);
+  const listed = new Set(incomingHandlers.flatMap(
     (handler) => [handler.id, ...(handler.legacyIds ?? [])],
   ));
   const gameOnly = stored.machineHandlers.filter((handler) => !listed.has(handler.id));
   return gameOnly.length > 0
-    ? { ...incoming, machineHandlers: [...gameOnly, ...(incoming.machineHandlers ?? [])] }
+    ? { ...incoming, machineHandlers: [...gameOnly, ...incomingHandlers] }
     : { ...incoming };
 }
 
