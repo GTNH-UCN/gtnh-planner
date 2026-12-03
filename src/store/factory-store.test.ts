@@ -1170,6 +1170,17 @@ describe("factory resource links", () => {
     expect(added.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(apiary.id);
     expect(added.recipes.find((recipe) => recipe.id === dataset.id)?.machineHandlers?.map((handler) => handler.id))
       .toEqual(["apiary", "magic-apiary"]);
+    const cached = added.recipes.find((recipe) => recipe.id === dataset.id)!;
+    useFactoryStore.getState().addNodeForRecipeObject(cached);
+    useFactoryStore.getState().setProject(parseFactoryProjectJson(
+      serializeFactoryProject(useFactoryStore.getState().project),
+    ));
+    useFactoryStore.getState().refreshProjectRecipes([dataset]);
+    const afterCachedAdd = useFactoryStore.getState().project;
+    expect(afterCachedAdd.nodes.filter((entry) => entry.recipeId === dataset.id)).toHaveLength(3);
+    expect(afterCachedAdd.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(apiary.id);
+    expect(afterCachedAdd.recipes.find((recipe) => recipe.id === dataset.id)?.machineHandlers?.map((handler) => handler.id))
+      .toEqual(["apiary", "magic-apiary"]);
   });
 
   it("replaces a game's legacy handler with its dataset identity while keeping game-only machines", () => {
