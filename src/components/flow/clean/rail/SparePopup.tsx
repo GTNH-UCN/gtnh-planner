@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useFactoryStore } from "@/store/factory-store";
@@ -91,6 +93,8 @@ function putDrawerHere(bearer: SpareBearerView): void {
 }
 
 export function SparePopupHost() {
+  const localeRevision = useLocaleRevision();
+
   const state = useSyncExternalStore(
     subscribe,
     () => popup,
@@ -146,7 +150,7 @@ export function SparePopupHost() {
             putDrawerHere(here);
           }}
         >
-          <span>or put a drawer here</span>
+          <span>{"" + tr("or put a drawer here") + ""}</span>
         </div>
       ) : null}
     </div>,

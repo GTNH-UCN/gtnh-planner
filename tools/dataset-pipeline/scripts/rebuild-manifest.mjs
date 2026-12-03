@@ -1,9 +1,8 @@
 import fs from "node:fs/promises";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { computeDatasetChecksum } from "./dataset-checksum.mjs";
-import readline from "node:readline";
-import { createGunzip } from "node:zlib";
+import { datasetEntries, writeAtomic } from "./dataset-json-stream.mjs";
 
 const rootDir = process.env.GTNH_DATASETS_ROOT ?? path.join("public", "datasets", "gtnh");
 const entries = existsSync(rootDir) ? await fs.readdir(rootDir, { withFileTypes: true }) : [];
@@ -18,7 +17,9 @@ for (const entry of entries) {
 
   const datasetFiles = getCompleteDatasetFiles(entry.name);
   if (!datasetFiles) {
-    console.warn(`Skipping incomplete dataset ${entry.name}; required compressed dataset indexes are missing.`);
+    console.warn(
+      `Skipping incomplete dataset ${entry.name}; required compressed dataset indexes are missing.`,
+    );
     continue;
   }
 
@@ -71,10 +72,9 @@ const manifest = {
 };
 
 await fs.mkdir(rootDir, { recursive: true });
-await fs.writeFile(
-  path.join(rootDir, "datasets.manifest.json"),
+await writeAtomic(path.join(rootDir, "datasets.manifest.json"), [
   `${JSON.stringify(manifest, null, 2)}\n`,
-);
+]);
 
 function inferChannel(versionId) {
   if (versionId.startsWith("daily-")) {
@@ -101,7 +101,9 @@ function getCompleteDatasetFiles(versionId) {
     recipeLookupIndexPath: path.join(datasetDir, "recipe-lookup-index.json.gz"),
   };
 
-  if (!Object.values(files).every((filePath) => existsSync(filePath) && statSync(filePath).size > 0)) {
+  if (
+    !Object.values(files).every((filePath) => existsSync(filePath) && statSync(filePath).size > 0)
+  ) {
     return undefined;
   }
 
@@ -110,41 +112,27 @@ function getCompleteDatasetFiles(versionId) {
 
 async function readRecipeDatasetMetadata(filePath) {
   const dataset = {};
-  const fileStream = createReadStream(filePath, { encoding: filePath.endsWith(".gz") ? undefined : "utf8" });
-  const input = filePath.endsWith(".gz") ? fileStream.pipe(createGunzip()) : fileStream;
-  const lines = readline.createInterface({ input, crlfDelay: Infinity });
   const wantedKeys = new Set(["datasetVersionId", "gtnhVersion", "generatedAt", "sourceInfo"]);
-
-  try {
-    for await (const rawLine of lines) {
-      const line = String(rawLine).trim();
-      const match = /^("(?:(?:\\.)|[^"\\])*"):\s*(.*?)(,)?$/.exec(line);
-      if (!match) {
-        continue;
-      }
-
-      const key = JSON.parse(match[1]);
-      if (!wantedKeys.has(key)) {
-        continue;
-      }
-
-      dataset[key] = JSON.parse(match[2]);
-      if ([...wantedKeys].every((wantedKey) => dataset[wantedKey] !== undefined)) {
-        break;
-      }
+  for await (const entry of datasetEntries(filePath)) {
+    if (!wantedKeys.has(entry.key)) continue;
+    if (entry.type === "start" && entry.kind !== "scalar")
+      dataset[entry.key] = entry.kind === "array" ? [] : {};
+    if (entry.type === "value") {
+      if (entry.kind === "scalar") dataset[entry.key] = entry.value;
+      else if (entry.kind === "array") dataset[entry.key].push(entry.value);
+      else
+        Object.defineProperty(dataset[entry.key], entry.entryKey, {
+          value: entry.value,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
     }
-  } finally {
-    lines.close();
-    input.destroy();
-    fileStream.destroy();
+    if (entry.type === "end" && [...wantedKeys].every((key) => dataset[key] !== undefined)) break;
   }
-
   for (const key of wantedKeys) {
-    if (dataset[key] === undefined) {
-      throw new Error(`Missing ${key} in ${filePath}.`);
-    }
+    if (dataset[key] === undefined) throw new Error(`Missing ${key} in ${filePath}.`);
   }
-
   return dataset;
 }
 

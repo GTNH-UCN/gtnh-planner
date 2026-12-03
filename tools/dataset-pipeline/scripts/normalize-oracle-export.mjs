@@ -4,6 +4,8 @@ import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import { PNG } from "pngjs";
 import { writeDatasetJson } from "./dataset-json-writer.mjs";
+import { readDatasetJson } from "./dataset-json-stream.mjs";
+import { prepareMachineIdentities, englishResourceNames, localizedResourceNames } from "./machine-identities.mjs";
 import { getDominantOpaqueColor } from "./icon-utils.mjs";
 import { spargeRolledOutputs } from "./sparge-byproducts.mjs";
 import {
@@ -37,7 +39,13 @@ const outDir = path.dirname(outputPath);
 const renderedIconDir = process.env.GTNH_RENDERED_ICON_DIR;
 const oracleStrict = envFlag("GTNH_ORACLE_STRICT", false);
 
-const raw = JSON.parse(stripBom(await fs.readFile(inputPath, "utf8")));
+const englishPath = process.env.GTNH_ENGLISH_METADATA_PATH;
+const englishMetadata = englishPath ? await readDatasetJson(englishPath) : undefined;
+const englishNames = englishResourceNames(englishMetadata);
+const raw = prepareMachineIdentities(
+  await readDatasetJson(inputPath),
+  englishMetadata,
+);
 const singleblockFamilyIds = new Set((findDomain("gregtech")?.recipeMaps ?? []).flatMap(map =>
   buildMachineHandlerTemplates(map.name, map.catalysts).filter(handler => handler.kind === "single").map(handler => handler.id)));
 const renderedIcons = await stageRenderedIcons(renderedIconDir, outDir);
@@ -165,7 +173,7 @@ console.log(`Wrote ${dataset.recipes.length} oracle recipe(s) to ${outputPath}.`
 function normalizeGregtech(domain) {
   for (const recipeMap of domain?.recipeMaps ?? []) {
     const machineType =
-      RECIPE_MAP_DISPLAY_NAMES.get(recipeMap.id) ?? text(recipeMap.name, recipeMap.id ?? "GregTech");
+      RECIPE_MAP_DISPLAY_NAMES.get(recipeMap.id) ?? recipeMap.canonicalName ?? text(recipeMap.name, recipeMap.id ?? "GregTech");
     recipeMaps.add(machineType);
     setRecipeMapIcon(machineType, recipeMap.icon);
     if (recipeMap.id === "gt.recipe.furnace") {
@@ -230,10 +238,11 @@ function normalizeGregtech(domain) {
 
       addRecipe({
         id: recipeId("gregtech", recipeMap.id, stableId),
-        name: `${machineType}: ${resourceLabel(outputs[0])}`,
+        name: `${text(recipeMap.name, machineType)}: ${resourceLabel(outputs[0])}`,
         kind: "gregtech_machine",
         category: "gregtech",
         machineType,
+        machineDisplayName: text(recipeMap.name, machineType),
         minimumTier,
         durationTicks,
         eut,
@@ -1836,6 +1845,8 @@ function resourceAmount(rawResource, options = {}) {
     id,
     amount,
     displayName: text(rawResource.displayName, id),
+    localizedNames: localizedResourceNames(rawResource, englishNames),
+    searchAliases: rawResource.searchAliases,
     iconPath,
     dominantColor:
       renderedIconColor(rawResource.icon) ?? text(rawResource.dominantColor, undefined),
@@ -1971,6 +1982,8 @@ function resourceCatalogEntry(resource) {
     id: resource.id,
     kind: resource.kind,
     displayName: resource.displayName ?? resource.id,
+    localizedNames: resource.localizedNames,
+    searchAliases: resource.searchAliases,
     iconPath: resource.iconPath,
     dominantColor: resource.dominantColor,
     modId: resource.modId,
@@ -1988,6 +2001,8 @@ function resourceAlternative(resource) {
     kind: resource.kind,
     id: resource.id,
     displayName: resource.displayName,
+    localizedNames: resource.localizedNames,
+    searchAliases: resource.searchAliases,
     iconPath: resource.iconPath,
     dominantColor: resource.dominantColor,
     modId: resource.modId,

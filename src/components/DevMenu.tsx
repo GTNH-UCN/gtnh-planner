@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Check, X } from "lucide-react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { useEffect, useRef, useState } from "react";
@@ -67,7 +69,7 @@ import { getUiScale } from "@/lib/ui-scale";
 
 /** What a dial is and what its ends do, as the hover tooltip. */
 function dialTooltip(field: RouterTuningField): string {
-  return `${field.hint}\nLow: ${field.low}\nHigh: ${field.high}`;
+  return trf`${field.hint}\nLow: ${field.low}\nHigh: ${field.high}`;
 }
 
 /**
@@ -79,6 +81,8 @@ function dialTooltip(field: RouterTuningField): string {
  * visible.
  */
 export function DevMenu({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const [perfHud, setPerfHud] = useState<boolean>(() => isPerfHudEnabled());
   // Two cards is the least board that reads as a sequence at all.
   const canPlayTimelapse = useFactoryStore(
@@ -222,7 +226,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
     <div
       ref={dialogRef}
       role="dialog"
-      aria-label="Dev menu"
+      aria-label={tr("Dev menu")} data-ui-label={"Dev menu"}
       tabIndex={-1}
       className="fixed z-[120] flex max-h-[calc(85*var(--ui-vh))] w-96 max-w-[calc(100*var(--ui-vw)-16px)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-2xl outline-none"
       style={{ left: position.x, top: position.y }}
@@ -276,15 +280,14 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={tr("Close")} data-ui-label={"Close"}
           className="absolute right-3 top-3 rounded p-1.5 text-fg-subtle hover:bg-surface-raised hover:text-fg"
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-xl font-black leading-none tracking-tight">Dev menu</h2>
+        <h2 className="text-xl font-black leading-none tracking-tight">{"" + tr("Dev menu") + ""}</h2>
         <p className="mt-1.5 text-sm text-fg-muted">
-          Tools for working on the planner. Saved on this device. Drag me aside.
-        </p>
+          {"" + tr("Tools for working on the planner. Saved on this device. Drag me aside.") + " "}</p>
       </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 compact:p-3">
@@ -304,11 +307,9 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
             ].join(" ")}
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-base leading-tight text-fg">Performance readout</span>
+              <span className="block text-base leading-tight text-fg">{"" + tr("Performance readout") + ""}</span>
               <span className="mt-0.5 block text-xs text-fg-muted">
-                Frame times, stutter counts and what is mounted, in the bottom left corner of the
-                board.
-              </span>
+                {"" + tr("Frame times, stutter counts and what is mounted, in the bottom left corner of the board.") + " "}</span>
             </span>
             <Check
               aria-hidden
@@ -317,13 +318,11 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
           </button>
 
           <div className="mt-2 rounded border border-line px-3 py-2.5">
-            <span className="block text-base leading-tight text-fg">Build timelapse</span>
+            <span className="block text-base leading-tight text-fg">{"" + tr("Build timelapse") + ""}</span>
             <span className="mt-0.5 block text-xs text-fg-muted">
-              Replays this board being built: each machine lands, wires and drawers follow.
-              Esc or a click stops it. Needs at least two cards.
-            </span>
+              {"" + tr("Replays this board being built: each machine lands, wires and drawers follow. Esc or a click stops it. Needs at least two cards.") + " "}</span>
             <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Speed</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Speed") + ""}</span>
               {BOARD_TIMELAPSE_SPEEDS.map((speed) => (
                 <button
                   key={speed}
@@ -344,7 +343,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               ))}
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Volume</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Volume") + ""}</span>
               <input
                 type="range"
                 min={0}
@@ -355,7 +354,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                   setBoardTimelapseVolume(Number(event.target.value) / 100);
                   setVolume(getBoardTimelapseVolume());
                 }}
-                aria-label="Timelapse sound volume"
+                aria-label={tr("Timelapse sound volume")} data-ui-label={"Timelapse sound volume"}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-12 shrink-0 text-right tabular-nums text-fg-muted">
@@ -363,7 +362,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Style</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Style") + ""}</span>
               {(["follow", "cinematic"] as const).map((mode) => (
                 <button
                   key={mode}
@@ -385,7 +384,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
             </div>
             {cameraMode === "cinematic" ? (
               <div className="mt-2 flex items-center gap-1.5 text-xs">
-                <span className="w-14 shrink-0 text-fg-subtle">Offset</span>
+                <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Offset") + ""}</span>
                 <input
                   type="range"
                   min={TIMELAPSE_CINE_ZOOM_MIN}
@@ -396,8 +395,8 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                     setBoardTimelapseCineZoom(Number(event.target.value));
                     setCineZoom(getBoardTimelapseCineZoom());
                   }}
-                  aria-label="A constant nudge on the crane's own framing: 1 is the island-exact fit"
-                  title="A constant nudge on whatever the crane decides: 1.00x frames the island exactly, higher sits closer, lower hangs back"
+                  aria-label={tr("A constant nudge on the crane's own framing: 1 is the island-exact fit")} data-ui-label={"A constant nudge on the crane's own framing: 1 is the island-exact fit"}
+                  title={tr("A constant nudge on whatever the crane decides: 1.00x frames the island exactly, higher sits closer, lower hangs back")}
                   className="h-1 w-full accent-cyan-500"
                 />
                 <span className="w-10 shrink-0 text-right tabular-nums text-fg-muted">
@@ -406,7 +405,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </div>
             ) : null}
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Camera</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Camera") + ""}</span>
               <input
                 type="range"
                 min={TIMELAPSE_CAMERA_PACE_MIN}
@@ -417,8 +416,8 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                   setBoardTimelapseCameraPace(Number(event.target.value));
                   setCameraPace(getBoardTimelapseCameraPace());
                 }}
-                aria-label="How briskly the camera travels between shots"
-                title="How briskly the camera travels between shots"
+                aria-label={tr("How briskly the camera travels between shots")} data-ui-label={"How briskly the camera travels between shots"}
+                title={tr("How briskly the camera travels between shots")}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-12 shrink-0 text-right tabular-nums text-fg-muted">
@@ -426,7 +425,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Wire draw</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Wire draw") + ""}</span>
               <input
                 type="range"
                 min={TIMELAPSE_WIRE_DRAW_MIN_MS}
@@ -437,8 +436,8 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                   setBoardTimelapseWireDrawMs(Number(event.target.value));
                   setWireDrawMs(getBoardTimelapseWireDrawMs());
                 }}
-                aria-label="How long a wire takes to draw itself in"
-                title="How long a wire takes to draw itself in"
+                aria-label={tr("How long a wire takes to draw itself in")} data-ui-label={"How long a wire takes to draw itself in"}
+                title={tr("How long a wire takes to draw itself in")}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-12 shrink-0 text-right tabular-nums text-fg-muted">
@@ -446,7 +445,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Pop</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Pop") + ""}</span>
               <input
                 type="range"
                 min={TIMELAPSE_POP_MIN_MS}
@@ -457,8 +456,8 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                   setBoardTimelapsePopMs(Number(event.target.value));
                   setPopMs(getBoardTimelapsePopMs());
                 }}
-                aria-label="How long a card takes to fade and grow in"
-                title="How long a card takes to fade and grow in"
+                aria-label={tr("How long a card takes to fade and grow in")} data-ui-label={"How long a card takes to fade and grow in"}
+                title={tr("How long a card takes to fade and grow in")}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-12 shrink-0 text-right tabular-nums text-fg-muted">
@@ -466,7 +465,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Closest</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Closest") + ""}</span>
               <input
                 type="range"
                 min={TIMELAPSE_ZOOM_FLOOR}
@@ -474,7 +473,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 step={0.01}
                 value={zoomRange.max}
                 onChange={(event) => patchZoomRange({ max: Number(event.target.value) })}
-                aria-label="The closest the camera may get"
+                aria-label={tr("The closest the camera may get")} data-ui-label={"The closest the camera may get"}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-10 shrink-0 text-right tabular-nums text-fg-muted">
@@ -482,7 +481,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Widest</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Widest") + ""}</span>
               <input
                 type="range"
                 min={TIMELAPSE_ZOOM_FLOOR}
@@ -490,7 +489,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 step={0.01}
                 value={zoomRange.min}
                 onChange={(event) => patchZoomRange({ min: Number(event.target.value) })}
-                aria-label="The widest the camera may go before the finale"
+                aria-label={tr("The widest the camera may go before the finale")} data-ui-label={"The widest the camera may go before the finale"}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-10 shrink-0 text-right tabular-nums text-fg-muted">
@@ -507,8 +506,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 }}
                 className="accent-cyan-500"
               />
-              Hold the final shot: when the last thing lands, the camera stays put
-            </label>
+              {"" + tr("Hold the final shot: when the last thing lands, the camera stays put") + " "}</label>
             <button
               type="button"
               disabled={!canPlayTimelapse}
@@ -520,45 +518,41 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               }}
               className="mt-2.5 w-full rounded border border-cyan-700 bg-cyan-500/10 px-3 py-1.5 text-sm text-cyan-300 hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-fg-subtle"
             >
-              Play
-            </button>
+              {"" + tr("Play") + " "}</button>
           </div>
 
 
 
           <div className="mt-2 rounded border border-line px-3 py-2.5">
-            <span className="block text-base leading-tight text-fg">Score</span>
+            <span className="block text-base leading-tight text-fg">{"" + tr("Score") + ""}</span>
             <span className="mt-0.5 block text-xs text-fg-muted">
-              The board as drawn: crossings first, wire second. Versus mode: copy your layout
-              to send it, paste one to see it here.
-            </span>
+              {"" + tr("The board as drawn: crossings first, wire second. Versus mode: copy your layout to send it, paste one to see it here.") + " "}</span>
             <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
               <div className="rounded border border-line px-2 py-1.5">
                 <div className="text-2xl font-black tabular-nums leading-none text-fg">
                   {score ? score.crossings : "-"}
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-wide text-fg-subtle">crossings</div>
+                <div className="mt-1 text-[10px] uppercase tracking-wide text-fg-subtle">{tr("crossings")}</div>
               </div>
               <div className="rounded border border-line px-2 py-1.5">
                 <div className="text-2xl font-black tabular-nums leading-none text-fg">
                   {score ? Math.round(score.points).toLocaleString() : "-"}
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-wide text-fg-subtle">points</div>
+                <div className="mt-1 text-[10px] uppercase tracking-wide text-fg-subtle">{tr("points")}</div>
               </div>
               <div className="rounded border border-line px-2 py-1.5">
                 <div className="text-2xl font-black tabular-nums leading-none text-fg">
                   {score ? score.wires : "-"}
                 </div>
                 <div className="mt-1 text-[10px] uppercase tracking-wide text-fg-subtle">
-                  {score && !score.settled ? "wires, routing" : "wires"}
+                  {score && !score.settled ? tr("wires, routing") : tr("wires")}
                 </div>
               </div>
             </div>
             {score ? (
               <p className="mt-2 text-xs tabular-nums text-fg-subtle">
-                {Math.round(score.length).toLocaleString()} px of wire, {score.bends45} bends of 45°,{" "}
-                {score.bends90} of 90°, priced at the Wires dials below. Lower is better.
-              </p>
+                {Math.round(score.length).toLocaleString()} {"" + tr("px of wire,") + " "}{score.bends45} {"" + tr("bends of 45°,") + ""}{" "}
+                {score.bends90} {"" + tr("of 90°, priced at the Wires dials below. Lower is better.") + " "}</p>
             ) : null}
             <div className="mt-2.5 flex gap-2">
               <button
@@ -566,15 +560,13 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 onClick={() => void copyLayout()}
                 className="flex-1 rounded border border-cyan-700 bg-cyan-500/10 px-3 py-1.5 text-sm text-cyan-300 hover:bg-cyan-500/20"
               >
-                Copy layout
-              </button>
+                {"" + tr("Copy layout") + " "}</button>
               <button
                 type="button"
                 onClick={() => void pasteLayout()}
                 className="flex-1 rounded border border-line px-3 py-1.5 text-sm text-fg-muted hover:border-line-strong hover:text-fg"
               >
-                Paste layout
-              </button>
+                {"" + tr("Paste layout") + " "}</button>
             </div>
             {layoutNote ? <p className="mt-2 text-xs text-fg-muted">{layoutNote}</p> : null}
           </div>
@@ -582,38 +574,33 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
           <div className="mt-2 rounded border border-line px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
               <span className="min-w-0">
-                <span className="block text-base leading-tight text-fg">Wires</span>
+                <span className="block text-base leading-tight text-fg">{"" + tr("Wires") + ""}</span>
                 <span className="mt-0.5 block text-xs text-fg-muted">
-                  Every dial the wire router has. Costs are pixels of travel: a corner at 80
-                  means a wire goes 80px out of its way to avoid one. Edits re-route the board
-                  live.
-                </span>
+                  {"" + tr("Every dial the wire router has. Costs are pixels of travel: a corner at 80 means a wire goes 80px out of its way to avoid one. Edits re-route the board live.") + " "}</span>
               </span>
               <span className="flex shrink-0 gap-1">
                 <button
                   type="button"
                   disabled={!canUndoRouterTuning()}
-                  title="Undo (Ctrl+Z)"
+                  title={tr("Undo (Ctrl+Z)")}
                   onClick={() => {
                     undoRouterTuning();
                     setTuning(getRouterTuning());
                   }}
                   className="rounded border border-line px-2 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Undo
-                </button>
+                  {"" + tr("Undo") + " "}</button>
                 <button
                   type="button"
                   disabled={!canRedoRouterTuning()}
-                  title="Redo (Ctrl+Shift+Z)"
+                  title={tr("Redo (Ctrl+Shift+Z)")}
                   onClick={() => {
                     redoRouterTuning();
                     setTuning(getRouterTuning());
                   }}
                   className="rounded border border-line px-2 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Redo
-                </button>
+                  {"" + tr("Redo") + " "}</button>
                 <button
                   type="button"
                   disabled={isDefaultRouterTuning()}
@@ -623,8 +610,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                   }}
                   className="rounded border border-line px-2 py-1 text-xs text-fg-muted hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Reset
-                </button>
+                  {"" + tr("Reset") + " "}</button>
               </span>
             </div>
             <button
@@ -632,21 +618,18 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               onClick={() => requestWireReroute()}
               className="mt-2.5 w-full rounded border border-cyan-700 bg-cyan-500/10 px-3 py-1.5 text-sm text-cyan-300 hover:bg-cyan-500/20"
             >
-              Re-route all wires
-            </button>
+              {"" + tr("Re-route all wires") + " "}</button>
             {(["Turns", "Crossings", "Negotiation", "Docks", "Costs", "Search", "Arrange"] as const).map(
               (group) => (
                 <div key={group} className="mt-3">
                   {group === "Turns" ? (
                     <span className="mb-1 block border-b border-line pb-1 text-xs font-semibold text-fg">
-                      Wire routing. Every dial below changes how wires are drawn, and re-routes the board when moved.
-                    </span>
+                      {"" + tr("Wire routing. Every dial below changes how wires are drawn, and re-routes the board when moved.") + " "}</span>
                   ) : null}
                   {group === "Arrange" ? (
                     <span className="mb-1 mt-3 flex items-start justify-between gap-3 border-b border-line pb-1 text-xs font-semibold text-fg">
                       <span>
-                        Auto arrange. These shape the Arrange button only; they never move a wire by themselves.
-                      </span>
+                        {tr("Auto arrange. These shape the Arrange button only; they never move a wire by themselves.")}</span>
                       {/* Its own reset: the one at the top puts EVERY dial back,
                           and tuning the arranger should not cost the routing. */}
                       <button
@@ -658,8 +641,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                         }}
                         className="shrink-0 rounded border border-line px-2 py-1 text-xs font-normal text-fg-muted hover:border-line-strong hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        Reset
-                      </button>
+                        {"" + tr("Reset") + " "}</button>
                     </span>
                   ) : null}
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">
@@ -707,7 +689,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                           onChange={(event) =>
                             patchTuning({ [field.key]: Number(event.target.value) })
                           }
-                          aria-label={field.label}
+                          aria-label={field.label} data-ui-label={field.label}
                           className="h-1 w-full accent-cyan-500"
                         />
                         <input
@@ -722,7 +704,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                               patchTuning({ [field.key]: next });
                             }
                           }}
-                          aria-label={`${field.label} value`}
+                          aria-label={trf`${field.label} value`} data-ui-label={`${field.label} value`}
                           // A focused number input steps on the wheel unless it is let go of first.
                           onWheel={(event) => {
                             if (!wheelChangesValues()) event.currentTarget.blur();
@@ -739,12 +721,11 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="mt-2 rounded border border-line px-3 py-2.5">
-            <span className="block text-base leading-tight text-fg">Board tilt</span>
+            <span className="block text-base leading-tight text-fg">{"" + tr("Board tilt") + ""}</span>
             <span className="mt-0.5 block text-xs text-fg-muted">
-              The demo-card lean the timelapse plays under. Edits apply live, mid-run too.
-            </span>
+              {"" + tr("The demo-card lean the timelapse plays under. Edits apply live, mid-run too.") + " "}</span>
             <div className="mt-2.5 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Pitch</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Pitch") + ""}</span>
               <input
                 type="range"
                 min={-BOARD_TILT_MAX_ANGLE}
@@ -752,7 +733,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 step={0.5}
                 value={tilt.pitch}
                 onChange={(event) => patchTilt({ pitch: Number(event.target.value) })}
-                aria-label="Tilt pitch"
+                aria-label={tr("Tilt pitch")} data-ui-label={"Tilt pitch"}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-10 shrink-0 text-right tabular-nums text-fg-muted">
@@ -760,7 +741,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs">
-              <span className="w-14 shrink-0 text-fg-subtle">Turn</span>
+              <span className="w-14 shrink-0 text-fg-subtle">{"" + tr("Turn") + ""}</span>
               <input
                 type="range"
                 min={-BOARD_TILT_MAX_ANGLE}
@@ -768,7 +749,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 step={0.5}
                 value={tilt.yaw}
                 onChange={(event) => patchTilt({ yaw: Number(event.target.value) })}
-                aria-label="Tilt turn"
+                aria-label={tr("Tilt turn")} data-ui-label={"Tilt turn"}
                 className="h-1 w-full accent-cyan-500"
               />
               <span className="w-10 shrink-0 text-right tabular-nums text-fg-muted">
@@ -782,8 +763,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 onChange={(event) => patchTilt({ drift: event.target.checked })}
                 className="accent-cyan-500"
               />
-              Slow sway on top of the set angles
-            </label>
+              {"" + tr("Slow sway on top of the set angles") + " "}</label>
             <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
               <input
                 type="checkbox"
@@ -791,8 +771,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
                 onChange={(event) => patchTilt({ always: event.target.checked })}
                 className="accent-cyan-500"
               />
-              Keep the board tilted outside the timelapse too
-            </label>
+              {"" + tr("Keep the board tilted outside the timelapse too") + " "}</label>
           </div>
 
           <button
@@ -812,11 +791,9 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
           >
             <span className="min-w-0 flex-1">
               <span className="block text-base leading-tight text-fg">
-                Zoomed-out card faces everywhere
-              </span>
+                {"" + tr("Zoomed-out card faces everywhere") + " "}</span>
               <span className="mt-0.5 block text-xs text-fg-muted">
-                Every card wears its glance face at every zoom, however far in you are.
-              </span>
+                {"" + tr("Every card wears its glance face at every zoom, however far in you are.") + " "}</span>
             </span>
             <Check
               aria-hidden

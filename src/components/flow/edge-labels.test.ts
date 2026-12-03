@@ -166,19 +166,19 @@ describe("describeEdgeRate", () => {
         makeEdge({ demand: 2, transferred: 2, nameplateDemand: 10, isSupplyCapped: true }),
       ),
     ).toBe(
-      "This line's share of the machine's need is 10/s but its source can only deliver 2/s. It takes 5× the current supply to fill it.",
+      "此连线需要供应 10/s，但来源只能提供 2/s。满足需求需将供应增至当前的 5 倍。",
     );
   });
 
   it("explains a surplus line from the maker's side, with the spare amount", () => {
     expect(describeEdgeRate(makeEdge({ demand: 2, sourceCapacity: 10 }))).toBe(
-      "The maker can send 10/s but only 2/s is needed. 8/s is spare.",
+      "生产方可提供 10/s，仅需要 2/s，剩余 8/s。",
     );
   });
 
   it("explains a perfectly matched line", () => {
     expect(describeEdgeRate(makeEdge({ demand: 10, sourceCapacity: 10 }))).toBe(
-      "The maker sends exactly the 10/s that is needed.",
+      "生产方恰好提供所需的 10/s。",
     );
   });
 
@@ -196,11 +196,11 @@ describe("describeEdgeRate", () => {
     expect(isEdgeStarved(edge)).toBe(false);
     expect(isEdgeSurplus(edge)).toBe(false);
     expect(formatEdgeRateLabel(edge)).toBe("3/s");
-    expect(describeEdgeRate(edge)).toBe("Flows into storage at 3/s.");
+    expect(describeEdgeRate(edge)).toBe("以 3/s 的速率流入存储。");
   });
 
   it("falls back to the plain rate when there is nothing to compare", () => {
-    expect(describeEdgeRate(makeEdge({ demand: 4 }))).toBe("Carrying 4/s.");
+    expect(describeEdgeRate(makeEdge({ demand: 4 }))).toBe("输送 4/s。");
     expect(describeEdgeRate(undefined)).toBe("");
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./panel-handle.css";
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
@@ -38,6 +40,8 @@ export interface PanelHandleProps {
  * grid and saves the last, so nothing re-renders while the pointer moves and the board is not rebuilt.
  */
 export function PanelHandle({ label, edge, getWidth, getLimits, onStart, onDrag, onCommit, onReset, onEnd }: PanelHandleProps) {
+  const localeRevision = useLocaleRevision();
+
   const drag = useRef<{ startX: number; startWidth: number; width: number; min: number; max: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   // Dragging toward the board makes its column narrower.
@@ -105,7 +109,7 @@ export function PanelHandle({ label, edge, getWidth, getLimits, onStart, onDrag,
       data-dragging={dragging ? "" : undefined}
       role="separator"
       aria-orientation="vertical"
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={getWidth()}
@@ -122,7 +126,7 @@ export function PanelHandle({ label, edge, getWidth, getLimits, onStart, onDrag,
         onReset();
       }}
       onKeyDown={onKeyDown}
-      {...tipAttrs({ id: `panel-handle|${label}`, title: label, sub: "Drag to resize, double-click for the default" })}
+      {...tipAttrs({ id: `panel-handle|${label}`, title: label, sub: tr("Drag to resize, double-click for the default") })}
     />
   );
 }

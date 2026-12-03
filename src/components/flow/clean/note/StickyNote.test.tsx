@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { ReactFlowProvider, type NodeProps } from "@xyflow/react";
@@ -275,3 +276,7 @@ describe("the data", () => {
     expect(list[1]).toMatchObject({ kind: "text", colorTag: "pink", fontSize: 22, text: "hello" });
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

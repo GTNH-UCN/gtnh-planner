@@ -1,8 +1,5 @@
-import fs from "node:fs/promises";
-import { createReadStream } from "node:fs";
-import readline from "node:readline";
-import { gunzipSync, gzipSync } from "node:zlib";
-import { writeDatasetJson } from "./dataset-json-writer.mjs";
+import { writeDatasetJson as writeDataset } from "./dataset-json-writer.mjs";
+import { readDatasetJson as readDataset } from "./dataset-json-stream.mjs";
 
 const datasetPath = process.argv[2];
 
@@ -15,102 +12,6 @@ dataset.resourceIndex = buildResourceIndex(dataset);
 await writeDataset(datasetPath, dataset);
 
 console.log(`Wrote resourceIndex with ${dataset.resourceIndex.length} resources.`);
-
-async function readDataset(filePath) {
-  if (!filePath.endsWith(".gz")) {
-    return readLineDelimitedDataset(filePath);
-  }
-
-  const data = await fs.readFile(filePath);
-  const source = gunzipSync(data).toString("utf8");
-  return JSON.parse(source);
-}
-
-async function readLineDelimitedDataset(filePath) {
-  const dataset = {};
-  const wantedArrays = new Set([
-    "resources",
-    "recipes",
-    "recipeMaps",
-    "recipeMapIcons",
-    "machineHandlerIcons",
-  ]);
-  let currentArrayKey;
-  let skippingArray = false;
-  let skippingObject = false;
-
-  const lines = readline.createInterface({
-    input: createReadStream(filePath, { encoding: "utf8" }),
-    crlfDelay: Infinity,
-  });
-
-  for await (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line === "{" || line === "}") {
-      continue;
-    }
-
-    if (currentArrayKey || skippingArray) {
-      if (line === "]," || line === "]") {
-        currentArrayKey = undefined;
-        skippingArray = false;
-        continue;
-      }
-
-      if (currentArrayKey) {
-        dataset[currentArrayKey].push(parseJsonLineValue(line));
-      }
-      continue;
-    }
-
-    if (skippingObject) {
-      if (line === "}," || line === "}") {
-        skippingObject = false;
-      }
-      continue;
-    }
-
-    const match = /^("(?:(?:\\.)|[^"\\])*"):\s*(.*)$/.exec(line);
-    if (!match) {
-      continue;
-    }
-
-    const key = JSON.parse(match[1]);
-    const value = match[2].replace(/,$/, "");
-    if (value === "[") {
-      if (wantedArrays.has(key)) {
-        dataset[key] = [];
-        currentArrayKey = key;
-      } else {
-        skippingArray = true;
-      }
-      continue;
-    }
-
-    if (value === "{") {
-      skippingObject = true;
-      continue;
-    }
-
-    dataset[key] = JSON.parse(value);
-  }
-
-  return dataset;
-}
-
-function parseJsonLineValue(line) {
-  return JSON.parse(line.replace(/,$/, ""));
-}
-
-async function writeDataset(filePath, dataset) {
-  if (filePath.endsWith(".gz")) {
-    const json = `${JSON.stringify(dataset)}\n`;
-    await fs.writeFile(filePath, gzipSync(json, { level: 9 }));
-    return;
-  }
-
-  await writeDatasetJson(filePath, dataset);
-}
 
 function buildResourceIndex(dataset) {
   const resourcesByKey = new Map(
@@ -133,6 +34,8 @@ function buildResourceIndex(dataset) {
         kind: resource.kind,
         id: resource.id,
         displayName: resource.displayName ?? indexed?.displayName,
+        localizedNames: indexed?.localizedNames ?? resource.localizedNames,
+        searchAliases: indexed?.searchAliases ?? resource.searchAliases,
         iconPath: currentIconPath(resource.iconPath, indexed?.iconPath),
         iconAtlas: indexed?.iconAtlas ?? resource.iconAtlas,
         dominantColor:

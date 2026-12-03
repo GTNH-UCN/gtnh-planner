@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { beforeEach, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import type { FactoryNode, Recipe, ResourceKind } from "@/lib/model/types";
@@ -432,3 +433,7 @@ it("marks a special card in a ring as the plain card is marked", () => {
   const { container } = renderCard({ ...baseView(), loop: "clog" });
   expect(container.querySelector(".cc-card")!.getAttribute("data-loop")).toBe("clog");
 });
+
+// 英文文案断言显式选择英文；默认中文另有覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

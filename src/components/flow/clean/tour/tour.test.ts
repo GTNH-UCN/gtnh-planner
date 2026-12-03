@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseLines, parseSpans, plainText } from "./markup";
 import { overlap, placeNote } from "./placement";
 import { STEPS } from "./script";
@@ -76,3 +77,7 @@ describe("the script", () => {
     expect(all).not.toMatch(/\bNEI\b|in the world|pin list|crosshair/i);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

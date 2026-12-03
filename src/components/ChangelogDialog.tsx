@@ -1,5 +1,7 @@
 "use client";
 
+import { getLocale, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, History, X } from "lucide-react";
 import { CHANGELOG, type ChangelogEntry } from "@/lib/changelog";
@@ -22,6 +24,8 @@ export function ChangelogDialog({
   /** Which versions this reader has not seen; these are what opens on top. */
   unseenVersions?: ReadonlySet<string>;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Memoized because it feeds the useMemo below: a fresh empty Set every
   // render would re-split the list on every keystroke the dialog ever sees.
   const unseen = useMemo(() => unseenVersions ?? new Set<string>(), [unseenVersions]);
@@ -66,7 +70,7 @@ export function ChangelogDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="What's new in GTNH Planner"
+        aria-label={tr("What's new in GTNH Planner")} data-ui-label={"What's new in GTNH Planner"}
         className="flex max-h-[calc(88*var(--ui-vh))] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-2xl compact:max-h-[calc(92*var(--ui-vh))]"
         onClick={(event) => event.stopPropagation()}
       >
@@ -84,8 +88,7 @@ export function ChangelogDialog({
               {showHistory ? (
                 <div ref={historyRef}>
                   <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-fg-muted">
-                    Earlier releases
-                  </p>
+                    {"" + tr("Earlier releases") + " "}</p>
                   <ul>
                     {history.map((entry) => (
                       <EntryRow key={entry.version} entry={entry} />
@@ -110,7 +113,7 @@ export function ChangelogDialog({
                   className="flex w-full items-center justify-center gap-2 rounded border border-line-strong px-3 py-2.5 text-xs font-bold text-fg-subtle hover:border-cyan-700 hover:bg-surface-raised hover:text-cyan-300"
                 >
                   <History className="h-3.5 w-3.5" aria-hidden />
-                  {`Full history (${history.length} earlier release${history.length === 1 ? "" : "s"})`}
+                  {trf`Full history (${history.length} earlier release${history.length === 1 ? "" : "s"})`}
                   <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
@@ -132,6 +135,8 @@ function Masthead({
   oldestMissed?: string;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="relative shrink-0 overflow-hidden border-b border-line bg-gradient-to-br from-surface-raised to-surface px-6 py-5 compact:px-4 compact:py-4"
@@ -139,7 +144,7 @@ function Masthead({
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={tr("Close")} data-ui-label={"Close"}
         // Above the title block, which is `relative` to clear the glow behind
         // it and would otherwise paint over this button and eat the click.
         className="absolute right-3 top-3 z-10 rounded p-1.5 text-fg-subtle hover:bg-surface-raised hover:text-fg"
@@ -148,33 +153,34 @@ function Masthead({
       </button>
 
       <p className="relative text-sm font-black tracking-tight">
-        GTNH <span className="text-cyan-400">Planner</span>
+        {"" + tr("GTNH") + " "}<span className="text-cyan-400">{"" + tr("Planner") + ""}</span>
       </p>
 
       {/* No version number up here. The entry below leads with its own, the
           header chip carries the one you are running, and a third copy in the
           title just made the reader check whether the three agreed. */}
       <h2 className="relative mt-1.5 text-2xl font-black leading-none tracking-tight compact:text-xl">
-        What&apos;s new
-      </h2>
+        {tr("What's new")}</h2>
 
       <p className="relative mt-2 text-sm text-fg-muted">
         {missedCount === 1
-          ? "One release since your last visit."
+          ? tr("One release since your last visit.")
           : missedCount > 1
             ? // Counted and dated, because "some updates" is not a reason to
               // read anything.
-              `${missedCount} releases since you were last here${
+              trf`${missedCount} releases since you were last here${
                 oldestMissed ? ` (v${oldestMissed} onwards)` : ""
               }. Here they are.`
             : // Not "you are up to date": the sheet still shows the recent notes.
-              "Everything that has changed, newest first."}
+              tr("Everything that has changed, newest first.")}
       </p>
     </div>
   );
 }
 
 function EntryRow({ entry }: { entry: ChangelogEntry }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <li
       // A rule between releases, not a gap: at this width the eye needs telling
@@ -197,17 +203,16 @@ function EntryRow({ entry }: { entry: ChangelogEntry }) {
         {entry.warning ? (
           <span className="mt-1.5 inline-flex items-center gap-1 rounded border border-amber-500/70 bg-amber-500/20 px-1.5 py-px text-[10px] font-black uppercase tracking-wide text-amber-200">
             <AlertTriangle className="h-3 w-3" aria-hidden />
-            Read this
-          </span>
+            {"" + tr("Read this") + " "}</span>
         ) : null}
       </div>
       <div className="min-w-0">
-        <h3 className="text-base font-bold leading-snug text-fg">{entry.headline}</h3>
+        <h3 className="text-base font-bold leading-snug text-fg">{tr(entry.headline)}</h3>
         <ul className="mt-2 space-y-2">
           {entry.notes.map((note) => (
             <li key={note} className="flex gap-2 text-sm leading-relaxed text-fg-muted">
               <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
-              <span>{renderEmphasis(note)}</span>
+              <span>{renderEmphasis(tr(note))}</span>
             </li>
           ))}
         </ul>
@@ -224,12 +229,11 @@ function EntryRow({ entry }: { entry: ChangelogEntry }) {
                 <AlertTriangle className="mt-px h-4 w-4 shrink-0 text-amber-400" aria-hidden />
                 <div className="min-w-0">
                   <p className="text-xs font-black uppercase tracking-wide text-amber-300">
-                    Heads up
-                  </p>
+                    {"" + tr("Heads up") + " "}</p>
                   {/* Lit in the callout's OWN colour: the notes' cyan means
                       "all fine" and would clash inside an amber warning. */}
                   <p className="mt-1 text-sm leading-relaxed text-amber-100/90">
-                    {renderEmphasis(entry.warning, "text-amber-200")}
+                    {renderEmphasis(tr(entry.warning), "text-amber-200")}
                   </p>
                 </div>
               </div>
@@ -237,13 +241,13 @@ function EntryRow({ entry }: { entry: ChangelogEntry }) {
             <div className="flex flex-wrap gap-2">
               {(entry.actions ?? []).map((action) => (
                 <a
-                  key={action.label}
+                  key={tr(action.label)}
                   href={action.href}
                   target="_blank"
                   rel="noreferrer"
                   className="rounded border border-line-strong px-3 py-1.5 text-xs font-bold text-fg-subtle hover:bg-surface-raised"
                 >
-                  {action.label}
+                  {tr(action.label)}
                 </a>
               ))}
             </div>
@@ -275,5 +279,5 @@ function formatEntryDate(date: string): string {
   if (Number.isNaN(parsed.getTime())) {
     return date;
   }
-  return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return parsed.toLocaleDateString(getLocale(), { month: "short", day: "numeric", year: "numeric" });
 }

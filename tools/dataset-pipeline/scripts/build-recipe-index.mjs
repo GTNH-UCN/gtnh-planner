@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
-import { createReadStream } from "node:fs";
 import path from "node:path";
-import readline from "node:readline";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { resourceSearchNames, identitySearchText } from "../../../src/lib/search/name-aliases.mjs";
+import { writeDatasetJson } from "./dataset-json-writer.mjs";
+import { readDatasetJson as readDataset } from "./dataset-json-stream.mjs";
 
 const datasetPath = process.argv[2];
 const datasetOutDir = process.argv[3];
@@ -45,7 +45,7 @@ for (
     recipes: dataset.recipes.slice(start, end),
   };
 
-  await fs.writeFile(path.join(shardDir, fileName), gzipSync(JSON.stringify(shard), { level: 9 }));
+  await writeDatasetJson(path.join(shardDir, fileName), shard);
   shards.push({ id: String(shardIndex), path: publicPath, start, end });
 }
 
@@ -85,9 +85,9 @@ const resourceCatalog = {
 const resourceIndexPath = path.join(datasetOutDir, "resource-index.json.gz");
 const indexPath = path.join(datasetOutDir, "recipe-index.json.gz");
 const lookupIndexPath = path.join(datasetOutDir, "recipe-lookup-index.json.gz");
-await fs.writeFile(resourceIndexPath, gzipSync(JSON.stringify(resourceCatalog), { level: 9 }));
-await fs.writeFile(indexPath, gzipSync(JSON.stringify(recipeIndex), { level: 9 }));
-await fs.writeFile(lookupIndexPath, gzipSync(JSON.stringify(recipeLookupIndex), { level: 9 }));
+await writeDatasetJson(resourceIndexPath, resourceCatalog);
+await writeDatasetJson(indexPath, recipeIndex);
+await writeDatasetJson(lookupIndexPath, recipeLookupIndex);
 
 console.log(
   `Wrote resource catalog, recipe index with ${recipeIndex.recipes.length} summaries, compact lookup index, and ${shards.length} shard(s).`,
@@ -189,6 +189,7 @@ function buildRecipeSearchText(recipe, resourcesByKey = new Map()) {
     [
       recipe.name,
       recipe.machineType,
+      recipe.machineDisplayName,
       recipe.source?.recipeMap ?? recipe.recipeMap,
       ...(recipe.inputs ?? []).flatMap((resource) => resourceSearchTerms(resource, resourcesByKey)),
       ...(recipe.outputs ?? []).flatMap((resource) =>
@@ -203,9 +204,10 @@ function buildRecipeSearchText(recipe, resourcesByKey = new Map()) {
 function resourceSearchTerms(resource, resourcesByKey) {
   const indexed = resourcesByKey.get(`${resource.kind}:${resource.id}`);
   return [
-    resource.displayName,
-    indexed?.displayName,
-    resource.id,
+    ...resourceSearchNames(resource),
+    ...resourceSearchNames(indexed),
+    identitySearchText(resource),
+    identitySearchText(indexed),
     resource.kind,
     ...(resource.tooltip ?? []),
     ...(indexed?.tooltip ?? []),
@@ -286,6 +288,7 @@ function toRecipeSummary(recipe, index) {
     category: recipe.category,
     recipeMap: recipe.source?.recipeMap ?? recipe.machineType,
     machineType: recipe.machineType,
+    machineDisplayName: recipe.machineDisplayName,
     minimumTier: recipe.minimumTier,
     durationTicks: recipe.durationTicks,
     eut: recipe.eut,
@@ -317,93 +320,6 @@ function compactNei(nei) {
     requiresCleanroom: nei.requiresCleanroom,
     requiresLowGravity: nei.requiresLowGravity,
   });
-}
-
-async function readDataset(filePath) {
-  if (!filePath.endsWith(".gz")) {
-    return readLineDelimitedDataset(filePath);
-  }
-
-  const data = await fs.readFile(filePath);
-  const source = gunzipSync(data).toString("utf8");
-  return JSON.parse(source);
-}
-
-async function readLineDelimitedDataset(filePath) {
-  const dataset = {};
-  const wantedArrays = new Set([
-    "resources",
-    "recipes",
-    "recipeMaps",
-    "recipeMapIcons",
-    "machineHandlerIcons",
-    "resourceIndex",
-  ]);
-  let currentArrayKey;
-  let skippingArray = false;
-  let skippingObject = false;
-
-  const lines = readline.createInterface({
-    input: createReadStream(filePath, { encoding: "utf8" }),
-    crlfDelay: Infinity,
-  });
-
-  for await (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line === "{" || line === "}") {
-      continue;
-    }
-
-    if (currentArrayKey || skippingArray) {
-      if (line === "]," || line === "]") {
-        currentArrayKey = undefined;
-        skippingArray = false;
-        continue;
-      }
-
-      if (currentArrayKey) {
-        dataset[currentArrayKey].push(parseJsonLineValue(line));
-      }
-      continue;
-    }
-
-    if (skippingObject) {
-      if (line === "}," || line === "}") {
-        skippingObject = false;
-      }
-      continue;
-    }
-
-    const match = /^("(?:(?:\\.)|[^"\\])*"):\s*(.*)$/.exec(line);
-    if (!match) {
-      continue;
-    }
-
-    const key = JSON.parse(match[1]);
-    const value = match[2].replace(/,$/, "");
-    if (value === "[") {
-      if (wantedArrays.has(key)) {
-        dataset[key] = [];
-        currentArrayKey = key;
-      } else {
-        skippingArray = true;
-      }
-      continue;
-    }
-
-    if (value === "{") {
-      skippingObject = true;
-      continue;
-    }
-
-    dataset[key] = JSON.parse(value);
-  }
-
-  return dataset;
-}
-
-function parseJsonLineValue(line) {
-  return JSON.parse(line.replace(/,$/, ""));
 }
 
 function toCompactResource(resource) {

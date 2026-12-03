@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesSourcePhrase, sourcePhrase } from "@/lib/i18n";
+import { canonicalTourMachine, canonicalTourText, tourResourceIds } from "./resource-targets";
 import { useFactoryStore } from "@/store/factory-store";
 import { glanceLeaveZoom } from "../../node-detail";
 import { boardZoomScale } from "@/lib/ui-scale";
@@ -38,7 +40,7 @@ export function css(selector: string, root?: ParentNode): Target {
 
 /** Whether the element's aria-label or its text (each on its own) matches. */
 export function matches(el: Element, re: RegExp): boolean {
-  return re.test(el.getAttribute("aria-label") ?? "") || re.test((el.textContent ?? "").trim());
+  return re.test(canonicalTourMachine(el.getAttribute("data-ui-label") ?? el.getAttribute("aria-label") ?? "")) || matchesSourcePhrase((el.textContent ?? "").trim(), re) || re.test(canonicalTourText(sourcePhrase((el.textContent ?? "").trim())));
 }
 
 /** The first visible element matching the selector whose text or aria-label matches. */
@@ -105,10 +107,10 @@ export const portRow =
   () => {
     const root = card(cardIndex)();
     if (!root) return null;
-    const re = typeof name === "string" ? new RegExp(`^${side}: ${escapeRe(name)}\\.`) : name;
-    for (const handle of root.querySelectorAll(".react-flow__handle[aria-label]")) {
-      const label = handle.getAttribute("aria-label") ?? "";
-      if (label.startsWith(`${side}: `) && re.test(label)) return handle.closest(".cc-row") ?? handle;
+    const ids = typeof name === "string" ? tourResourceIds(name) : undefined;
+    for (const row of root.querySelectorAll(`[data-port][data-side="${side.toLowerCase()}"]`)) {
+      const id = row.getAttribute("data-resource-id");
+      if ((id && ids?.has(id)) || (typeof name !== "string" && name.test(canonicalTourText(row.textContent ?? "")))) return row;
     }
     return null;
   };

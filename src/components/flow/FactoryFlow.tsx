@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { ChecklistKeys, useChecklistBoard, checklistCursorStyle } from "./ChecklistMode";
 
 import { emitBoardCameraMove } from "@/lib/board-camera-signal";
@@ -1714,7 +1716,7 @@ function getMissingRecipePlaceholder(recipeId: string) {
 
   const placeholder = {
     id: recipeId,
-    name: "Missing recipe",
+    name: tr("Missing recipe"),
     machineType: "Unknown",
     minimumTier: "DEMO",
     durationTicks: 20,
@@ -2039,6 +2041,8 @@ interface ResolvedResourceHandle {
 }
 
 export function FactoryFlow() {
+  const localeRevision = useLocaleRevision();
+
   const isReadOnly = useFactoryStore((state) => state.isReadOnly);
   const project = useFactoryStore((state) => state.project);
   const result = useFactoryStore((state) => state.lastResult);
@@ -2369,7 +2373,7 @@ export function FactoryFlow() {
     recipesById,
     result.nodes,
     result.storages,
-  ]);
+  , localeRevision]);
   const [flowNodes, setFlowNodes] = useState<BoardFlowNode[]>(() => nodesFromProject);
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedEdgeIds, setSelectedEdgeIds] = useState<string[]>([]);
@@ -3546,7 +3550,7 @@ export function FactoryFlow() {
     recipeSearch,
     edgeResult,
     storagesById,
-  ]);
+  , localeRevision]);
 
   // The build timelapse (board-timelapse.ts). While a run is on, unrevealed
   // cards and wires wear React Flow's `hidden` flag, applied HERE, downstream
@@ -4532,13 +4536,7 @@ export function FactoryFlow() {
         spawnHandleId,
       );
     },
-    [
-      addStorageForConnection,
-      connectCustomRate,
-      connectResourceEdges,
-      connectTrash,
-      project,
-    ],
+    [addStorageForConnection, connectCustomRate, connectResourceEdges, connectTrash, project, ],
   );
 
   // A wire drag that ended and changed NOTHING plays the error sound. The
@@ -5008,14 +5006,7 @@ export function FactoryFlow() {
       (project.storages ?? []).some(housed) ||
       (project.annotations ?? []).some(housed)
     );
-  }, [
-    project.annotations,
-    project.nodes,
-    project.planMode,
-    project.pockets,
-    project.storages,
-    selectedNodeIds,
-  ]);
+  }, [project.annotations, project.nodes, project.planMode, project.pockets, project.storages, selectedNodeIds, ]);
 
   // SHARED MACHINES: several selected cards that one machine could run can
   // fold into one card. Only recipe cards count (no drawers, boards or
@@ -5300,19 +5291,7 @@ export function FactoryFlow() {
 
       selectNode(node.id);
     },
-    [
-      deleteAnnotation,
-      deleteBoardSelection,
-      deleteNode,
-      deleteStorage,
-      isDeleteMode,
-      nodeColorPaintMode,
-      paintPocket,
-      selectNode,
-      updateAnnotation,
-      updateNode,
-      updateStorage,
-    ],
+    [deleteAnnotation, deleteBoardSelection, deleteNode, deleteStorage, isDeleteMode, nodeColorPaintMode, paintPocket, selectNode, updateAnnotation, updateNode, updateStorage, ],
   );
 
   // React Flow's own double-click plumbing, not a handler on the card: the
@@ -6765,14 +6744,13 @@ export function FactoryFlow() {
           data-timelapse-chip
           className="absolute bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded border border-line-strong bg-surface/90 px-2.5 py-1.5 text-xs text-fg-muted shadow-lg"
         >
-          <span>Build timelapse</span>
+          <span>{"" + tr("Build timelapse") + ""}</span>
           <button
             type="button"
             onClick={() => stopBoardTimelapse()}
             className="rounded border border-line px-1.5 py-0.5 hover:border-line-strong hover:text-fg"
           >
-            Stop
-          </button>
+            {"" + tr("Stop") + " "}</button>
         </div>
       ) : null}
       {overwritePicking ? (
@@ -6785,12 +6763,10 @@ export function FactoryFlow() {
           ].join(" ")}
         >
           {overwritePicking.create ? (
-            <>Pick a pocket on the board. It lands on your shelf. Esc cancels.</>
+            <>{"" + tr("Pick a pocket on the board. It lands on your shelf. Esc cancels.") + ""}</>
           ) : (
             <>
-              Pick a pocket on the board. It becomes &ldquo;{overwritePicking.name}&rdquo;. Esc
-              cancels.
-            </>
+              {tr("Pick a pocket on the board. It becomes “")}{overwritePicking.name}{tr("”. Esc cancels.")}</>
           )}
         </div>
       ) : null}
@@ -6850,6 +6826,8 @@ const UnwiredNotice = memo(function UnwiredNotice({
 }: {
   onShow: (nodeIds: string[]) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const lastResult = useFactoryStore((state) => state.lastResult);
   const unwired = useMemo(
@@ -6863,20 +6841,19 @@ const UnwiredNotice = memo(function UnwiredNotice({
 
   return (
     <div className="unwired-notice nodrag pointer-events-auto flex max-w-[min(calc(92*var(--ui-vw)),560px)] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 border-2 border-[#c8d2e0] bg-[#2b3038] px-2 py-1.5 font-mono text-[12px] text-[#e8ecf2] shadow-[inset_2px_2px_0_#5d6877,inset_-2px_-2px_0_#171a1f,4px_4px_0_rgba(0,0,0,0.35)]">
-      <span className="shrink-0 font-bold tracking-[0.5px] text-[#eef2f8]">NOT WIRED UP</span>
+      <span className="shrink-0 font-bold tracking-[0.5px] text-[#eef2f8]">{"" + tr("NOT WIRED UP") + ""}</span>
       {/* One line, always: the cards explain themselves. */}
       <span className="text-[#c2cad6]">
         {unwired.length === 1
-          ? "1 machine has a slot with nothing on it"
-          : `${unwired.length} machines have slots with nothing on them`}
+          ? tr("1 machine has a slot with nothing on it")
+          : trf`${unwired.length} machines have slots with nothing on them`}
       </span>
       <button
         type="button"
         onClick={() => onShow(unwired)}
         className="shrink-0 border border-[#c8d2e0] bg-[#454f5e] px-2 py-0.5 font-bold text-[#ffffff] hover:bg-[#566275]"
       >
-        Show me
-      </button>
+        {"" + tr("Show me") + " "}</button>
     </div>
   );
 });
@@ -6893,12 +6870,14 @@ const DeathSpiralNotice = memo(function DeathSpiralNotice({
 }: {
   onShow: (nodeIds: string[]) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const lastResult = useFactoryStore((state) => state.lastResult);
   const [dismissedId, setDismissedId] = useState<string | undefined>(undefined);
   const spirals = useMemo(
     () => findDeathSpirals(project, lastResult).spirals,
-    [project, lastResult],
+    [project, lastResult, localeRevision],
   );
 
   const spiral = spirals[0];
@@ -6909,25 +6888,23 @@ const DeathSpiralNotice = memo(function DeathSpiralNotice({
 
   return (
     <div className="nodrag pointer-events-auto flex max-w-[min(calc(92*var(--ui-vw)),560px)] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 border-2 border-[#c34c4c] bg-[#2b1c1c] px-2 py-1.5 font-mono text-[12px] text-[#f2e4e4] shadow-[inset_2px_2px_0_#7a3636,inset_-2px_-2px_0_#1a1010,4px_4px_0_rgba(0,0,0,0.35)]">
-      <span className="shrink-0 font-bold tracking-[0.5px] text-[#ff9c9c]">DEAD LOOP</span>
+      <span className="shrink-0 font-bold tracking-[0.5px] text-[#ff9c9c]">{"" + tr("DEAD LOOP") + ""}</span>
       <span className="text-[#e6d2d2]">{story.short}</span>
       {spirals.length > 1 ? (
         <span className="shrink-0 text-[#b89a9a]">
-          +{spirals.length - 1} more
-        </span>
+          +{spirals.length - 1}{" " + tr("more")}</span>
       ) : null}
       <button
         type="button"
         onClick={() => onShow(spiral.machineIds)}
         className="shrink-0 border border-[#c34c4c] bg-[#4a2424] px-2 py-0.5 font-bold text-[#ffd0d0] hover:bg-[#63302f]"
       >
-        Show me
-      </button>
+        {"" + tr("Show me") + " "}</button>
       <button
         type="button"
         onClick={() => setDismissedId(spiral.id)}
-        title="Dismiss"
-        aria-label="Dismiss this notice"
+        title={tr("Dismiss")}
+        aria-label={tr("Dismiss this notice")} data-ui-label={"Dismiss this notice"}
         className="flex h-5 w-5 shrink-0 items-center justify-center border border-[#7a3636] text-[#e0b3b3] hover:bg-[#4a2424]"
       >
         ×
@@ -6946,13 +6923,15 @@ const ClogLockNotice = memo(function ClogLockNotice({
 }: {
   onShow: (nodeIds: string[]) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const lastResult = useFactoryStore((state) => state.lastResult);
   const [dismissedId, setDismissedId] = useState<string | undefined>(undefined);
   const [showIndex, setShowIndex] = useState(0);
   const locks = useMemo(
     () => findClogLocks(project, lastResult).locks,
-    [project, lastResult],
+    [project, lastResult, localeRevision],
   );
 
   const lock = locks[0];
@@ -6968,12 +6947,11 @@ const ClogLockNotice = memo(function ClogLockNotice({
 
   return (
     <div className="nodrag pointer-events-auto flex max-w-[min(calc(92*var(--ui-vw)),560px)] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 border-2 border-[#4c7ec3] bg-[#1a222b] px-2 py-1.5 font-mono text-[12px] text-[#e4ecf2] shadow-[inset_2px_2px_0_#365d7a,inset_-2px_-2px_0_#10161a,4px_4px_0_rgba(0,0,0,0.35)]">
-      <span className="shrink-0 font-bold tracking-[0.5px] text-[#9cc9ff]">CLOG LOCK</span>
+      <span className="shrink-0 font-bold tracking-[0.5px] text-[#9cc9ff]">{"" + tr("CLOG LOCK") + ""}</span>
       <span className="text-[#d2e0e6]">{story.short}</span>
       {locks.length > 1 ? (
         <span className="shrink-0 text-[#9aaab8]">
-          +{locks.length - 1} more
-        </span>
+          +{locks.length - 1}{" " + tr("more")}</span>
       ) : null}
       <button
         type="button"
@@ -6983,13 +6961,13 @@ const ClogLockNotice = memo(function ClogLockNotice({
         }}
         className="shrink-0 border border-[#4c7ec3] bg-[#24384a] px-2 py-0.5 font-bold text-[#d0e6ff] hover:bg-[#2f4a63]"
       >
-        {showTargets.length > 1 ? `Show me (${showAt + 1}/${showTargets.length})` : "Show me"}
+        {showTargets.length > 1 ? trf`Show me (${showAt + 1}/${showTargets.length})` : tr("Show me")}
       </button>
       <button
         type="button"
         onClick={() => setDismissedId(lock.id)}
-        title="Dismiss"
-        aria-label="Dismiss this notice"
+        title={tr("Dismiss")}
+        aria-label={tr("Dismiss this notice")} data-ui-label={"Dismiss this notice"}
         className="flex h-5 w-5 shrink-0 items-center justify-center border border-[#365d7a] text-[#b3cbe0] hover:bg-[#24384a]"
       >
         ×
@@ -7008,6 +6986,8 @@ const ClogLockNotice = memo(function ClogLockNotice({
 const EMPTY_BOARD_FLOORS: Array<{ pocket: FactoryPocket; width: number; height: number }> = [];
 
 const BoardFloors = memo(function BoardFloors() {
+  const localeRevision = useLocaleRevision();
+
   const planMode = useFactoryStore((state) => state.project.planMode === true);
   const floors = useStore(
     (state) => {
@@ -7129,6 +7109,8 @@ const SelectionActionsBar = memo(function SelectionActionsBar({
   canCombine: boolean;
   onCombine: () => boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const isCompact = useIsCompactViewport();
   const planBoard = useFactoryStore((state) => state.project.planMode === true);
   if (selectionCount < 2 || (!canWrap && !canCombine)) {
@@ -7156,19 +7138,18 @@ const SelectionActionsBar = memo(function SelectionActionsBar({
           className="flex h-9 items-center gap-1.5 whitespace-nowrap border-2 border-[var(--selection)] bg-[#0b5563] px-3 font-mono text-[12px] font-bold text-white shadow-[inset_2px_2px_0_var(--selection-soft),inset_-2px_-2px_0_#063640] hover:brightness-110"
         >
           <Combine className="h-4 w-4" />
-          Combine {selectionCount} into one machine
-        </button>
+          {"" + tr("Combine") + " "}{selectionCount} {"" + tr("into one machine") + " "}</button>
       ) : null}
       {canWrap ? (
       <button
         type="button"
         onClick={onWrap}
-        title={planBoard ? "Group these (Ctrl+G)" : "Wrap in a board (Ctrl+G)"}
+        title={planBoard ? tr("Group these (Ctrl+G)") : tr("Wrap in a board (Ctrl+G)")}
         // Plain chrome, like every other button: boards have no house colour.
         className="flex h-9 items-center gap-1.5 whitespace-nowrap border-2 border-[var(--mc-15)] bg-[var(--mc-49)] px-3 font-mono text-[12px] font-bold text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:brightness-110"
       >
         <Box className="h-4 w-4" />
-        {planBoard ? "Group" : `Wrap ${selectionCount} in a board`}
+        {planBoard ? tr("Group") : trf`Wrap ${selectionCount} in a board`}
       </button>
       ) : null}
     </div>
@@ -7210,6 +7191,8 @@ function ToolTray({
   /** A dropdown must sit above trays that wrap onto the next line. */
   raised?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       data-toolbar-tray
@@ -7262,6 +7245,8 @@ function ToolGroup({
   side,
   children,
 }: ToolGroupProps) {
+  const localeRevision = useLocaleRevision();
+
   if (!folded) {
     return <>{children}</>;
   }
@@ -7299,8 +7284,8 @@ function ToolGroup({
         // still in the DOM but invisible, so the ring goes on this button.
         data-help-anchor={id}
         aria-expanded={isOpen}
-        aria-label={isOpen ? `Hide ${label}` : `Show ${label}`}
-        title={isOpen ? `Hide ${label}` : label}
+        aria-label={isOpen ? trf`Hide ${label}` : trf`Show ${label}`} data-ui-label={isOpen ? `Hide ${label}` : `Show ${label}`}
+        title={isOpen ? trf`Hide ${label}` : label}
         className={[
           "pointer-events-auto relative z-10 flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[var(--mc-15)]",
           isOpen ? TOOL_FACE_ON : TOOL_FACE_OFF,
@@ -7339,6 +7324,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
   /** Zoom out until the whole plan is on screen, and centre it. */
   onFitView: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const buttonClass = (active: boolean) =>
     [
       "pointer-events-auto flex h-9 w-9 items-center justify-center border-2 border-[var(--mc-15)]",
@@ -7357,8 +7344,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
           type="button"
           onClick={onFitView}
           className={buttonClass(false)}
-          title="Fit on screen"
-          aria-label="Fit the plan on the screen"
+          title={tr("Fit on screen")}
+          aria-label={tr("Fit the plan on the screen")} data-ui-label={"Fit the plan on the screen"}
         >
           <Focus className="h-4 w-4" />
         </button>
@@ -7370,8 +7357,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
           type="button"
           onClick={() => onModeChange("identity")}
           className={buttonClass(glanceMode === "identity")}
-          title="Big icons"
-          aria-label="Big icons"
+          title={tr("Big icons")}
+          aria-label={tr("Big icons")} data-ui-label={"Big icons"}
           aria-pressed={glanceMode === "identity"}
         >
           <Box className="h-4 w-4" />
@@ -7380,8 +7367,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
           type="button"
           onClick={() => onModeChange("status")}
           className={buttonClass(glanceMode === "status")}
-          title="Speed"
-          aria-label="Speed"
+          title={tr("Speed")}
+          aria-label={tr("Speed")} data-ui-label={"Speed"}
           aria-pressed={glanceMode === "status"}
         >
           <Gauge className="h-4 w-4" />
@@ -7390,8 +7377,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
           type="button"
           onClick={() => onModeChange("usage")}
           className={buttonClass(glanceMode === "usage")}
-          title="Usage"
-          aria-label="Usage"
+          title={tr("Usage")}
+          aria-label={tr("Usage")} data-ui-label={"Usage"}
           aria-pressed={glanceMode === "usage"}
         >
           <TriangleAlert className="h-4 w-4" />
@@ -7400,8 +7387,8 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
           type="button"
           onClick={() => onModeChange("power")}
           className={buttonClass(glanceMode === "power")}
-          title="Power"
-          aria-label="Power"
+          title={tr("Power")}
+          aria-label={tr("Power")} data-ui-label={"Power"}
           aria-pressed={glanceMode === "power"}
         >
           <Zap className="h-4 w-4" />
@@ -7412,13 +7399,13 @@ const SmartViewToolbar = memo(function SmartViewToolbar({
 });
 
 const RATE_UNIT_CHOICES: Array<{ unit: RateUnit; label: string; title: string }> = [
-  { unit: "tick", label: "/t", title: "Per tick" },
-  { unit: "second", label: "/s", title: "Per second" },
-  { unit: "minute", label: "/m", title: "Per minute" },
-  { unit: "hour", label: "/h", title: "Per hour" },
+  { unit: "tick", label: "/t", get title() { return tr("Per tick"); } },
+  { unit: "second", label: "/s", get title() { return tr("Per second"); } },
+  { unit: "minute", label: "/m", get title() { return tr("Per minute"); } },
+  { unit: "hour", label: "/h", get title() { return tr("Per hour"); } },
   // The odd one out, and dressed as such (gold face, its own sound): not a
   // clock but the EU each output cost to make. See rate-unit.ts.
-  { unit: "eu", label: "EU", title: "EU per unit made" },
+  { unit: "eu", get label() { return tr("EU"); }, get title() { return tr("EU per unit made"); } },
 ];
 
 /** The rate key's face while it reads energy: gold, like the readings. */
@@ -7449,6 +7436,8 @@ const SourceToolbar = memo(function SourceToolbar({
   /** A banner has the top line: step down one. */
   shiftedDown: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rateUnit = useFactoryStore((state) => state.rateUnit);
   const setRateUnit = useFactoryStore((state) => state.setRateUnit);
   const rateChoice =
@@ -7506,8 +7495,8 @@ const SourceToolbar = memo(function SourceToolbar({
           onClick={undo}
           disabled={!canUndo}
           className={historyButtonClass(canUndo)}
-          title={canUndo ? "Undo (Ctrl+Z)" : "Nothing to undo"}
-          aria-label="Undo"
+          title={canUndo ? tr("Undo (Ctrl+Z)") : tr("Nothing to undo")}
+          aria-label={tr("Undo")} data-ui-label={"Undo"}
         >
           <Undo2 className="h-4 w-4" />
         </button>
@@ -7516,8 +7505,8 @@ const SourceToolbar = memo(function SourceToolbar({
           onClick={redo}
           disabled={!canRedo}
           className={historyButtonClass(canRedo)}
-          title={canRedo ? "Redo (Ctrl+Shift+Z)" : "Nothing to redo"}
-          aria-label="Redo"
+          title={canRedo ? tr("Redo (Ctrl+Shift+Z)") : tr("Nothing to redo")}
+          aria-label={tr("Redo")} data-ui-label={"Redo"}
         >
           <Redo2 className="h-4 w-4" />
         </button>
@@ -7530,7 +7519,7 @@ const SourceToolbar = memo(function SourceToolbar({
         openGroup={openGroup}
         onToggle={onToggleGroup}
         icon={Hammer}
-        label="build tools"
+        label={tr("build tools")}
         side="left"
       >
       {/* How the numbers read: ONE key wearing the current unit, opening
@@ -7556,7 +7545,7 @@ const SourceToolbar = memo(function SourceToolbar({
               }
             }}
             aria-expanded={isRateMenuOpen}
-            aria-label={`Rate unit: ${rateChoice.title.toLowerCase()}`}
+            aria-label={trf`Rate unit: ${rateChoice.title.toLowerCase()}`} data-ui-label={`Rate unit: ${rateChoice.title.toLowerCase()}`}
             className={[
               "pointer-events-auto relative z-10 flex h-8 w-8 items-center justify-center border-2 border-[var(--mc-15)] font-mono text-[12px] font-black",
               isRateMenuOpen ? TOOL_FACE_ON : rateUnit === "eu" ? TOOL_FACE_ENERGY : TOOL_FACE_OFF,
@@ -7596,8 +7585,7 @@ const SourceToolbar = memo(function SourceToolbar({
                 </button>
               ))}
               <div className="pt-0.5 text-center font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--mc-ink-muted)]">
-                Display only
-              </div>
+                {"" + tr("Display only") + " "}</div>
             </div>
           ) : null}
         </div>
@@ -7629,6 +7617,10 @@ const SourceToolbar = memo(function SourceToolbar({
             }}
             aria-expanded={isPowerUnitMenuOpen}
             aria-label={
+              powerDisplayUnit === "eu"
+                ? tr("Power unit: EU per tick")
+                : trf`Power unit: amps of ${powerDisplayUnit}`
+            } data-ui-label={
               powerDisplayUnit === "eu"
                 ? "Power unit: EU per tick"
                 : `Power unit: amps of ${powerDisplayUnit}`
@@ -7687,7 +7679,7 @@ const SourceToolbar = memo(function SourceToolbar({
                   setPowerUnitMenuOpen(false);
                 }}
                 aria-pressed={powerDisplayUnit === "eu"}
-                aria-label="EU per tick"
+                aria-label={tr("EU per tick")} data-ui-label={"EU per tick"}
                 className={[
                   // The EU/t cell wears the same bevel as the tier chips,
                   // on the toolbar's dark face with the amber bolt.
@@ -7711,7 +7703,7 @@ const SourceToolbar = memo(function SourceToolbar({
                     setPowerUnitMenuOpen(false);
                   }}
                   aria-pressed={powerDisplayUnit === tier}
-                  aria-label={`Amps of ${tier}`}
+                  aria-label={trf`Amps of ${tier}`} data-ui-label={`Amps of ${tier}`}
                   className={[
                     // The machine cards' own chip treatment: bevel, text
                     // shadow, bold - the menu is a tray of the real chips.
@@ -7730,8 +7722,7 @@ const SourceToolbar = memo(function SourceToolbar({
                 </button>
               ))}
               <div className="col-span-4 pt-0.5 text-center font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--mc-ink-muted)]">
-                Display only
-              </div>
+                {"" + tr("Display only") + " "}</div>
             </div>
           ) : null}
         </div>
@@ -7969,6 +7960,8 @@ const CHIP_CLASS =
 const HOP_MAP_SETTLE_MS = 90;
 
 const HopMapLegend = memo(function HopMapLegend() {
+  const localeRevision = useLocaleRevision();
+
   const map = useHopMapSummary();
   // Any map gets a key, including a card wired to nothing (maxDepth 0): a
   // lone card in a field of grey needs the explanation most.
@@ -7996,7 +7989,7 @@ const HopMapLegend = memo(function HopMapLegend() {
       // a picker is open. bottom-16 leaves the corner to the view buttons.
       className="nodrag pointer-events-none absolute bottom-16 right-3 z-40 flex flex-col gap-2 border-2 border-[var(--mc-15)] bg-[var(--mc-49)] px-3 py-2.5 font-mono font-bold text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25),4px_4px_0_rgba(0,0,0,0.35)]"
     >
-      <span className="text-[13px] uppercase tracking-[1px]">Hops needed</span>
+      <span className="text-[13px] uppercase tracking-[1px]">{"" + tr("Hops needed") + ""}</span>
       {chipped ? (
         <div className="flex items-center gap-1.5">
           {/* The hub (the card under the cursor) is step 0. */}
@@ -8035,6 +8028,8 @@ const HopMapLegend = memo(function HopMapLegend() {
 });
 
 function FlowLoadingOverlay() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       role="status"
@@ -8043,7 +8038,7 @@ function FlowLoadingOverlay() {
     >
       <div className="flex items-center gap-3 border-2 border-[var(--mc-15)] bg-[var(--mc-78)] px-4 py-3 text-sm font-semibold text-[var(--mc-ink)] shadow-[inset_2px_2px_0_var(--mc-100),inset_-2px_-2px_0_var(--mc-33),4px_4px_0_rgba(0,0,0,0.18)]">
         <LoaderCircle className="h-5 w-5 animate-spin" />
-        <span>Loading flowchart...</span>
+        <span>{"" + tr("Loading flowchart...") + ""}</span>
       </div>
     </div>
   );
@@ -8058,6 +8053,8 @@ function AnnotationDraftPreview({
   draft: AnnotationDraft;
   swatch: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // The zone spans its clicked corners plus the cursor; everything else
   // spans start-to-end.
   const spanned = tool === "zone" ? [...draft.trail, draft.end] : [draft.start, draft.end];
@@ -8157,6 +8154,8 @@ function AnnotationDraftPreview({
  * The button spins while the upload is out.
  */
 function AddImageButton({ onPlaceImage }: { onPlaceImage: (file: File) => Promise<void> }) {
+  const localeRevision = useLocaleRevision();
+
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -8189,8 +8188,8 @@ function AddImageButton({ onPlaceImage }: { onPlaceImage: (file: File) => Promis
           "flex items-center gap-2 border-2 border-[var(--mc-15)] bg-[var(--mc-49)] p-1 pr-2 text-left text-white hover:bg-[var(--mc-61)]",
           busy ? "cursor-wait opacity-70" : "",
         ].join(" ")}
-        title="Add an image"
-        aria-label="Add an image"
+        title={tr("Add an image")}
+        aria-label={tr("Add an image")} data-ui-label={"Add an image"}
       >
         <span className="flex h-7 w-7 items-center justify-center">
           {busy ? (
@@ -8199,7 +8198,7 @@ function AddImageButton({ onPlaceImage }: { onPlaceImage: (file: File) => Promis
             <ImagePlus className="h-4 w-4" />
           )}
         </span>
-        <span className="whitespace-nowrap font-mono text-[11px] font-semibold">Add an image</span>
+        <span className="whitespace-nowrap font-mono text-[11px] font-semibold">{"" + tr("Add an image") + ""}</span>
       </button>
     </>
   );
@@ -8210,15 +8209,17 @@ const ANNOTATION_TOOLS: Array<{
   label: string;
   Icon: typeof Square;
 }> = [
-  { kind: "board", label: "Draw board", Icon: AppWindow },
-  { kind: "box", label: "Draw box", Icon: Square },
-  { kind: "zone", label: "Draw zone", Icon: Hexagon },
-  { kind: "arrow", label: "Draw arrow", Icon: MoveUpRight },
-  { kind: "text", label: "Add text note", Icon: Type },
+  { kind: "board", get label() { return tr("Draw board"); }, Icon: AppWindow },
+  { kind: "box", get label() { return tr("Draw box"); }, Icon: Square },
+  { kind: "zone", get label() { return tr("Draw zone"); }, Icon: Hexagon },
+  { kind: "arrow", get label() { return tr("Draw arrow"); }, Icon: MoveUpRight },
+  { kind: "text", get label() { return tr("Add text note"); }, Icon: Type },
 ];
 
 /** A theme row's little preview: its paper, its texture, three of its dots. */
 function ThemeSwatch({ theme }: { theme: CanvasTheme }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span
       aria-hidden
@@ -8259,6 +8260,8 @@ const BoardViewMenu = memo(function BoardViewMenu({
     onArrange: (options: { keepBoards: boolean }) => void;
   };
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { canvasPattern } = view;
   // Motion is device taste, not plan state: read and written through its own
   // store (board-motion.tsx), never through the plan-view snapshot.
@@ -8278,7 +8281,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
     {
       id: "fixed-edge-width",
       on: view.fixedEdgeWidth,
-      label: "Fixed edge width",
+      label: tr("Fixed edge width"),
       Icon: Minus,
       flip: () => onChange({ fixedEdgeWidth: !view.fixedEdgeWidth }),
     },
@@ -8287,7 +8290,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
     {
       id: "smooth",
       on: boardMotion.moveMotion,
-      label: "Smooth movement",
+      label: tr("Smooth movement"),
       line: "Cards move smoothly instead of jumping.",
       Icon: Magnet,
       flip: () => writeBoardMotion({ moveMotion: !boardMotion.moveMotion }),
@@ -8295,7 +8298,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
     {
       id: "numbers",
       on: boardMotion.valueMotion,
-      label: "Live numbers",
+      label: tr("Live numbers"),
       line: "Numbers change smoothly.",
       Icon: Activity,
       flip: () => writeBoardMotion({ valueMotion: !boardMotion.valueMotion }),
@@ -8312,8 +8315,8 @@ const BoardViewMenu = memo(function BoardViewMenu({
           "relative z-10 flex h-8 w-8 items-center justify-center border-2 border-[var(--mc-15)]",
           open ? TOOL_FACE_ON : TOOL_FACE_OFF,
         ].join(" ")}
-        title="View options"
-        aria-label="View options"
+        title={tr("View options")}
+        aria-label={tr("View options")} data-ui-label={"View options"}
       >
         <Eye className="h-4 w-4" />
       </button>
@@ -8332,7 +8335,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
                     ? "border-white bg-[var(--mc-85)] ring-2 ring-cyan-300"
                     : "border-[var(--mc-15)] bg-[var(--mc-49)] hover:bg-[var(--mc-61)]",
                 ].join(" ")}
-                aria-label={`Background style: ${theme.name}`}
+                aria-label={trf`Background style: ${theme.name}`} data-ui-label={`Background style: ${theme.name}`}
                 aria-pressed={view.canvasTheme === theme.id}
               >
                 <ThemeSwatch theme={theme} />
@@ -8352,7 +8355,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
                   type="button"
                   onClick={() => onChange({ canvasPattern: pattern })}
                   title={CANVAS_PATTERN_LABEL[pattern]}
-                  aria-label={`Background pattern: ${CANVAS_PATTERN_LABEL[pattern]}`}
+                  aria-label={trf`Background pattern: ${CANVAS_PATTERN_LABEL[pattern]}`} data-ui-label={`Background pattern: ${CANVAS_PATTERN_LABEL[pattern]}`}
                   aria-pressed={canvasPattern === pattern}
                   className={[
                     "flex h-9 flex-1 items-center justify-center border-2 border-[var(--mc-15)]",
@@ -8389,7 +8392,7 @@ const BoardViewMenu = memo(function BoardViewMenu({
                       on ? "text-[var(--mc-good)]" : "text-[var(--mc-ink-muted)]",
                     ].join(" ")}
                   >
-                    {on ? "ON" : "OFF"}
+                    {on ? tr("ON") : tr("OFF")}
                   </span>
                 </span>
                 {line ? <span className="font-mono text-[11px] leading-snug opacity-80">{line}</span> : null}
@@ -8413,14 +8416,14 @@ const BoardViewMenu = memo(function BoardViewMenu({
               <Network className="mt-[1px] h-4 w-4 shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="font-mono text-[12px] font-black uppercase">Keep boards on rearrange</span>
+                  <span className="font-mono text-[12px] font-black uppercase">{"" + tr("Keep boards on rearrange") + ""}</span>
                   <span
                     className={[
                       "font-mono text-[10px] font-black tracking-[1px]",
                       arrange.keepBoards ? "text-[var(--mc-good)]" : "text-[var(--mc-ink-muted)]",
                     ].join(" ")}
                   >
-                    {arrange.keepBoards ? "ON" : "OFF"}
+                    {arrange.keepBoards ? tr("ON") : tr("OFF")}
                   </span>
                 </span>
               </span>
@@ -8432,11 +8435,10 @@ const BoardViewMenu = memo(function BoardViewMenu({
                 arrange.onArrange({ keepBoards: arrange.keepBoards });
               }}
               className="mt-1 flex w-full items-center justify-center gap-2 border-2 border-[var(--mc-15)] bg-[var(--mc-49)] p-2 font-mono text-[12px] font-black uppercase text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:brightness-110"
-              aria-label="Arrange the board"
+              aria-label={tr("Arrange the board")} data-ui-label={"Arrange the board"}
             >
               <Network className="h-4 w-4" />
-              Arrange
-            </button>
+              {"" + tr("Arrange") + " "}</button>
           </div>
         </div>
       ) : null}
@@ -8457,6 +8459,8 @@ function ArrangeLoader({
   progress: ArrangeProgress;
   onCancel: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const steps = ARRANGE_STEPS.length;
   const within = Math.min(progress.done, progress.total) / Math.max(progress.total, 1);
   const overall = Math.min(1, (Math.min(progress.step, steps) + within) / steps);
@@ -8471,7 +8475,7 @@ function ArrangeLoader({
     >
       <div className="pointer-events-auto w-[26rem] max-w-[calc(100*var(--ui-vw)-32px)] border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-[var(--mc-ink)] shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25),4px_4px_0_rgba(0,0,0,0.45)]">
         <div className="flex items-center justify-between border-b-2 border-[var(--mc-15)] px-4 py-2.5">
-          <h2 className="text-sm font-bold">Arranging the board</h2>
+          <h2 className="text-sm font-bold">{"" + tr("Arranging the board") + ""}</h2>
           <span className="font-mono text-sm tabular-nums text-[var(--mc-ink-muted)]">
             {Math.round(overall * 100)}%
           </span>
@@ -8531,14 +8535,13 @@ function ArrangeLoader({
           </ol>
         </div>
         <div className="flex items-center justify-between gap-3 border-t-2 border-[var(--mc-15)] px-4 py-2.5">
-          <span className="text-xs text-[var(--mc-ink-muted)]">Every move is checked against the real wires.</span>
+          <span className="text-xs text-[var(--mc-ink-muted)]">{"" + tr("Every move is checked against the real wires.") + ""}</span>
           <button
             type="button"
             onClick={onCancel}
             className={`h-7 border-2 border-[var(--mc-15)] px-3 font-mono text-[12px] font-black uppercase ${TOOL_FACE_OFF}`}
           >
-            Cancel
-          </button>
+            {"" + tr("Cancel") + " "}</button>
         </div>
       </div>
     </div>
@@ -8586,6 +8589,8 @@ const PaintToolbar = memo(function PaintToolbar({
   onToggleGroup: (group: ToolGroupId | undefined) => void;
   shiftedDown: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const activeColor = GT_NODE_COLORS[activeColorTag];
   // A plan board's markup is the sticky note (right-click the board): no box, zone, arrow, text or image tools.
   const planMode = useFactoryStore((state) => state.project.planMode === true);
@@ -8633,8 +8638,8 @@ const PaintToolbar = memo(function PaintToolbar({
             "pointer-events-auto relative z-10 flex h-8 w-8 items-center justify-center border-2 border-[var(--mc-15)]",
             isDeleteMode ? TOOL_FACE_ON : TOOL_FACE_OFF,
           ].join(" ")}
-          title={isDeleteMode ? "Stop deleting" : "Delete tool"}
-          aria-label={isDeleteMode ? "Stop deleting" : "Delete tool"}
+          title={isDeleteMode ? tr("Stop deleting") : tr("Delete tool")}
+          aria-label={isDeleteMode ? tr("Stop deleting") : tr("Delete tool")} data-ui-label={isDeleteMode ? "Stop deleting" : "Delete tool"}
         >
           {/* The pressed face says "on"; the red icon still says what is armed. */}
           <Trash2 className={isDeleteMode ? "h-4 w-4 text-red-500" : "h-4 w-4"} />
@@ -8706,7 +8711,7 @@ const PaintToolbar = memo(function PaintToolbar({
                   {paintMode === null ? <X className="h-4 w-4" /> : <Paintbrush className="h-4 w-4" />}
                 </span>
                 <span className="whitespace-nowrap font-mono text-[11px] font-semibold">
-                  {paintMode === null ? "Erasing colours" : "Paint cards"}
+                  {paintMode === null ? tr("Erasing colours") : tr("Paint cards")}
                 </span>
                 <span
                   aria-hidden
@@ -8725,8 +8730,8 @@ const PaintToolbar = memo(function PaintToolbar({
                     "flex h-6 w-6 items-center justify-center border-2 bg-[var(--mc-49)] text-white shadow-[inset_1px_1px_0_var(--mc-85),inset_-1px_-1px_0_var(--mc-25)]",
                     paintMode === null ? "border-white ring-2 ring-cyan-300" : "border-[var(--mc-15)]",
                   ].join(" ")}
-                  title="Erase colours"
-                  aria-label="Erase colours"
+                  title={tr("Erase colours")}
+                  aria-label={tr("Erase colours")} data-ui-label={"Erase colours"}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -8746,8 +8751,8 @@ const PaintToolbar = memo(function PaintToolbar({
                         : "border-[var(--mc-15)]",
                     ].join(" ")}
                     style={{ backgroundColor: entry.color.swatch }}
-                    title={`Paint ${entry.tag}`}
-                    aria-label={`Paint ${entry.tag}`}
+                    title={trf`Paint ${entry.tag}`}
+                    aria-label={trf`Paint ${entry.tag}`} data-ui-label={`Paint ${entry.tag}`}
                   />
                 ))}
               </div>
@@ -8780,8 +8785,8 @@ const PaintToolbar = memo(function PaintToolbar({
                 "pointer-events-auto relative z-10 flex h-8 w-8 items-center justify-center border-2 border-[var(--mc-15)]",
                 annotationTool !== undefined || paintMode !== undefined ? TOOL_FACE_ON : TOOL_FACE_OFF,
               ].join(" ")}
-              title={annotationTool !== undefined || paintMode !== undefined ? "Stop" : "Markup"}
-              aria-label={annotationTool !== undefined || paintMode !== undefined ? "Stop marking up" : "Markup tools"}
+              title={annotationTool !== undefined || paintMode !== undefined ? tr("Stop") : tr("Markup")}
+              aria-label={annotationTool !== undefined || paintMode !== undefined ? tr("Stop marking up") : tr("Markup tools")} data-ui-label={annotationTool !== undefined || paintMode !== undefined ? "Stop marking up" : "Markup tools"}
             >
               <Pencil className="h-4 w-4" />
             </button>
@@ -8819,7 +8824,7 @@ const PaintToolbar = memo(function PaintToolbar({
         openGroup={openGroup}
         onToggle={onToggleGroup}
         icon={Pencil}
-        label="markup and view tools"
+        label={tr("markup and view tools")}
         side="right"
       >
       {viewTray}
@@ -8846,6 +8851,8 @@ function ResourceEdgeComponent({
   selected,
   data,
 }: EdgeProps<ResourceFlowEdge>) {
+  const localeRevision = useLocaleRevision();
+
   const updateEdge = useFactoryStore((state) => state.updateEdge);
   // Waypoint dot dragging: a local draft while the pointer is down, committed
   // to the store (snapped to the grid) on release, so no board-wide re-solve
@@ -9467,7 +9474,7 @@ function ResourceEdgeComponent({
                 setDraftWaypoints(undefined);
               }}
             >
-              <title>Drag to steer this wire. Double-click to remove the stop</title>
+              <title>{"" + tr("Drag to steer this wire. Double-click to remove the stop") + ""}</title>
             </circle>
           ))
         : null}
@@ -9484,6 +9491,8 @@ function ResourceConnectionLine({
   toPosition,
   connectionStatus,
 }: ConnectionLineComponentProps<BoardFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   // The ghost overlay follows this exact point; see lastConnectionFlowPoint.
   lastConnectionFlowPoint = { x: toX, y: toY };
   // Over a card that takes this resource, the pipe jumps to the slot it will
@@ -9609,6 +9618,8 @@ function ResourceConnectionLine({
  * imperatively per frame, and hidden over a card or a snapping slot.
  */
 function VoidDropGhost() {
+  const localeRevision = useLocaleRevision();
+
   const [wiring, setWiring] = useState(false);
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const lastSnapKeyRef = useRef<string | undefined>(undefined);
@@ -13089,6 +13100,8 @@ function nextPaint(): Promise<void> {
  * re-renders for it, and blocks nothing.
  */
 function SolvingBooksOverlay() {
+  const localeRevision = useLocaleRevision();
+
   const solving = useSolvingBooks();
   if (!solving) {
     return null;
@@ -13097,7 +13110,7 @@ function SolvingBooksOverlay() {
     <div className="pointer-events-none absolute bottom-16 left-1/2 z-30 -translate-x-1/2">
       <div className="flex items-center gap-3 whitespace-nowrap border-2 border-neutral-600 bg-neutral-950/90 px-4 py-2 font-mono text-neutral-200 shadow-[4px_4px_0_rgba(0,0,0,0.45)]">
         <div className="h-5 w-5 animate-spin rounded-full border-[3px] border-neutral-700 border-t-cyan-400" />
-        <div className="text-[13px]">Working out the numbers... you can keep editing.</div>
+        <div className="text-[13px]">{"" + tr("Working out the numbers... you can keep editing.") + ""}</div>
       </div>
     </div>
   );

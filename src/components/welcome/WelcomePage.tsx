@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   Download,
   Factory,
@@ -79,6 +81,8 @@ function useBackdropIcons(): string[] {
 }
 
 export function WelcomePage() {
+  const localeRevision = useLocaleRevision();
+
   const welcome = useWelcomeTab();
   const addDesign = useDesignStore((state) => state.addDesign);
   const backdropIcons = useBackdropIcons();
@@ -102,17 +106,13 @@ export function WelcomePage() {
           <header className="flex flex-col items-start gap-3">
             <div className="flex items-baseline gap-3">
               <h1 className="text-[22px] leading-none text-white compact:text-[18px]">
-                <span className="text-cyan-300">GTNH</span> Planner
-              </h1>
+                <span className="text-cyan-300">{"" + tr("GTNH") + ""}</span> {"" + tr("Planner") + " "}</h1>
               <span className="border border-line-strong px-1.5 py-0.5 text-[11px] text-fg-muted">
                 v{APP_VERSION}
               </span>
             </div>
             <p className="max-w-[600px] text-[13px] leading-relaxed text-fg-subtle">
-              Draw a GregTech: New Horizons factory as a flowchart. Every card is a
-              real recipe, every wire carries a real rate, and
-              the board counts the machines you need.
-            </p>
+              {"" + tr("Draw a GregTech: New Horizons factory as a flowchart. Every card is a real recipe, every wire carries a real rate, and the board counts the machines you need.") + " "}</p>
             <div className="mt-1 flex flex-wrap gap-2">
               <PrimaryButton
                 icon={Plus}
@@ -130,14 +130,12 @@ export function WelcomePage() {
                   void addDesign();
                 }}
               >
-                New design
-              </PrimaryButton>
+                {"" + tr("New design") + " "}</PrimaryButton>
               <SecondaryButton
                 icon={Factory}
                 onClick={() => openLibrary({ kind: "public" })}
               >
-                Browse shared setups
-              </SecondaryButton>
+                {"" + tr("Browse shared setups") + " "}</SecondaryButton>
               <SecondaryButton
                 icon={Search}
                 onClick={() => {
@@ -145,12 +143,10 @@ export function WelcomePage() {
                   openSidebarTab("items", { focusSearch: true });
                 }}
               >
-                Find a recipe
-              </SecondaryButton>
+                {"" + tr("Find a recipe") + " "}</SecondaryButton>
               {/* Your own designs live in the library, not on this page. */}
               <SecondaryButton icon={Library} onClick={() => openLibrary()}>
-                Your plans
-              </SecondaryButton>
+                {"" + tr("Your plans") + " "}</SecondaryButton>
             </div>
           </header>
 
@@ -164,8 +160,7 @@ export function WelcomePage() {
                 onChange={(event) => setWelcomeOnStartup(event.target.checked)}
                 className="h-3.5 w-3.5 accent-cyan-400"
               />
-              Open on this tab when I arrive
-            </label>
+              {"" + tr("Open on this tab when I arrive") + " "}</label>
           </footer>
         </div>
       </div>
@@ -176,6 +171,8 @@ export function WelcomePage() {
 /* ------------------------------------------------------------------ */
 
 function SectionTitle({ children }: { children: ReactNode }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <h2 className="flex items-center gap-2 text-[11px] uppercase text-[#aebccd]">
       {children}
@@ -192,6 +189,8 @@ function PrimaryButton({
   onClick: () => void;
   children: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
@@ -213,6 +212,8 @@ function SecondaryButton({
   onClick: () => void;
   children: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
@@ -227,6 +228,8 @@ function SecondaryButton({
 
 /** A saved face, drawn oversized so the art fills the box the way tabs do. */
 function Face({ icon, size }: { icon: EntryIcon | undefined; size: number }) {
+  const localeRevision = useLocaleRevision();
+
   const drawable = Boolean(icon && (icon.iconPath || icon.iconAtlas || icon.kind === "fluid"));
   return (
     <span
@@ -262,6 +265,8 @@ function Face({ icon, size }: { icon: EntryIcon | undefined; size: number }) {
 
 /** The community's newest setups, opening in a tab of their own. */
 function CommunityShelf() {
+  const localeRevision = useLocaleRevision();
+
   const [plans, setPlans] = useState<CommunityPlanSummary[] | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [busyId, setBusyId] = useState<string | undefined>(undefined);
@@ -299,9 +304,8 @@ function CommunityShelf() {
     <section className="flex flex-col gap-2">
       <SectionTitle>
         <Factory className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
-        New from the community
-      </SectionTitle>
-      {error ? <p className="text-[12px] text-amber-300">{error}</p> : null}
+        {"" + tr("New from the community") + " "}</SectionTitle>
+      {error ? <p className="text-[12px] text-amber-300">{tr(error)}</p> : null}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         {(plans ?? Array.from({ length: COMMUNITY_TILE_COUNT }, () => undefined)).map(
           (plan, index) =>
@@ -323,7 +327,7 @@ function CommunityShelf() {
                   </span>
                   <span className="flex items-center gap-2 truncate text-[11px] text-fg-muted">
                     <span className="truncate">
-                      {plan.authorName ? plan.authorName : "anonymous"}
+                      {plan.authorName ? plan.authorName : tr("anonymous")}
                       {plan.highestTier ? ` · ${plan.highestTier}` : ""}
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-0.5">

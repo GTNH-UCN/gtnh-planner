@@ -1,5 +1,8 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { powerText } from "@/lib/i18n/power-label";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { createPortal } from "react-dom";
@@ -25,19 +28,21 @@ import { useBoardMotion } from "./board-motion";
 type Tier = NonNullable<FactoryNode["hatchVoltageTier"]>;
 
 function TouchPowerPanel({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
     return () => element.close();
   }, []);
-  return createPortal(<dialog ref={dialog} aria-label="Machine power settings"
+  return createPortal(<dialog ref={dialog} aria-label={tr("Machine power settings")} data-ui-label={"Machine power settings"}
     className="ui-zoom nodrag nopan nowheel m-auto max-h-[calc(100*var(--ui-dvh)-24px)] w-[520px] max-w-[calc(100*var(--ui-vw)-24px)] overflow-y-auto overscroll-contain border-2 border-line bg-surface p-3 text-fg backdrop:bg-black/70"
     onCancel={onClose} onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
     onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
     <div className="mb-3 flex items-center justify-between gap-2">
-      <strong>Machine power settings</strong>
-      <button autoFocus className="min-h-11 min-w-11 border border-line px-3" onClick={onClose}>Done</button>
+      <strong>{"" + tr("Machine power settings") + ""}</strong>
+      <button autoFocus className="min-h-11 min-w-11 border border-line px-3" onClick={onClose}>{"" + tr("Done") + ""}</button>
     </div>
     {children}
   </dialog>, document.body);
@@ -51,6 +56,8 @@ const number = (n: number) =>
   );
 
 export function TierBadge({ tier }: { tier: Tier }) {
+  const localeRevision = useLocaleRevision();
+
   const color = GT_TIER_COLORS[tier];
   return (
     <span
@@ -68,6 +75,8 @@ export function TierBadge({ tier }: { tier: Tier }) {
   );
 }
 function Comparison({ label, current, next, unit }: { label: string; current: number; next: number; unit?: string }) {
+  const localeRevision = useLocaleRevision();
+
   const format = (value: number) => value >= 10000 ? formatCompact(value) : number(value);
   return (
     <div className="flex h-[42px] min-w-0 flex-col items-center justify-center border border-line bg-[var(--mc-33)] px-1.5">
@@ -91,6 +100,8 @@ function PowerScaleMarker({ position, label, caption, lane, kind, transition, ti
   transition?: string;
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const percent = Math.max(0, Math.min(1, position)) * 100;
   const top = { top: 0, upper: 16, lower: 42, bottom: 58 }[lane];
   return <>
@@ -127,6 +138,8 @@ export function PowerReadout({
   shared,
   compact = false,
 }: { recipe: Recipe; node: FactoryNode; compact?: boolean } & Consumption) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const displayPower = (euT: number) => `${formatPowerValue(powerDisplayFromEuT(euT))} ${powerDisplaySuffix()}`;
   const report = getNodePowerReport(recipe, node);
@@ -141,7 +154,7 @@ export function PowerReadout({
   const voltage = getVoltageTierMaxEuT(report.tier);
   const parallelTarget = useMemo(() => fullParallelPowerWin(recipe, node, wins), [recipe, node, wins]);
   const next = parallelTarget ?? working.nextWin;
-  const targetLabel = parallelTarget ? "Max parallels" : "Next improvement";
+  const targetLabel = parallelTarget ? tr("Max parallels") : tr("Next improvement");
   const { valueMotion } = useBoardMotion();
   const barTransition = valueMotion ? "width 240ms ease-out, left 240ms ease-out, transform 240ms ease-out" : undefined;
   const nextNode = next ? powerNodeAtBudget(node, next.euT) : undefined;
@@ -193,13 +206,13 @@ export function PowerReadout({
       data-power-readout
     >
       <div className="flex h-5 shrink-0 items-center justify-between text-[15px] font-semibold leading-5 text-fg">
-        <span>Power input</span>
+        <span>{"" + tr("Power input") + ""}</span>
         {raw ? <span className="tabular-nums">{formatCompact(report.poolEuT)} EU/t</span> : null}
       </div>
       {!raw ? (
         <div className={`mt-1 flex shrink-0 ${compact ? "flex-wrap gap-1" : "h-6 gap-3"} items-center justify-between whitespace-nowrap`}>
           <div className="flex min-w-0 items-center gap-1 font-medium tabular-nums text-fg">
-            <span>{number(report.amps)}A ×</span>
+            <span>{number(report.amps)}{"" + tr("A ×") + ""}</span>
             <TierBadge tier={report.tier} />
             <span className="truncate">= {number(report.poolEuT)} EU/t</span>
           </div>
@@ -211,8 +224,7 @@ export function PowerReadout({
               minimumFractionDigits: 1,
               maximumFractionDigits: 1,
             })}{" "}
-            <TierBadge tier={report.tier} /> hatches
-            <span className="ml-1 text-fg-muted">({ampsPerHatch}A per hatch)</span>
+            <TierBadge tier={report.tier} />{" " + tr("hatches")}<span className="ml-1 text-fg-muted">({ampsPerHatch}{"" + tr("A per hatch)") + ""}</span>
           </span>
         </div>
       ) : null}
@@ -244,8 +256,8 @@ export function PowerReadout({
               key={label}
               className="flex min-w-0 items-baseline justify-between gap-x-2 whitespace-nowrap"
             >
-              <span className="text-fg-muted">{label}</span>
-              <span className="truncate font-medium tabular-nums text-fg">{value}</span>
+              <span className="text-fg-muted">{tr(label)}</span>
+              <span className="truncate font-medium tabular-nums text-fg">{powerText(value)}</span>
             </div>
           ))}
       </div>
@@ -253,13 +265,13 @@ export function PowerReadout({
         <section className="min-h-0 flex-1">
           <div className="flex h-5 items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold text-fg">
-              {next ? targetLabel : "No further improvement"}
+              {next ? targetLabel : tr("No further improvement")}
             </h3>
             <span className="flex items-center gap-1 font-medium text-fg">
               {next ? (
                 <>
                   {raw
-                    ? `+${formatCompact(next.euT - report.poolEuT)} EU/t`
+                    ? trf`+${formatCompact(next.euT - report.poolEuT)} EU/t`
                     : `+${number(extraAmps)}A`}
                   {!raw ? <TierBadge tier={report.tier} /> : null}
                 </>
@@ -271,23 +283,23 @@ export function PowerReadout({
           >
             {hasOverclocks ? (
               <Comparison
-                label="Overclocks"
+                label={tr("Overclocks")}
                 current={report.state === "ok" ? report.overclockSteps : 0}
                 next={nextReport?.overclockSteps ?? report.overclockSteps}
               />
             ) : null}
             {hasParallels ? (
-              <Comparison label="Parallels" current={running} next={nextRunning} />
+              <Comparison label={tr("Parallels")} current={running} next={nextRunning} />
             ) : null}
-            <Comparison label="Output" unit="runs/s"
+            <Comparison label={tr("Output")} unit="runs/s"
               current={report.state === "ok" && stats.durationTicks > 0 ? running * 20 / stats.durationTicks : 0}
               next={nextReport && nextStats && nextStats.durationTicks > 0 ? nextReport.parallels * 20 / nextStats.durationTicks : 0} />
           </div>
           <div className="relative mt-1.5 h-[74px] tabular-nums" data-power-scale>
-            <span className="absolute left-0 top-0 leading-4 text-fg-muted">{raw ? "0 EU/t" : "0A"}</span>
+            <span className="absolute left-0 top-0 leading-4 text-fg-muted">{raw ? tr("0 EU/t") : "0A"}</span>
             <div
               role="progressbar"
-              aria-label="Supplied power on the upcoming improvement scale"
+              aria-label={tr("Supplied power on the upcoming improvement scale")} data-ui-label={"Supplied power on the upcoming improvement scale"}
               aria-valuemin={0}
               aria-valuemax={scaleEuT}
               aria-valuenow={Math.min(report.poolEuT, scaleEuT)}
@@ -307,68 +319,68 @@ export function PowerReadout({
             <PowerScaleMarker position={progress} label={suppliedText} caption="supplied"
               lane="upper" kind="supplied" transition={barTransition} />
             <PowerScaleMarker position={runningDraw / scaleEuT}
-              label={raw ? formatCompact(runningDraw) + " EU/t" : number(runningDraw / voltage) + "A"} caption="draw"
+              label={raw ? formatCompact(runningDraw) + tr(" EU/t") : number(runningDraw / voltage) + "A"} caption="draw"
               lane="lower" kind="draw" transition={barTransition} />
             <PowerScaleMarker position={1} label={nextText} caption={parallelTarget ? "max parallels" : "next"} lane="top" kind="threshold"
-              transition={barTransition} title={targetLabel + ": " + next.euT + " EU/t"} />
+              transition={barTransition} title={targetLabel + ": " + next.euT + tr(" EU/t")} />
           </div>
         </section>
       ) : null}
       <div className={`mt-2 ${compact ? "" : "h-[58px]"} shrink-0 border-t border-line pt-1`} data-power-consumption>
         {mode !== "build" ? (
           plannedEuT === undefined ? (
-            <p className="text-fg-muted">Power demand appears after calculation.</p>
+            <p className="text-fg-muted">{"" + tr("Power demand appears after calculation.") + ""}</p>
           ) : (
             <>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-fg-muted">Demand for this card</span>
+                <span className="text-fg-muted">{"" + tr("Demand for this card") + ""}</span>
                 <strong className="tabular-nums text-fg">
                   {displayPower(node.enabled ? plannedEuT : 0)}
                 </strong>
               </div>
               <p className="text-fg-muted">
                 {shared
-                  ? "All recipes, across the required machines."
-                  : "Across the required machines."}
+                  ? tr("All recipes, across the required machines.")
+                  : tr("Across the required machines.")}
               </p>
             </>
           )
         ) : usage === undefined || average === undefined ? (
-          <p className="text-fg-muted">Average consumption appears after calculation.</p>
+          <p className="text-fg-muted">{"" + tr("Average consumption appears after calculation.") + ""}</p>
         ) : compact ? (
           <div className="flex flex-wrap justify-between gap-1">
-            <span>Usage: {number(usage * 100)}%</span>
-            <span>Average: {displayPower(average)} per machine</span>
+            <span>{tr("Usage:") + " "}{number(usage * 100)}%</span>
+            <span>{tr("Average:") + " "}{displayPower(average)} {"" + tr("per machine") + ""}</span>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-[auto_minmax(24px,1fr)_auto_minmax(24px,1fr)_auto_minmax(24px,1fr)_auto] items-center gap-x-1 tabular-nums" aria-label="Average power consumption per machine">
+            <div className="grid grid-cols-[auto_minmax(24px,1fr)_auto_minmax(24px,1fr)_auto_minmax(24px,1fr)_auto] items-center gap-x-1 tabular-nums" aria-label={tr("Average power consumption per machine")} data-ui-label={"Average power consumption per machine"}>
               <div className="min-w-0">
-                <div className="text-fg-muted">Supplied</div>
+                <div className="text-fg-muted">{"" + tr("Supplied") + ""}</div>
                 <div className="whitespace-nowrap font-medium text-fg-subtle">{displayPower(report.poolEuT)}</div>
                 <div className="flex h-[18px] items-center gap-1 text-fg-muted">
-                  {raw ? "Available" : <>{number(report.amps)}A <TierBadge tier={report.tier} /></>}
+                  {raw ? tr("Available") : <>{number(report.amps)}A <TierBadge tier={report.tier} /></>}
                 </div>
               </div>
               <ArrowRight aria-hidden className="h-5 w-5 justify-self-center text-fg-muted" strokeWidth={2.5} />
               <div className="min-w-0">
-                <div className="text-fg-muted">{shared ? "Recipe mix" : "Actual draw"}</div>
+                <div className="text-fg-muted">{shared ? tr("Recipe mix") : tr("Actual draw")}</div>
                 <div className="whitespace-nowrap font-medium text-fg">{displayPower(runningDraw)}</div>
                 <div className="flex h-[18px] items-center gap-1 text-fg-muted">
-                  {report.state !== "ok" ? "Blocked" : raw ? "While running" : <>{number(runningDraw / voltage)}A <TierBadge tier={report.tier} /></>}
+                  {report.state !== "ok" ? tr("Blocked") : raw ? tr("While running") : <>{number(runningDraw / voltage)}A <TierBadge tier={report.tier} /></>}
                 </div>
               </div>
               <X aria-hidden className="h-5 w-5 justify-self-center text-fg-muted" strokeWidth={2.5} />
               <div className="h-[54px]">
-                <div className="text-fg-muted">Usage</div>
+                <div className="text-fg-muted">{"" + tr("Usage") + ""}</div>
                 <div className="font-medium text-fg">{number(usage * 100)}%</div>
               </div>
               <Equal aria-hidden className="h-5 w-5 justify-self-center text-fg-muted" strokeWidth={2.5} />
-              <div className="min-w-0" title={machineCount > 1 ? displayPower(average * machineCount) + " average for this card" : "Average draw per machine"}>
-                <div className="text-fg-muted">Average draw</div>
+              <div className="min-w-0" title={machineCount > 1 ? displayPower(average * machineCount) + tr(" average for this card") : tr("Average draw per machine")}>
+                <div className="text-fg-muted">{"" + tr("Average draw") + ""}</div>
                 <div className="whitespace-nowrap font-semibold text-fg">{displayPower(average)}</div>
                 <div className="flex h-[18px] items-center gap-1 text-fg-muted">
-                  {raw ? "Per machine" : <>{number(average / voltage)}A <TierBadge tier={report.tier} /></>}
+                  {raw ? tr("Per machine") : <>{number(average / voltage)}A <TierBadge tier={report.tier} /></>}
                 </div>
               </div>
             </div>
@@ -380,12 +392,14 @@ export function PowerReadout({
 }
 
 export function PowerControlsGuide({ raw = false, active }: { raw?: boolean; active?: "amount" | "tier" }) {
+  const localeRevision = useLocaleRevision();
+
   const sections = [
-    { id: "amount", title: raw ? "EU/t" : "Amps", rows: [
+    { id: "amount", title: raw ? "EU/t" : tr("Amps"), rows: [
       ["Click", "Type value"], ["Scroll", "±1"], ["Ctrl + scroll", "±10"],
       ["Shift + scroll", raw ? "±100" : "1 · 4 · 16…"], ["Ctrl + Shift + scroll", "±1,000"],
     ] },
-    { id: "tier", title: "Tier", rows: [
+    { id: "tier", title: tr("Tier"), rows: [
       ["Click / scroll", "Change tier"],
     ] },
   ];
@@ -418,6 +432,8 @@ export function HatchPowerControls({
   onChange: (tier: Tier, amps: number, mode: "amps" | "eut") => void;
   locked: () => boolean;
 } & Consumption) {
+  const localeRevision = useLocaleRevision();
+
   const { tier, amps, poolEuT } = getNodePowerReport(recipe, node);
   const raw = node.powerInputMode === "eut";
   const [draft, setDraft] = useState<string>();
@@ -465,7 +481,7 @@ export function HatchPowerControls({
   const pickTier = (nextTier: Tier) =>
     change(nextTier, nextTier === tier ? amps : ampsForNewTier(amps), "amps");
   const amount = raw ? poolEuT : amps;
-  const label = raw ? "Supply EU/t" : "Hatch amps";
+  const label = raw ? tr("Supply EU/t") : tr("Hatch amps");
   const commit = () => {
     if (draft !== undefined && draft.trim()) {
       const value = Number(draft.trim().replace(/,/g, ""));
@@ -487,17 +503,16 @@ export function HatchPowerControls({
     {touchOpen ? <TouchPowerPanel onClose={() => { setTouchOpen(false); setDraft(undefined); }}>
       <div className="mb-4 grid gap-3" data-touch-power-controls>
         <label className="grid gap-1">{label}
-          <input aria-label={label} inputMode="decimal" className="min-h-11 w-full border border-line bg-surface px-3 text-base"
+          <input aria-label={label} data-ui-label={label} inputMode="decimal" className="min-h-11 w-full border border-line bg-surface px-3 text-base"
             value={draft ?? String(amount)} onChange={(event) => setDraft(event.target.value)}
             onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
         </label>
         <div className="grid grid-cols-4 gap-2">
           {[-10, -1, 1, 10].map(step => <button key={step} className={touchButton}
-            aria-label={`${step > 0 ? "Increase" : "Decrease"} ${raw ? "EU/t" : "amps"} by ${Math.abs(step)}`}
+            aria-label={trf`${step > 0 ? "Increase" : "Decrease"} ${raw ? "EU/t" : "amps"} by ${Math.abs(step)}`} data-ui-label={`${step > 0 ? "Increase" : "Decrease"} ${raw ? "EU/t" : "amps"} by ${Math.abs(step)}`}
             onClick={() => stepAmount(step > 0 ? 1 : -1, Math.abs(step))}>{step > 0 ? "+" : "−"}{Math.abs(step)}</button>)}
         </div>
-        <label className="grid gap-1">Power input unit
-          <select aria-label="Power input unit" className="min-h-11 w-full border border-line bg-surface px-3 text-base"
+        <label className="grid gap-1">{"" + tr("Power input unit") + " "}<select aria-label={tr("Power input unit")} data-ui-label={"Power input unit"} className="min-h-11 w-full border border-line bg-surface px-3 text-base"
             value={raw ? "eut" : tier} onChange={(event) => {
               if (event.target.value === "eut") change(tier, amps, "eut");
               else pickTier(event.target.value as Tier);
@@ -535,7 +550,7 @@ export function HatchPowerControls({
           <input
             autoFocus
             onMouseEnter={() => setActiveControl("amount")}
-            aria-label={label}
+            aria-label={label} data-ui-label={label}
             inputMode="decimal"
             value={draft}
             onFocus={(e) => e.currentTarget.select()}
@@ -554,7 +569,7 @@ export function HatchPowerControls({
           />
         ) : (
           <button
-            aria-label={label}
+            aria-label={label} data-ui-label={label}
             onMouseEnter={() => setActiveControl("amount")}
             className={`${chip} w-[64px]`}
             style={style}
@@ -583,7 +598,7 @@ export function HatchPowerControls({
           </button>
         )}
         <button
-          aria-label="Power input unit"
+          aria-label={tr("Power input unit")} data-ui-label={"Power input unit"}
           onMouseEnter={() => setActiveControl("tier")}
           className={`${chip} w-[64px] shrink-0`}
           style={{ ...style, textDecoration: !raw && color.underline ? "underline" : undefined }}

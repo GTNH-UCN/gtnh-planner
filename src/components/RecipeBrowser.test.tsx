@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+
+// 此组交互断言核对既有英文文案。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));
 import type { Recipe } from "@/lib/model/types";
 import type { DatasetManifest, DatasetVersion } from "@/lib/datasets/types";
 import { PROJECT_SCHEMA_VERSION } from "@/lib/model/types";

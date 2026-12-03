@@ -16,7 +16,7 @@ describe("groups (docs/groups.md)", () => {
   it("makes a group round the selection where it stands", () => {
     const made = groupItems(plan([card("a", 100, 200), card("b", 600, 200), card("c", 0, 900)]), ["a", "b"], size, "g")!;
     const group = made.project.pockets!.find((p) => p.id === "g")!;
-    expect(group.name).toBe("Group 1");
+    expect(group.name).toBe("分组 1");
     expect(group.expanded).toBe(true);
     expect(group.colorTag).toBe("light_blue");
     // The mod's frame: 10 px round the members and the 20 px strip above, the corner on its 10 px grid.

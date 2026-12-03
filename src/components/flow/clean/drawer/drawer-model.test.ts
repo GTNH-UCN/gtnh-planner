@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FactoryStorage } from "@/lib/model/types";
 import { parseAmountWithSuffix } from "../../rate-rule";
 import { drawerMixes } from "../tokens";
@@ -230,3 +232,7 @@ describe("the drawer's tips are the mod's (DrawerCard.tip)", () => {
     expect(trash.tips.rule.actions).toEqual([{ input: "left", label: "Keep it instead" }]);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

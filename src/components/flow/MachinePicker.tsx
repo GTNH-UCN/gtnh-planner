@@ -1,5 +1,7 @@
 "use client";
 
+import { machineName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
@@ -71,22 +73,22 @@ export function getHandlerRecipeStats(recipe: Recipe, handler: MachineHandler): 
     const last = control.tiers[control.tiers.length - 1]?.label;
     const effects: string[] = [];
     if (parallelMax > 1 && control.id !== "machineParallel") {
-      effects.push(`up to ×${formatRate(parallelMax, 0)} parallels`);
+      effects.push(trf`up to ×${formatRate(parallelMax, 0)} parallels`);
     }
     if (
       control.tiers.some(
         (tier) => Number.isFinite(tier.durationMultiplier) && tier.durationMultiplier !== 1,
       )
     ) {
-      effects.push("changes speed");
+      effects.push(tr("changes speed"));
     }
     if (
       control.tiers.some((tier) => Number.isFinite(tier.eutMultiplier) && tier.eutMultiplier !== 1)
     ) {
-      effects.push("changes power");
+      effects.push(tr("changes power"));
     }
     if (control.tiers.some((tier) => Number.isFinite(tier.heat))) {
-      effects.push("sets heat");
+      effects.push(tr("sets heat"));
     }
     controlSummaries.push({
       label: control.label,
@@ -219,6 +221,8 @@ export function MachineMenu({
   /** The heading over the machine rows; a shared card says "every recipe on this card". */
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rootRef = useRef<HTMLDivElement>(null);
   // The menu PORTALS to the body, like the crop and hatch menus: inside the
   // card it would sit in the node layer, under the marching-dash canvas and
@@ -283,7 +287,7 @@ export function MachineMenu({
             return { twin, stats, power };
           })
         : [],
-    [node, twins],
+    [node, twins, localeRevision],
   );
   const rows = useMemo(
     () =>
@@ -302,7 +306,7 @@ export function MachineMenu({
             : { value: "none", unit: "" };
         return { handler, stats, power };
       }),
-    [handlers, node, recipe],
+    [handlers, node, recipe, localeRevision],
   );
 
   // Closes the way every dropdown does (use-dropdown-dismiss.ts): a press
@@ -326,7 +330,7 @@ export function MachineMenu({
     <div
       ref={rootRef}
       role="listbox"
-      aria-label="Machine"
+      aria-label={tr("Machine")} data-ui-label={"Machine"}
       className="ui-zoom nodrag nowheel z-[300] overflow-y-auto overflow-x-hidden border-2 border-[var(--mc-15)] bg-[var(--mc-49)] py-1.5 shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25),2px_3px_6px_rgba(0,0,0,0.2)]"
       style={{ position: "fixed", left: anchorAt.left, top: anchorAt.top, bottom: anchorAt.bottom, width: anchorAt.width, maxHeight: anchorAt.maxHeight }}
       onClick={(event) => event.stopPropagation()}
@@ -337,7 +341,7 @@ export function MachineMenu({
       {/* The list's title, in the same voice as the twins section below it:
           what these rows ARE, so the two sections read as two questions. */}
       <div className="mx-3 mb-1 mt-0.5 text-[13px] uppercase tracking-wide text-[var(--mc-ink-muted)]">
-        {title ?? "Machines that run this recipe"}
+        {title ?? tr("Machines that run this recipe")}
       </div>
       {rows.map(({ handler, stats, power }) => {
         const active = handler.id === selectedId;
@@ -373,7 +377,7 @@ export function MachineMenu({
                 />
               ) : null}
             </span>
-            <span title={handler.label} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{handler.label}</span>
+            <span title={machineName({ machineType: handler.machineType, machineDisplayName: handler.label })} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{machineName({ machineType: handler.machineType, machineDisplayName: handler.label })}</span>
             {figures ? <DurationFigure seconds={stats.seconds} /> : <span />}
             {figures ? <Figure value={power.value} unit={power.unit} dim={power.unit === ""} /> : <span />}
           </button>
@@ -387,8 +391,7 @@ export function MachineMenu({
               the two differ (Auto Workbench running a Shaped Crafting
               recipe). Everything here is a swap of the whole recipe. */}
           <div className="mx-3 mt-1.5 border-t-2 border-[var(--mc-33)] pt-2 text-[13px] uppercase tracking-wide text-[var(--mc-ink-muted)]">
-            Other recipes that take and make the same items
-          </div>
+            {"" + tr("Other recipes that take and make the same items") + " "}</div>
           {twinRows.map(({ twin, stats, power }) => {
               const icon = iconsById.get(twin.handler.id) ?? mapIcons?.get(twin.recipe.recipeMap);
               const showMap = twin.recipe.recipeMap !== twin.handler.label;
@@ -420,7 +423,7 @@ export function MachineMenu({
                     ) : null}
                   </span>
                   <span className="min-w-0 truncate" style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined}>
-                    {twin.handler.label}
+                    {machineName({ machineType: twin.handler.machineType, machineDisplayName: twin.handler.label })}
                     {showMap ? (
                       <span className="ml-2 text-[13px] text-[var(--mc-ink-muted)]">{twin.recipe.recipeMap}</span>
                     ) : null}
@@ -447,7 +450,7 @@ export function MachineMenu({
           className="mx-3 mt-1.5 flex w-[calc(100%-24px)] items-center gap-4 border-t-2 border-[var(--mc-33)] px-0 py-2 pt-3 text-left text-[17px] leading-[24px] text-[var(--mc-ink)] hover:bg-[var(--mc-61)] hover:text-white"
         >
           <span className="flex h-9 w-9 items-center justify-center text-[24px] font-black leading-none">+</span>
-          <span className="min-w-0 whitespace-normal">Add another recipe to this machine</span>
+          <span className="min-w-0 whitespace-normal">{"" + tr("Add another recipe to this machine") + ""}</span>
         </button>
       ) : null}
     </div>
@@ -463,12 +466,16 @@ export function MachineMenu({
 
 /** A figure with its unit the way the card writes them: small, muted, no space. */
 function DurationFigure({ seconds }: { seconds: number }) {
+  const localeRevision = useLocaleRevision();
+
   return seconds > 0 && seconds < 0.1
     ? <Figure value={(seconds * 1000).toLocaleString("en-US", { maximumSignificantDigits: 3 })} unit="ms" />
     : <Figure value={formatSeconds(seconds)} unit="s" />;
 }
 
 function Figure({ value, unit, dim }: { value: string; unit: string; dim?: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span className={["whitespace-nowrap text-right tabular-nums", dim ? "text-[var(--mc-ink-muted)]" : ""].join(" ")}>
       {value}

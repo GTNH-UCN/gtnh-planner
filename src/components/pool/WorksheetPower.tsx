@@ -1,3 +1,5 @@
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { MachineListEntry } from "@/lib/model/machine-list";
 import { formatPoolPowerValue as formatPowerValue } from "./worksheet-format";
 import { powerDisplayFromEuT, powerDisplaySuffix, rateSuffixForKind } from "@/lib/model/rate-unit";
@@ -16,24 +18,26 @@ export function WorksheetPower({
   compact?: boolean;
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const sum = (key: "euT" | "avgEuT" | "madeEuT" | "avgMadeEuT" | "steamLs" | "avgSteamLs") =>
     entries.reduce((total, entry) => total + (entry[key] ?? 0), 0);
   const rows = [
-    { label: "Used", average: sum("avgEuT"), peak: sum("euT") },
-    { label: "Made", average: sum("avgMadeEuT"), peak: sum("madeEuT") },
-    { label: "Net", average: sum("avgMadeEuT") - sum("avgEuT"), peak: sum("madeEuT") - sum("euT") },
+    { label: tr("Used"), average: sum("avgEuT"), peak: sum("euT") },
+    { label: tr("Made"), average: sum("avgMadeEuT"), peak: sum("madeEuT") },
+    { label: tr("Net"), average: sum("avgMadeEuT") - sum("avgEuT"), peak: sum("madeEuT") - sum("euT") },
     ...(entries.some((entry) => entry.steamLs !== undefined)
-      ? [{ label: "Steam", average: sum("avgSteamLs"), peak: sum("steamLs"), steam: true }]
+      ? [{ label: tr("Steam"), average: sum("avgSteamLs"), peak: sum("steamLs"), steam: true }]
       : []),
   ];
   const format = (value: number) => formatPowerValue(powerDisplayFromEuT(Math.abs(value)));
   const table = (
-    <table className="pool-summary-table pool-power-table" aria-label="Pool power totals">
+    <table className="pool-summary-table pool-power-table" aria-label={tr("Pool power totals")} data-ui-label={"Pool power totals"}>
       <thead>
         <tr>
-          <th>{!compact ? <h3 className="pool-overview-title">{title}</h3> : null}</th>
-          <th>Average</th>
-          <th>Peak</th>
+          <th>{!compact ? <h3 className="pool-overview-title">{tr(title)}</h3> : null}</th>
+          <th>{"" + tr("Average") + ""}</th>
+          <th>{"" + tr("Peak") + ""}</th>
         </tr>
       </thead>
       <tbody>
@@ -65,7 +69,7 @@ export function WorksheetPower({
   );
   if (compact)
     return (
-      <section id={id} className="pool-compact-power" aria-label="Pool power summary">
+      <section id={id} className="pool-compact-power" aria-label={tr("Pool power summary")} data-ui-label={"Pool power summary"}>
         <details
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -76,13 +80,13 @@ export function WorksheetPower({
         >
           <summary
             className="pool-power-headline"
-            title="Power breakdown"
-            aria-label={`Average power used ${format(rows[0].average)} ${powerDisplaySuffix()}, peak ${format(rows[0].peak)} ${powerDisplaySuffix()}; made ${format(rows[1].average)} ${powerDisplaySuffix()}`}
+            title={tr("Power breakdown")}
+            aria-label={trf`Average power used ${format(rows[0].average)} ${powerDisplaySuffix()}, peak ${format(rows[0].peak)} ${powerDisplaySuffix()}; made ${format(rows[1].average)} ${powerDisplaySuffix()}`} data-ui-label={`Average power used ${format(rows[0].average)} ${powerDisplaySuffix()}, peak ${format(rows[0].peak)} ${powerDisplaySuffix()}; made ${format(rows[1].average)} ${powerDisplaySuffix()}`}
           >
             <Zap size={12} aria-hidden />
             <strong>{format(rows[0].average)}</strong>
             <small>{powerDisplaySuffix()}</small>
-            {rows[0].peak !== rows[0].average ? <small>peak {format(rows[0].peak)}</small> : null}
+            {rows[0].peak !== rows[0].average ? <small>{tr("peak") + " "}{format(rows[0].peak)}</small> : null}
             {rows[1].average > 0 || rows[1].peak > 0 ? (
               <span className="pool-flow-output">
                 +{format(rows[1].average)}
@@ -92,7 +96,7 @@ export function WorksheetPower({
             {rows[3] ? (
               <span>
                 {formatSlotRateBare(rows[3].average, "fluid")}
-                <small>{rateSuffixForKind("fluid").trim()} steam</small>
+                <small>{rateSuffixForKind("fluid").trim()}{" " + tr("steam")}</small>
               </span>
             ) : null}
           </summary>
@@ -101,7 +105,7 @@ export function WorksheetPower({
       </section>
     );
   return (
-    <section id={id} className="pool-sheet-power" aria-label="Pool power summary">
+    <section id={id} className="pool-sheet-power" aria-label={tr("Pool power summary")} data-ui-label={"Pool power summary"}>
       <div className="pool-resources-scroll">{table}</div>
     </section>
   );

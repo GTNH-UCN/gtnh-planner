@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DEFAULT_DATASET_MANIFEST_URL } from "@/lib/datasets";
@@ -65,6 +67,8 @@ export function IconPicker({
   onClear?: () => void;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const datasetManifest = useFactoryStore((state) => state.datasetManifest);
   const datasetManifestUrl = useFactoryStore((state) => state.datasetManifestUrl);
   const selectedDatasetVersionId = useFactoryStore((state) => state.selectedDatasetVersionId);
@@ -125,7 +129,7 @@ export function IconPicker({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close icon picker"
+            aria-label={tr("Close icon picker")} data-ui-label={"Close icon picker"}
             className="rounded p-1 text-neutral-400 hover:text-neutral-100"
           >
             <X className="h-4 w-4" />
@@ -137,23 +141,22 @@ export function IconPicker({
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search item or fluid..."
+            placeholder={tr("Search item or fluid...")}
             className="min-w-0 flex-1 bg-transparent outline-none"
           />
         </label>
-        {error ? <p className="mt-2 text-[11px] text-red-400">{error}</p> : null}
+        {error ? <p className="mt-2 text-[11px] text-red-400">{tr(error)}</p> : null}
         {suggestions && suggestions.length > 0 ? (
           <div className="mt-2 shrink-0">
             <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-neutral-500">
-              From this build
-            </p>
+              {"" + tr("From this build") + " "}</p>
             <div className="flex flex-wrap gap-1">
               {suggestions.map((suggestion) => (
                 <button
                   key={`${suggestion.kind}:${suggestion.resourceId}`}
                   type="button"
                   onClick={() => onPick(suggestion)}
-                  title={suggestion.displayName ?? suggestion.resourceId}
+                  title={resourceName(suggestion)}
                   className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-[4px] border border-neutral-600 bg-[#17191d] hover:border-cyan-500"
                 >
                   <ResourceIcon
@@ -178,10 +181,10 @@ export function IconPicker({
         ) : null}
         <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
           {!version ? (
-            <p className="pt-1 text-[11px] text-neutral-500">The dataset is still loading…</p>
+            <p className="pt-1 text-[11px] text-neutral-500">{"" + tr("The dataset is still loading…") + ""}</p>
           ) : resources.length === 0 ? (
             <p className="pt-1 text-[11px] text-neutral-500">
-              {result ? "Nothing matches." : "Searching…"}
+              {result ? tr("Nothing matches.") : tr("Searching…")}
             </p>
           ) : (
             <div className="grid grid-cols-8 gap-1">
@@ -199,7 +202,7 @@ export function IconPicker({
                       dominantColor: entry.dominantColor,
                     })
                   }
-                  title={entry.displayName ?? entry.id}
+                  title={resourceName(entry)}
                   className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-[4px] border border-neutral-700 bg-[#17191d] hover:border-cyan-500"
                 >
                   <ResourceIcon
@@ -228,8 +231,7 @@ export function IconPicker({
             onClick={onClear}
             className="mt-2 h-7 shrink-0 rounded-[4px] border border-neutral-700 bg-[#17191d] text-[11px] text-neutral-400 hover:border-red-500 hover:text-red-400"
           >
-            Remove the current icon
-          </button>
+            {"" + tr("Remove the current icon") + " "}</button>
         ) : null}
       </div>
     </div>
@@ -251,6 +253,8 @@ export function EntryIconSlot({
   onEdit?: () => void;
   className?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Fills the slot: the padded source art is drawn at 200% and cropped by
   // the wrapper, so the sprite lands at roughly the slot's own size.
   const face = icon ? (
@@ -292,7 +296,7 @@ export function EntryIconSlot({
     <button
       type="button"
       onClick={onEdit}
-      aria-label={icon ? "Change the icon" : "Pick an icon"}
+      aria-label={icon ? tr("Change the icon") : tr("Pick an icon")} data-ui-label={icon ? "Change the icon" : "Pick an icon"}
       className={[
         "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border",
         icon

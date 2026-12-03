@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useIsCompactViewport } from "@/lib/compact-view";
@@ -101,6 +103,8 @@ export function SetupsFilterBar({
   myPosts?: { checked: boolean; onChange: (checked: boolean) => void };
   itemFilter?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const {
     query,
     setQuery,
@@ -196,14 +200,14 @@ export function SetupsFilterBar({
                 }
               }}
               placeholder={placeholder}
-              aria-label={placeholder}
+              aria-label={placeholder} data-ui-label={placeholder}
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--mc-ink-muted)]"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={tr("Clear search")} data-ui-label={"Clear search"}
                 className="text-[var(--mc-ink-muted)] hover:text-[var(--mc-ink)]"
               >
                 <X className="h-3.5 w-3.5" />
@@ -241,8 +245,7 @@ export function SetupsFilterBar({
             ].join(" ")}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-            Filters
-            {inForce > 0 ? <span className="tabular-nums">{inForce}</span> : null}
+            {"" + tr("Filters") + " "}{inForce > 0 ? <span className="tabular-nums">{inForce}</span> : null}
           </button>
         ) : null}
         {showFilters && myPosts ? (
@@ -261,27 +264,26 @@ export function SetupsFilterBar({
               }}
               className="h-3 w-3 accent-cyan-400"
             />
-            My posts
-          </label>
+            {"" + tr("My posts") + " "}</label>
         ) : null}
         {showFilters ? (
           <>
             {/* Unfolded on a phone, the boxes take a row of their own. */}
             <div className="hidden basis-full compact:block" />
             <label
-              title="Leave out anything that draws more than this. Shorthand works: 512, 14.3k, 2M, 1.5G"
+              title={tr("Leave out anything that draws more than this. Shorthand works: 512, 14.3k, 2M, 1.5G")}
               className={[
                 `flex h-7 w-[118px] shrink-0 items-center gap-1 px-2 text-xs compact:w-auto compact:min-w-0 compact:flex-1 ${INSET}`,
                 maxEuText && maxEuT === undefined ? "!text-red-300" : "",
               ].join(" ")}
             >
-              <span className="shrink-0 text-[var(--mc-ink-muted)]">EU/t ≤</span>
+              <span className="shrink-0 text-[var(--mc-ink-muted)]">{"" + tr("EU/t ≤") + ""}</span>
               <input
                 value={maxEuText}
                 onChange={(event) => setMaxEuText(event.target.value)}
                 onBlur={() => playBoardSound("shelfTick")}
-                placeholder="any"
-                aria-label="Highest EU/t to show"
+                placeholder={tr("any")}
+                aria-label={tr("Highest EU/t to show")} data-ui-label={"Highest EU/t to show"}
                 className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--mc-ink-muted)]"
               />
             </label>
@@ -291,13 +293,13 @@ export function SetupsFilterBar({
                 playBoardSound("shelfTick");
                 setMaxTier(event.target.value);
               }}
-              aria-label="Highest power tier"
+              aria-label={tr("Highest power tier")} data-ui-label={"Highest power tier"}
               className={`h-7 shrink-0 px-1 text-xs outline-none compact:min-w-0 compact:flex-1 ${INSET}`}
             >
-              <option value="">Any tier</option>
+              <option value="">{"" + tr("Any tier") + ""}</option>
               {GT_VOLTAGE_TIERS.map((entry, index) => (
                 <option key={entry.tier} value={String(index)}>
-                  Up to {entry.tier}
+                  {"" + tr("Up to") + " "}{entry.tier}
                 </option>
               ))}
             </select>
@@ -307,7 +309,7 @@ export function SetupsFilterBar({
                 playBoardSound("shelfTick");
                 setSort(event.target.value);
               }}
-              aria-label="Sort"
+              aria-label={tr("Sort")} data-ui-label={"Sort"}
               className={`h-7 shrink-0 px-1 text-xs outline-none compact:min-w-0 compact:flex-1 ${INSET}`}
             >
               {sortOptions.map((option) => (
@@ -322,18 +324,17 @@ export function SetupsFilterBar({
       {itemFilter && showFilters ? (
         <div className="flex min-h-9 flex-wrap items-center gap-2 border-t border-[var(--mc-33)]/60 bg-[#0c0e11] px-4 py-1 compact:gap-1.5 compact:px-2">
           <span className="mr-1 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--mc-ink-muted)]">
-            Item filter
-          </span>
+            {"" + tr("Item filter") + " "}</span>
           {(["makes", "takes"] as const).map((side) => (
             <div key={side} className="relative flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setPicking(picking === side ? undefined : side)}
-                title={side === "makes" ? "Only what makes this" : "Only what takes this"}
+                title={side === "makes" ? tr("Only what makes this") : tr("Only what takes this")}
                 className="flex h-7 items-center gap-1 border-2 border-[var(--mc-33)] bg-[var(--mc-61)] px-2 text-xs font-bold text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-85)] hover:bg-[var(--mc-85)]"
               >
                 <Plus className="h-3 w-3" aria-hidden />
-                {side === "makes" ? "Makes" : "Takes"}
+                {side === "makes" ? tr("Makes") : tr("Takes")}
               </button>
               {picking === side ? (
                 // The recipe search's own picker, opened downward from the key.
@@ -368,7 +369,7 @@ export function SetupsFilterBar({
                 >
                   <Face icon={resource} size={18} />
                   <span className="max-w-[120px] truncate">
-                    {resource.displayName ?? resource.resourceId}
+                    {resourceName(resource)}
                   </span>
                   <button
                     type="button"
@@ -378,8 +379,8 @@ export function SetupsFilterBar({
                         list.filter((entry) => entry.resourceId !== resource.resourceId),
                       );
                     }}
-                    aria-label={`Stop filtering by ${resource.displayName ?? resource.resourceId}`}
-                    title="Remove"
+                    aria-label={trf`Stop filtering by ${resourceName(resource)}`} data-ui-label={`Stop filtering by ${resourceName(resource)}`}
+                    title={tr("Remove")}
                     className="text-[var(--mc-ink-muted)] hover:text-[var(--mc-ink)]"
                   >
                     <X className="h-3 w-3" aria-hidden />

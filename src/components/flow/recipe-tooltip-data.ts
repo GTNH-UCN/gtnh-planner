@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
 import { getStorageRoles } from "@/lib/model/storage-role";
 import { isRecipeInputConsumed } from "@/lib/model/resources";
@@ -38,8 +39,8 @@ export function tooltipMode(project: Pick<FactoryProject, "poolMode" | "solveMod
 }
 
 const BROWSE_ACTIONS: readonly TooltipAction[] = [
-  { gesture: "left", label: "Recipes" },
-  { gesture: "right", label: "Uses" },
+  { gesture: "left", get label() { return tr("Recipes"); } },
+  { gesture: "right", get label() { return tr("Uses"); } },
 ];
 const contextCache = new WeakMap<FactoryProject, {
   products: Set<string>;
@@ -78,47 +79,47 @@ export function resourceTooltipActions(project: FactoryProject, port: RailPort):
   }
   if (project.poolMode) {
     return port.side === "output" && !context(project).products.has(`${port.kind}:${port.resourceId}`)
-      ? [...BROWSE_ACTIONS, { gesture: "drag", label: "Drag out for a product drawer" }]
+      ? [...BROWSE_ACTIONS, { gesture: "drag", label: tr("Drag out for a product drawer") }]
       : BROWSE_ACTIONS;
   }
-  return [...BROWSE_ACTIONS, { gesture: "drag", label: "Drag to connect" }];
+  return [...BROWSE_ACTIONS, { gesture: "drag", label: tr("Drag to connect") }];
 }
 
 export function buildStatusTooltip(verdict: NodeVerdict, mode: TooltipMode): RecipeTooltipView {
-  const view: RecipeTooltipView = { title: "Machine status", mode, rows: [] };
+  const view: RecipeTooltipView = { title: tr("Machine status"), mode, rows: [] };
   const binding = verdict.binding;
   switch (verdict.kind) {
-    case "off": return { ...view, title: "Disabled" };
-    case "no-recipe": return { ...view, title: "No recipe", requirement: "You must select a recipe." };
+    case "off": return { ...view, title: tr("Disabled") };
+    case "no-recipe": return { ...view, title: tr("No recipe"), requirement: tr("You must select a recipe.") };
     case "unwired": {
-      if (mode === "pool") return { ...view, title: "Supply unavailable", reason: "Shared resource supply is unavailable." };
+      if (mode === "pool") return { ...view, title: tr("Supply unavailable"), reason: tr("Shared resource supply is unavailable.") };
       const slots = [...(verdict.bare?.inputs ?? []), ...(verdict.bare?.outputs ?? [])];
-      return { ...view, title: "Unconnected slots",
-        reason: slots.length <= 2 ? slots.map(s => s.displayName).join(", ") || undefined : `${slots.length} slots are unconnected.`,
-        requirement: "You must connect the required inputs and outputs." };
+      return { ...view, title: tr("Unconnected slots"),
+        reason: slots.length <= 2 ? slots.map(s => s.displayName).join(", ") || undefined : trf`${slots.length} slots are unconnected.`,
+        requirement: tr("You must connect the required inputs and outputs.") };
     }
     case "blocked":
     case "starved":
-      return { ...view, title: "Input shortage", reason: binding ? `${binding.displayName} limits production.${binding.tiedWithNames?.length ? ` Also limited by ${binding.tiedWithNames.join(", ")}.` : ""}` : "Input supply limits production.",
+      return { ...view, title: tr("Input shortage"), reason: binding ? trf`${binding.displayName} limits production.${binding.tiedWithNames?.length ? trf` Also limited by ${binding.tiedWithNames.join(", ")}.` : ""}` : tr("Input supply limits production."),
         rows: binding ? [
-          { label: "Required", value: formatSlotRate(binding.neededPerSecond, binding.kind) },
-          { label: "Available supply", value: formatSlotRate(binding.suppliedPerSecond, binding.kind) },
+          { label: tr("Required"), value: formatSlotRate(binding.neededPerSecond, binding.kind) },
+          { label: tr("Available supply"), value: formatSlotRate(binding.suppliedPerSecond, binding.kind) },
         ] : [] };
-    case "bottleneck": return { ...view, title: "Capacity exceeded", reason: verdict.deficit ? `${verdict.deficit.displayName} demand exceeds capacity.` : "Demand exceeds machine capacity.",
-      rows: verdict.deficit ? [{ label: "Shortfall", value: formatSlotRate(verdict.deficit.missingPerSecond, verdict.deficit.kind) }] : [] };
-    case "clogged": return { ...view, title: "Output limited", reason: verdict.clog?.stoppedTakerName
-      ? `${verdict.clog.stoppedTakerName} has stopped.`
-      : verdict.clog?.heldTakerName ? `${verdict.clog.heldTakerName} limits ${verdict.clog.displayName} output.`
-      : `${verdict.clog?.displayName ?? "Output"} cannot be removed at full rate.` };
-    case "dead-loop": return { ...view, title: "Recycling deficit", reason: "The recycling loop cannot sustain its required inputs." };
-    case "clog-lock": return { ...view, title: "Recycling output blocked", reason: "Surplus output prevents the recycling loop from running." };
-    case "demand-set": return { ...view, title: verdict.pct <= 0.05 ? "No demand" : "Demand met", reason: "Production matches current demand." };
-    case "paced": return { ...view, title: "Production balanced", reason: "Supply and demand determine the operating rate." };
-    case "busy": return { ...view, title: "Machine time shared", reason: verdict.busy
-      ? `${verdict.busy.sharerName} takes ${verdict.busy.sharerPct}% of this machine's time.`
-      : "Other recipes on this machine take its time.",
-      requirement: "Add machines to run every recipe at full rate." };
-    case "balanced": return { ...view, title: "Full capacity", reason: "Current demand is met." };
+    case "bottleneck": return { ...view, title: tr("Capacity exceeded"), reason: verdict.deficit ? trf`${verdict.deficit.displayName} demand exceeds capacity.` : tr("Demand exceeds machine capacity."),
+      rows: verdict.deficit ? [{ label: tr("Shortfall"), value: formatSlotRate(verdict.deficit.missingPerSecond, verdict.deficit.kind) }] : [] };
+    case "clogged": return { ...view, title: tr("Output limited"), reason: verdict.clog?.stoppedTakerName
+      ? trf`${verdict.clog.stoppedTakerName} has stopped.`
+      : verdict.clog?.heldTakerName ? trf`${verdict.clog.heldTakerName} limits ${verdict.clog.displayName} output.`
+      : trf`${verdict.clog?.displayName ?? tr("Output")} cannot be removed at full rate.` };
+    case "dead-loop": return { ...view, title: tr("Recycling deficit"), reason: tr("The recycling loop cannot sustain its required inputs.") };
+    case "clog-lock": return { ...view, title: tr("Recycling output blocked"), reason: tr("Surplus output prevents the recycling loop from running.") };
+    case "demand-set": return { ...view, title: verdict.pct <= 0.05 ? tr("No demand") : tr("Demand met"), reason: tr("Production matches current demand.") };
+    case "paced": return { ...view, title: tr("Production balanced"), reason: tr("Supply and demand determine the operating rate.") };
+    case "busy": return { ...view, title: tr("Machine time shared"), reason: verdict.busy
+      ? trf`${verdict.busy.sharerName} takes ${verdict.busy.sharerPct}% of this machine's time.`
+      : tr("Other recipes on this machine take its time."),
+      requirement: tr("Add machines to run every recipe at full rate.") };
+    case "balanced": return { ...view, title: tr("Full capacity"), reason: tr("Current demand is met.") };
   }
 }
 
@@ -129,55 +130,55 @@ export function buildPortTooltip(
   const mode = tooltipMode(project);
   const isInput = port.side === "input";
   const view: RecipeTooltipView = {
-    title: port.displayName, subtitle: isInput ? "Input" : "Output", rows: [],
+    title: port.displayName, subtitle: isInput ? tr("Input") : tr("Output"), rows: [],
     actions: resourceTooltipActions(project, port),
   };
   if (port.free || (isInput && port.resource && !isRecipeInputConsumed(port.resource))) {
-    return { ...view, subtitle: "Required resource", reason: "Not consumed." };
+    return { ...view, subtitle: tr("Required resource"), reason: tr("Not consumed.") };
   }
   const ctx = context(project);
   if (mode !== "build" && !ctx.hasTargets) {
-    return { ...view, status: { label: "No target", tone: "neutral" }, requirement: "Set an input/output rate or pin a machine count." };
+    return { ...view, status: { label: tr("No target"), tone: "neutral" }, requirement: tr("Set an input/output rate or pin a machine count.") };
   }
   const nodeResult = result?.nodes[nodeId];
-  if (!nodeResult) return { ...view, reason: "Calculation unavailable." };
-  if (!nodeResult.enabled) return { ...view, status: { label: "Disabled", tone: "neutral" } };
+  if (!nodeResult) return { ...view, reason: tr("Calculation unavailable.") };
+  if (!nodeResult.enabled) return { ...view, status: { label: tr("Disabled"), tone: "neutral" } };
   if (mode !== "pool" && !port.connected && !port.boundaryFree) {
-    return { ...view, status: { label: "Unconnected", tone: "warning" }, requirement: `You must connect this ${port.side}.` };
+    return { ...view, status: { label: tr("Unconnected"), tone: "warning" }, requirement: trf`You must connect this ${tr(port.side)}.` };
   }
   const rate = (value: number) => formatSlotRate(value, port.kind);
   const binding = verdict.binding?.resourceKey === port.key;
   const imported = mode === "pool" && isInput && ctx.imports.has(`${port.kind}:${port.resourceId}`);
   if (isInput) {
-    view.subtitle = imported ? "Imported input" : "Input";
+    view.subtitle = tr(imported ? "Imported input" : "Input");
     if (binding && (verdict.kind === "starved" || verdict.kind === "blocked") && verdict.binding) {
-      view.status = { label: "Supply limited", tone: "warning" };
+      view.status = { label: tr("Supply limited"), tone: "warning" };
       view.rows = [
-        { label: "Required", value: rate(verdict.binding.neededPerSecond) },
-        { label: "Available supply", value: rate(verdict.binding.suppliedPerSecond) },
+        { label: tr("Required"), value: rate(verdict.binding.neededPerSecond) },
+        { label: tr("Available supply"), value: rate(verdict.binding.suppliedPerSecond) },
       ];
-      view.reason = "Input supply limits production.";
+      view.reason = tr("Input supply limits production.");
     } else {
-      view.rows = [{ label: imported ? "Imported" : "Consumed", value: rate(port.currentPerSecond) }];
+      view.rows = [{ label: imported ? tr("Imported") : tr("Consumed"), value: rate(port.currentPerSecond) }];
       if (mode === "build" && port.currentPerSecond < port.nameplatePerSecond * 0.995) {
-        view.rows.push({ label: "At full capacity", value: rate(port.nameplatePerSecond) });
+        view.rows.push({ label: tr("At full capacity"), value: rate(port.nameplatePerSecond) });
       }
-      if (imported) view.reason = "No producer is present in this plan.";
-      else if (mode === "pool") view.reason = "Supplied by the shared resource pool.";
+      if (imported) view.reason = tr("No producer is present in this plan.");
+      else if (mode === "pool") view.reason = tr("Supplied by the shared resource pool.");
     }
   } else {
     const chance = port.resource && "chance" in port.resource ? port.resource.chance : undefined;
-    view.rows = [{ label: typeof chance === "number" && chance < 1 ? "Average output" : "Produced", value: rate(port.currentPerSecond) }];
+    view.rows = [{ label: typeof chance === "number" && chance < 1 ? tr("Average output") : tr("Produced"), value: rate(port.currentPerSecond) }];
     // The pool's aggregate demand belongs to the whole pool, not this producer.
-    if (mode === "pool") view.reason = "Output enters the shared resource pool.";
+    if (mode === "pool") view.reason = tr("Output enters the shared resource pool.");
     else if (port.wantedPerSecond > port.currentPerSecond * 1.005) {
-      view.rows.push({ label: "Required downstream", value: rate(port.wantedPerSecond) });
+      view.rows.push({ label: tr("Required downstream"), value: rate(port.wantedPerSecond) });
     }
   }
-  if (nodeResult.powerStalled) view.reason = "Power configuration prevents operation.";
+  if (nodeResult.powerStalled) view.reason = tr("Power configuration prevents operation.");
   else if (verdict.kind === "clogged") view.reason = buildStatusTooltip(verdict, mode).reason;
   else if (!binding && (verdict.kind === "starved" || verdict.kind === "blocked")) {
-    view.reason = `${verdict.binding?.displayName ?? "Another input"} limits production.`;
+    view.reason = trf`${verdict.binding?.displayName ?? tr("Another input")} limits production.`;
   }
   return view;
 }
@@ -185,16 +186,16 @@ export function buildPortTooltip(
 export function buildDemandTooltip(port: RailPort): RecipeTooltipView {
   const plug = port.plug;
   const rate = (value: number) => formatSlotRate(value, port.kind);
-  if (!plug) return { title: port.displayName, subtitle: "Demand", rows: [] };
+  if (!plug) return { title: port.displayName, subtitle: tr("Demand"), rows: [] };
   const dumping = plug.state === "dump";
   return {
-    title: port.displayName, subtitle: dumping ? "Destination" : "Downstream demand",
-    rows: dumping ? [{ label: plug.dumpKind === "trash" ? "Discarded" : "Transferred", value: rate(plug.getPerSecond) }]
-      : [{ label: "Required", value: rate(plug.askPerSecond) }, { label: "Delivered", value: rate(plug.getPerSecond) }],
-    reason: plug.state === "blocked" ? "Upstream supply limits delivery."
-      : plug.state === "clogged" ? "Another output limits production."
-      : plug.state === "hungry" ? "Demand exceeds available capacity."
-      : plug.askerName ? `Consumer: ${plug.askerName}` : undefined,
+    title: port.displayName, subtitle: dumping ? tr("Destination") : tr("Downstream demand"),
+    rows: dumping ? [{ label: plug.dumpKind === "trash" ? tr("Discarded") : tr("Transferred"), value: rate(plug.getPerSecond) }]
+      : [{ label: tr("Required"), value: rate(plug.askPerSecond) }, { label: tr("Delivered"), value: rate(plug.getPerSecond) }],
+    reason: plug.state === "blocked" ? tr("Upstream supply limits delivery.")
+      : plug.state === "clogged" ? tr("Another output limits production.")
+      : plug.state === "hungry" ? tr("Demand exceeds available capacity.")
+      : plug.askerName ? trf`Consumer: ${plug.askerName}` : undefined,
   };
 }
 
@@ -204,15 +205,15 @@ export function buildCountTooltip(needed: number | undefined, pinned?: number): 
   const count = (n: number) => n > 0 && n < 0.001 ? "<0.001" : n.toLocaleString(undefined, { maximumFractionDigits: 3 });
   const whole = value === undefined ? 0 : value > 0 ? Math.max(1, Math.ceil(value - 0.000001)) : 0;
   return {
-    title: isPinned ? "Pinned machines" : "Required machines",
+    title: isPinned ? tr("Pinned machines") : tr("Required machines"),
     rows: value === undefined ? [] : [
-      { label: isPinned ? "Fixed count" : "Calculated count", value: count(value) },
+      { label: isPinned ? tr("Fixed count") : tr("Calculated count"), value: count(value) },
       ...(value > 0 && Math.abs(whole - value) > 0.000001 ? [
-        { label: "Whole machines", value: String(whole) },
-        { label: "Average utilization", value: `${formatPct(value / whole * 100)}%` },
+        { label: tr("Whole machines"), value: String(whole) },
+        { label: tr("Average utilization"), value: `${formatPct(value / whole * 100)}%` },
       ] : []),
     ],
-    reason: value === undefined ? "Calculation unavailable." : value <= 0 ? "No production target requires this machine." : undefined,
-    actions: [{ gesture: "left", label: isPinned ? "Edit pin" : "Pin count" }],
+    reason: value === undefined ? tr("Calculation unavailable.") : value <= 0 ? tr("No production target requires this machine.") : undefined,
+    actions: [{ gesture: "left", label: isPinned ? tr("Edit pin") : tr("Pin count") }],
   };
 }

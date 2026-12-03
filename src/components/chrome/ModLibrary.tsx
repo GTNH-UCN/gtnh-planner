@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 import "./library.css";
 
@@ -36,6 +38,8 @@ const LIVE = isLiveConfigured();
  * key and a close key; the shelf below. It takes the board's place and closes back onto it.
  */
 export function ModLibrary() {
+  const localeRevision = useLocaleRevision();
+
   const library = useLibraryTab();
   const everyDesign = useDesignStore((state) => state.designs);
   // Copies of plans shared with us are listed under Shared with me, never among ours.
@@ -69,9 +73,9 @@ export function ModLibrary() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const sortLabel = SETUP_SORTS.find((entry) => entry.value === filters.sort)?.label ?? "Top voted";
+  const sortLabel = SETUP_SORTS.find((entry) => entry.value === filters.sort)?.label ?? tr("Top voted");
   const tierIndex = filters.maxTier === "" ? -1 : Number(filters.maxTier);
-  const tierLabel = tierIndex < 0 ? "Any tier" : `Up to ${GT_VOLTAGE_TIERS[tierIndex]?.tier ?? ""}`;
+  const tierLabel = tierIndex < 0 ? tr("Any tier") : `Up to ${GT_VOLTAGE_TIERS[tierIndex]?.tier ?? ""}`;
 
   const menuEntries = (kind: "sort" | "tier"): MenuEntry[] => {
     if (kind === "sort") {
@@ -82,9 +86,9 @@ export function ModLibrary() {
       }));
     }
     return [
-      { label: "Any tier", current: tierIndex < 0, onSelect: () => filters.setMaxTier("") },
+      { label: tr("Any tier"), current: tierIndex < 0, onSelect: () => filters.setMaxTier("") },
       ...GT_VOLTAGE_TIERS.map((entry, index) => ({
-        label: `Up to ${entry.tier}`,
+        label: trf`Up to ${entry.tier}`,
         current: tierIndex === index,
         onSelect: () => filters.setMaxTier(String(index)),
       })),
@@ -94,17 +98,17 @@ export function ModLibrary() {
   return (
     <div className="ml mx" data-mod-library="">
       <div className="ml-head">
-        <ShelfTab label="MY PLANS" count={String(designs.length)} on={shelf === "mine"} onClick={() => setLibraryView({ kind: "all" })} />
+        <ShelfTab label={tr("MY PLANS")} count={String(designs.length)} on={shelf === "mine"} onClick={() => setLibraryView({ kind: "all" })} />
         {showShared ? (
           <ShelfTab
-            label="SHARED WITH ME"
+            label={tr("SHARED WITH ME")}
             count={sharedCount === undefined ? "..." : String(sharedCount)}
             on={shelf === "shared"}
             onClick={() => setLibraryView({ kind: "shared" })}
           />
         ) : null}
         <ShelfTab
-          label="COMMUNITY"
+          label={tr("COMMUNITY")}
           count={publicTotal === undefined ? "..." : compact(publicTotal)}
           on={shelf === "public"}
           onClick={() => setLibraryView({ kind: "public" })}
@@ -113,8 +117,8 @@ export function ModLibrary() {
           <input
             className="ml-search"
             style={{ width: 240 }}
-            placeholder="Find a plan"
-            aria-label="Find a plan"
+            placeholder={tr("Find a plan")}
+            aria-label={tr("Find a plan")} data-ui-label={"Find a plan"}
             value={mineQuery}
             onChange={(event) => setMineQuery(event.target.value)}
           />
@@ -122,8 +126,8 @@ export function ModLibrary() {
           <input
             className="ml-search"
             style={{ width: 300 }}
-            placeholder="Search setups (#tag, @name)"
-            aria-label="Search setups"
+            placeholder={tr("Search setups (#tag, @name)")}
+            aria-label={tr("Search setups")} data-ui-label={"Search setups"}
             value={filters.query}
             onChange={(event) => filters.setQuery(event.target.value)}
           />
@@ -134,31 +138,31 @@ export function ModLibrary() {
             <DropKey
               label={sortLabel}
               open={menu?.kind === "sort"}
-              tip="How the public list is ordered"
+              tip={tr("How the public list is ordered")}
               onOpen={(anchor) => setMenu({ kind: "sort", anchor })}
             />
             <DropKey
               label={tierLabel}
               open={menu?.kind === "tier"}
-              tip="Hide setups that need a higher tier"
+              tip={tr("Hide setups that need a higher tier")}
               onOpen={(anchor) => setMenu({ kind: "tier", anchor })}
             />
           </>
         ) : null}
         {user ? (
           <span className="ml-as" data-signed-in-as="">
-            Signed in as {user.username}
+            {"" + tr("Signed in as") + " "}{user.username}
           </span>
         ) : null}
         <div
           className="mb-key ml-close"
           role="button"
-          aria-label="Close the panel"
+          aria-label={tr("Close the panel")} data-ui-label={"Close the panel"}
           onClick={() => {
             playBoardSound("tick");
             leaveLibrary();
           }}
-          {...tipAttrs({ id: "lib|close", title: "Back to the board" })}
+          {...tipAttrs({ id: "lib|close", title: tr("Back to the board") })}
         >
           x
         </div>
@@ -180,7 +184,7 @@ export function ModLibrary() {
         <ChromeMenu
           anchor={menu.anchor}
           entries={menuEntries(menu.kind)}
-          label={menu.kind === "sort" ? "Sort" : "Tier"}
+          label={menu.kind === "sort" ? tr("Sort") : tr("Tier")}
           minWidth={130}
           onClose={closeMenu}
         />
@@ -196,6 +200,8 @@ function compact(value: number): string {
 }
 
 function ShelfTab({ label, count, on, onClick }: { label: string; count: string; on: boolean; onClick: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="ml-tab" role="tab" aria-selected={on} data-on={on ? "" : undefined} onClick={onClick}>
       <span>{label}</span>
@@ -206,6 +212,8 @@ function ShelfTab({ label, count, on, onClick }: { label: string; count: string;
 
 /** A key with a chevron: the public list's sort and tier. */
 function DropKey({ label, open, tip, onOpen }: { label: string; open: boolean; tip: string; onOpen: (anchor: ChromeAnchor) => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="mb-key ml-drop"
@@ -229,6 +237,8 @@ function DropKey({ label, open, tip, onOpen }: { label: string; open: boolean; t
 // ---- My plans --------------------------------------------------------------
 
 function MyPlans({ query }: { query: string }) {
+  const localeRevision = useLocaleRevision();
+
   const everyDesign = useDesignStore((state) => state.designs);
   const allDesigns = useMemo(() => everyDesign.filter((design) => !design.cloud), [everyDesign]);
   const activeDesignId = useDesignStore((state) => state.activeDesignId);
@@ -272,14 +282,14 @@ function MyPlans({ query }: { query: string }) {
   const entries = (m: NonNullable<typeof menu>): MenuEntry[] => {
     if (m.kind === "delete") {
       return [
-        { label: "Delete it", tone: "red", onSelect: () => void removeDesign(m.id) },
-        { label: "Keep it", onSelect: () => undefined },
+        { label: tr("Delete it"), tone: "red", onSelect: () => void removeDesign(m.id) },
+        { label: tr("Keep it"), onSelect: () => undefined },
       ];
     }
     return [
-      { label: "Open", onSelect: () => void open(m.id) },
-      { label: "Rename", onSelect: () => setRenaming(m.id) },
-      { label: "Copy plan code", detail: "to paste or share", onSelect: () => void copyCode(m.id) },
+      { label: tr("Open"), onSelect: () => void open(m.id) },
+      { label: tr("Rename"), onSelect: () => setRenaming(m.id) },
+      { label: tr("Copy plan code"), detail: tr("to paste or share"), onSelect: () => void copyCode(m.id) },
       ...libraryRows(
         Boolean(m.id === activeDesignId ? linkedPostId : allDesigns.find((design) => design.id === m.id)?.communityPlanId),
         (mode) => {
@@ -291,7 +301,7 @@ function MyPlans({ query }: { query: string }) {
         { taskBoard: Boolean(allDesigns.find((design) => design.id === m.id)?.taskBoard) },
       ),
       {
-        label: "Delete plan",
+        label: tr("Delete plan"),
         tone: "red",
         onSelect: () => setMenu({ kind: "delete", id: m.id, name: m.name, anchor: m.anchor }),
       },
@@ -309,8 +319,7 @@ function MyPlans({ query }: { query: string }) {
           void addDesign();
         }}
       >
-        + New plan
-      </div>
+        {tr("+ New plan")}</div>
       {shown.map(({ design, open: isOpen, at }) => (
         <PlanTile
           key={design.id}
@@ -331,8 +340,8 @@ function MyPlans({ query }: { query: string }) {
         <ChromeMenu
           anchor={menu.anchor}
           entries={entries(menu)}
-          label={`Plan options for ${menu.name}`}
-          title={menu.kind === "delete" ? `Delete '${menu.name}' for good?` : undefined}
+          label={trf`Plan options for ${menu.name}`}
+          title={menu.kind === "delete" ? trf`Delete '${menu.name}' for good?` : undefined}
           minWidth={menu.kind === "delete" ? 150 : 190}
           onClose={() => setMenu(undefined)}
         />
@@ -360,6 +369,8 @@ function PlanTile({
   onMenu: (anchor: ChromeAnchor) => void;
   onRename: (name: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const cards = design.stats ? Math.max(0, design.stats.cards - (design.stats.drawers ?? 0)) : undefined;
   const drawers = design.stats?.drawers;
   const tasks = design.stats?.tasks ?? 0;
@@ -384,17 +395,17 @@ function PlanTile({
       {...tipAttrs({
         id: `lib|plan:${design.id}`,
         title: design.name,
-        sub: showing ? "On the board now" : "Click to open it",
+        sub: showing ? tr("On the board now") : tr("Click to open it"),
         actions: [
-          { input: "left", label: "Open" },
-          { input: "right", label: "More" },
+          { input: "left", label: tr("Open") },
+          { input: "right", label: tr("More") },
         ],
       })}
     >
       <span className="ml-face">
         {drawable ? <Face icon={design.icon} size={24} /> : <span className="ml-noface" />}
       </span>
-      {open ? <span className="ml-chip" data-showing={showing ? "" : undefined}>{showing ? "SHOWING" : "OPEN"}</span> : null}
+      {open ? <span className="ml-chip" data-showing={showing ? "" : undefined}>{showing ? tr("SHOWING") : tr("OPEN")}</span> : null}
       {renaming ? (
         <TileRename initial={design.name} onDone={onRename} />
       ) : (
@@ -404,13 +415,15 @@ function PlanTile({
         </span>
       )}
       {size ? <span className="ml-size">{size}</span> : null}
-      <span className="ml-when">last open {when}</span>
-      {design.communityPlanId ? <span className="ml-posted">posted</span> : null}
+      <span className="ml-when">{"" + tr("last open") + " "}{when}</span>
+      {design.communityPlanId ? <span className="ml-posted">{tr("posted")}</span> : null}
     </div>
   );
 }
 
 function TileRename({ initial, onDone }: { initial: string; onDone: (name: string) => void }) {
+  const localeRevision = useLocaleRevision();
+
   const [value, setValue] = useState(initial);
   const doneRef = useRef(false);
   const finish = (commit: boolean) => {
@@ -422,7 +435,7 @@ function TileRename({ initial, onDone }: { initial: string; onDone: (name: strin
     <input
       autoFocus
       className="ml-rename"
-      aria-label="Plan name"
+      aria-label={tr("Plan name")} data-ui-label={"Plan name"}
       value={value}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setValue(event.target.value)}

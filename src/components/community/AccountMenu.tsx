@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 
 import { ChevronDown, Factory, LogOut, ShieldCheck, User } from "lucide-react";
@@ -12,6 +14,8 @@ import { AuthForm, useCommunityUser } from "./auth";
  * menu when logged in.
  */
 export function AccountMenu() {
+  const localeRevision = useLocaleRevision();
+
   const { user, isLoading, setUser, signOut } = useCommunityUser();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [isAuthOpen, setAuthOpen] = useState(false);
@@ -31,8 +35,7 @@ export function AccountMenu() {
           onClick={() => setAuthOpen(true)}
           className="inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 font-medium text-fg hover:bg-surface-raised"
         >
-          <User className="h-3.5 w-3.5" /> Sign in
-        </button>
+          <User className="h-3.5 w-3.5" /> {"" + tr("Sign in") + " "}</button>
         {isAuthOpen ? (
           <div
             className="fixed inset-0 z-[110] grid place-items-center bg-neutral-950/50 p-4"
@@ -42,10 +45,9 @@ export function AccountMenu() {
               className="w-full max-w-sm rounded border border-line-strong bg-surface p-4 shadow-xl"
               onClick={(event) => event.stopPropagation()}
             >
-              <h2 className="mb-1 text-base font-semibold">Community account</h2>
+              <h2 className="mb-1 text-base font-semibold">{"" + tr("Community account") + ""}</h2>
               <p className="mb-3 text-xs text-fg-muted">
-                Just a username and password. Needed to share plans and manage your posts.
-              </p>
+                {"" + tr("Just a username and password. Needed to share plans and manage your posts.") + " "}</p>
               <AuthForm
                 onSignedIn={(signedInUser) => {
                   setUser(signedInUser);
@@ -85,8 +87,7 @@ export function AccountMenu() {
             }}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-raised"
           >
-            <Factory className="h-3.5 w-3.5 text-fg-muted" /> My setups
-          </button>
+            <Factory className="h-3.5 w-3.5 text-fg-muted" /> {"" + tr("My setups") + " "}</button>
           <button
             type="button"
             onClick={() => {
@@ -95,8 +96,7 @@ export function AccountMenu() {
             }}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-raised"
           >
-            <LogOut className="h-3.5 w-3.5 text-fg-muted" /> Sign out
-          </button>
+            <LogOut className="h-3.5 w-3.5 text-fg-muted" /> {"" + tr("Sign out") + " "}</button>
         </div>
       ) : null}
     </div>

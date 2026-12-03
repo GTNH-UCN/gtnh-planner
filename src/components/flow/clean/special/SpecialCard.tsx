@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../clean.css";
 import { useDeviceSettings } from "@/lib/device-settings";
 import "./special.css";
@@ -101,6 +103,8 @@ function SectionRule({
   actions: SpecialActions;
   wasClick: (event: MouseEvent) => boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rule = section.rule!;
   const key = (
     kind: "up" | "down" | "off",
@@ -116,7 +120,7 @@ function SectionRule({
       data-wheel-value=""
       data-kind={kind}
       data-disabled={enabled ? undefined : ""}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       aria-disabled={!enabled}
       {...tipAttrs({
         id: `${view.nodeId}|rule|${section.section}|${kind}`,
@@ -144,8 +148,8 @@ function SectionRule({
           className="sp-circ"
           {...tipAttrs({
             id: `${view.nodeId}|circuit|${section.section}`,
-            title: "Programmed circuit",
-            notes: [{ text: "Not consumed.", tone: "muted" }],
+            title: tr("Programmed circuit"),
+            notes: [{ text: tr("Not consumed."), tone: "muted" }],
           })}
         >
           {rule.circuit.resource ? (
@@ -178,6 +182,8 @@ function SectionRule({
 
 /** The two dashed boxes of a holder with nothing on it: a wire dropped on either makes the card take its resource. */
 function Sockets({ view }: { view: SpecialView }) {
+  const localeRevision = useLocaleRevision();
+
   const sockets = view.sockets!;
   const one = (side: "input" | "output", label: string, handle: string, hint: string) => (
     <div
@@ -193,8 +199,8 @@ function Sockets({ view }: { view: SpecialView }) {
           {
             text:
               side === "input"
-                ? "Wire a machine's output (or a tank) here."
-                : "Wire a machine's input (or a tank) here.",
+                ? tr("Wire a machine's output (or a tank) here.")
+                : tr("Wire a machine's input (or a tank) here."),
             tone: "muted",
           },
         ],
@@ -209,7 +215,7 @@ function Sockets({ view }: { view: SpecialView }) {
         data-resource-handle="true"
         data-resource-node-id={view.nodeId}
         data-resource-handle-id={handle}
-        aria-label={label}
+        aria-label={label} data-ui-label={label}
         className="resource-slot-handle nodrag !absolute !left-0 !right-auto !top-0 !z-30 !h-full !w-full !min-w-0 !translate-x-0 !translate-y-0 !rounded-none !border-0 !bg-transparent !opacity-0 cursor-crosshair"
       />
     </div>
@@ -245,10 +251,12 @@ function Rail({
   power?: React.ReactNode;
   shared: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="cc-rail" data-side={side} style={{ gridRow: row }} data-section={section}>
       {ports.length === 0 && shared ? (
-        <div className="sp-none">{side === "input" ? "No input" : "No output"}</div>
+        <div className="sp-none">{side === "input" ? tr("No input") : tr("No output")}</div>
       ) : null}
       {ports.map((p) => (
         <CleanPortRow key={p.key} p={p} wasClick={wasClick} unset={unset} />
@@ -275,6 +283,8 @@ function SpecialChipView({
   onOpen: (id: string, anchor: MenuAnchor) => void;
   wasClick: (event: MouseEvent) => boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [draft, setDraft] = useState<string>();
   if (!chip.edit)
     return (
@@ -307,11 +317,11 @@ function SpecialChipView({
         id: `${nodeId}|setting|${chip.id}`,
         title: chip.label,
         // A worked-out number (a crop card's machines) explains itself in notes; a knob says what it is set to.
-        rows: edit.notes ? [] : [{ label: "Set to", value: chip.value }],
+        rows: edit.notes ? [] : [{ label: tr("Set to"), value: chip.value }],
         notes: edit.notes?.map((text) => ({ text, tone: "muted" as const })),
         actions: [
-          { input: "left", label: "Type a value" },
-          { input: "wheel", label: "Step" },
+          { input: "left", label: tr("Type a value") },
+          { input: "wheel", label: tr("Step") },
         ],
       })}
       style={{ left: chip.x, top: chip.y, width: chip.width }}
@@ -337,7 +347,7 @@ function SpecialChipView({
           autoFocus
           value={draft}
           inputMode="decimal"
-          aria-label={chip.label}
+          aria-label={chip.label} data-ui-label={chip.label}
           className="nodrag"
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
@@ -368,6 +378,8 @@ export interface SpecialCardProps {
  * plain card, in the same classes.
  */
 export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
+  const localeRevision = useLocaleRevision();
+
   const { view, actions, context } = model;
   const { wasClick, onPointerDownCapture } = useClickSlop();
   const { zoomedOutNames: glanceNames, problemOutlines } = useDeviceSettings();
@@ -507,7 +519,7 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
           className="cc-key"
           data-glyph="menu"
           data-hatch-menu-anchor=""
-          aria-label="Card actions"
+          aria-label={tr("Card actions")} data-ui-label={"Card actions"}
           aria-haspopup="menu"
           aria-expanded={menu?.kind === "actions"}
           {...tipAttrs(menuTip(view.nodeId))}
@@ -519,7 +531,7 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
           className="cc-key"
           data-glyph="gear"
           data-hatch-menu-anchor=""
-          aria-label="Machine settings"
+          aria-label={tr("Machine settings")} data-ui-label={"Machine settings"}
           aria-haspopup="menu"
           data-menu-anchor=""
           aria-expanded={sheetAnchor !== undefined}
@@ -538,14 +550,14 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
             className="cc-key"
             data-glyph="sprout"
             data-crop-picker-toggle=""
-            aria-label="Pick a crop"
+            aria-label={tr("Pick a crop")} data-ui-label={"Pick a crop"}
             aria-haspopup="dialog"
             aria-expanded={cropOpen}
             {...tipAttrs({
               id: `${view.nodeId}|crop`,
-              title: "Pick a crop",
-              notes: [{ text: "What this farm plants.", tone: "muted" }],
-              actions: [{ input: "left", label: "Pick another crop" }],
+              title: tr("Pick a crop"),
+              notes: [{ text: tr("What this farm plants."), tone: "muted" }],
+              actions: [{ input: "left", label: tr("Pick another crop") }],
             })}
             onClick={(event) => {
               glyph(event);
@@ -630,7 +642,7 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
               view.amps
                 ? powerPanelTip(tipView, "tier")
                 : view.kind === "power" || view.kind === "crop"
-                  ? { id: `${view.nodeId}|tier`, title: "Tier", sub: view.tier.title }
+                  ? { id: `${view.nodeId}|tier`, title: tr("Tier"), sub: view.tier.title }
                   : tierChipTip(tipView, tipFacts)
             }
             fixed={view.tier.fixed}
@@ -794,6 +806,8 @@ function SectionBlock({
   pick: boolean;
   onPick: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   void index;
   return (
     <>
@@ -815,8 +829,8 @@ function SectionBlock({
           style={{ gridRow: railRow }}
           {...tipAttrs({
             id: `${view.nodeId}|pick`,
-            title: "Pick a crop",
-            notes: [{ text: "Click to pick what this farm plants.", tone: "muted" }],
+            title: tr("Pick a crop"),
+            notes: [{ text: tr("Click to pick what this farm plants."), tone: "muted" }],
           })}
           onClick={(event) => {
             glyph(event);
@@ -824,8 +838,7 @@ function SectionBlock({
           }}
         >
           <span className="sp-pick-icon" />
-          Pick a crop
-        </div>
+          {"" + tr("Pick a crop") + " "}</div>
       ) : null}
       {empty || pick ? null : (
         <>
@@ -855,6 +868,8 @@ function SectionBlock({
 }
 
 function Picture({ view, context }: { view: SpecialView; context: SpecialContext }) {
+  const localeRevision = useLocaleRevision();
+
   void context;
   if (view.glyph === "gauge")
     return <span className="sp-gauge" style={{ backgroundImage: GAUGE_URL }} />;
@@ -893,14 +908,14 @@ function specialNameTip(view: SpecialView, tipView: CleanCardView, facts: CardTi
     return {
       id: `${view.nodeId}|name`,
       title: view.name,
-      notes: [{ text: "Pick a crop to start producing.", tone: "muted" }],
+      notes: [{ text: tr("Pick a crop to start producing."), tone: "muted" }],
     };
   }
   if (view.kind === "custom-rate") {
     return {
       id: `${view.nodeId}|name`,
       title: view.name,
-      notes: [{ text: "Wire any port to this and it adopts that resource.", tone: "muted" }],
+      notes: [{ text: tr("Wire any port to this and it adopts that resource."), tone: "muted" }],
     };
   }
   if (view.kind === "tank") {
@@ -909,11 +924,11 @@ function specialNameTip(view: SpecialView, tipView: CleanCardView, facts: CardTi
       title: view.name,
       notes: [
         {
-          text: "Empties cells into their fluid, or fills them, free and at once. It keeps up with the plan.",
+          text: tr("Empties cells into their fluid, or fills them, free and at once. It keeps up with the plan."),
           tone: "muted",
         },
       ],
     };
   }
-  return { id: `${view.nodeId}|name`, title: view.name, sub: "Generator" };
+  return { id: `${view.nodeId}|name`, title: view.name, sub: tr("Generator") };
 }

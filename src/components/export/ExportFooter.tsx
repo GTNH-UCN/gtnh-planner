@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { CommunityPlanStats, EntryIcon, PlanResourceStat } from "@/lib/community/types";
 import { formatSlotRate } from "@/components/flow/flow-explainers";
 import { TierBadge } from "@/components/shelf-cards";
@@ -119,6 +121,8 @@ export function ExportFooter({
   needs,
   outputs,
 }: ExportFooterProps) {
+  const localeRevision = useLocaleRevision();
+
   const palette = PALETTES[tone];
 
   return (
@@ -169,9 +173,9 @@ export function ExportFooter({
               style={{ color: palette.subtle }}
               className="flex items-center justify-end gap-2 text-[13px] tabular-nums"
             >
-              <span>{stats.machineCount} machines</span>
+              <span>{stats.machineCount}{" " + tr("machines")}</span>
               <span aria-hidden>·</span>
-              <span>{stats.nodeCount} cards</span>
+              <span>{stats.nodeCount}{" " + tr("cards")}</span>
               {stats.highestTier ? <TierBadge tier={stats.highestTier} /> : null}
             </div>
             <div className="mt-0.5 text-[12px]">
@@ -187,7 +191,7 @@ export function ExportFooter({
       {showIo ? (
         <div className="flex items-start gap-3">
         <IoColumn
-          label="Inputs"
+          label={tr("Inputs")}
           accent={palette.needs}
           panel={palette.needsPanel}
           panelEdge={palette.needsEdge}
@@ -195,7 +199,7 @@ export function ExportFooter({
           stats={needs}
         />
         <IoColumn
-          label="Outputs"
+          label={tr("Outputs")}
           accent={palette.makes}
           panel={palette.makesPanel}
           panelEdge={palette.makesEdge}
@@ -227,6 +231,8 @@ function IoColumn({
   palette: FooterPalette;
   stats: PlanResourceStat[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="min-w-0 flex-1 rounded px-2.5 py-2"
@@ -237,8 +243,7 @@ function IoColumn({
       </div>
       {stats.length === 0 ? (
         <div style={{ color: palette.muted }} className="mt-1.5 text-[13px]">
-          Nothing
-        </div>
+          {"" + tr("Nothing") + " "}</div>
       ) : (
         <div
           className="mt-1 grid gap-x-3"
@@ -271,7 +276,7 @@ function IoColumn({
                 />
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px]">
-                {stat.displayName ?? stat.resourceId}
+                {resourceName(stat)}
               </span>
               <span
                 style={{ color: palette.subtle }}

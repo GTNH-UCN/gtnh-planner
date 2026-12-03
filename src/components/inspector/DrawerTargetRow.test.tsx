@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { getLocale, setLocale } from "@/lib/i18n";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createEmptyProject } from "@/examples";
@@ -6,7 +7,10 @@ import { useFactoryStore } from "@/store/factory-store";
 import { DrawerTargetRow } from "./DrawerTargetRow";
 
 const initial = useFactoryStore.getState();
+// 交互测试显式选择英文，默认简体中文由文案和 i18n 测试约束。
+const initialLocale = getLocale();
 beforeEach(() => {
+  setLocale("en-US");
   const project = createEmptyProject();
   project.solveMode = true;
   project.storages = ["a", "b"].map((id) => ({ id, kind: "item", resourceId: "product", poolSide: "drain", targetPerSecond: 2, position: { x: 0, y: 0 } }));
@@ -15,6 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setLocale(initialLocale);
   useFactoryStore.getState().setRateUnit(initial.rateUnit);
   useFactoryStore.setState(initial);
 });

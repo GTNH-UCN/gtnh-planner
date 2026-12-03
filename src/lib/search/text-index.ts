@@ -15,11 +15,16 @@ import {
   searchQueryIndexableTerms,
   splitSearchTokens,
   withSearchCorrections,
+  searchEntryTokens,
+  createSearchFieldInterner,
+  type SearchEntryFields,
 } from "./text-search";
+import { pronunciationTokens } from "./name-aliases.mjs";
 
 export interface TextSearchIndex {
   tokensByEntry: string[][];
   trigramToEntries: Map<string, number[]>;
+  fieldsByEntry?: SearchEntryFields[];
 }
 
 export interface SearchVocabulary {
@@ -30,6 +35,7 @@ export interface SearchVocabulary {
   sortedTokens: string[];
   tokenSet: Set<string>;
   trigramToTokens: Map<string, number[]>;
+  tokenIndexesByLength: Map<number, number[]>;
 }
 
 /** How far off a word may be before the guess stops being a guess. */
@@ -48,6 +54,9 @@ function maxCorrectionDistance(token: string): number {
 const CORRECTION_TRIGRAM_OVERLAP = 0.2;
 const MAX_CORRECTION_CANDIDATES = 3;
 const MAX_VOCABULARY_TOKEN_LENGTH = 24;
+// 两次相邻转置最多破坏八个三元组；短词即使只差一两次编辑，也可能没有共同三元组。
+// 12 字符以内改用长度桶，候选仍由编辑距离限制，避免在每次查询中扫描整个词库。
+const MAX_LENGTH_BUCKET_CORRECTION_LENGTH = 12;
 /** Fewer hits than this and the strict reading of the query has not answered. */
 const MIN_CONFIDENT_MATCHES = 3;
 
@@ -56,10 +65,14 @@ export function buildTextSearchIndex(
   entryIndexes: number[],
 ): TextSearchIndex {
   const tokensByEntry: string[][] = [];
+  const fieldsByEntry: SearchEntryFields[] = [];
+  const internFields = createSearchFieldInterner();
   for (const entryIndex of entryIndexes) {
-    tokensByEntry[entryIndex] = [...new Set(splitSearchTokens(searchText[entryIndex] ?? ""))];
+    const text = searchText[entryIndex] ?? "";
+    fieldsByEntry[entryIndex] = internFields({ name: [...new Set(splitSearchTokens(text))], ...pronunciationTokens([text]) });
+    tokensByEntry[entryIndex] = searchEntryTokens(fieldsByEntry[entryIndex]);
   }
-  return buildTokenSearchIndex(tokensByEntry, entryIndexes);
+  return { ...buildTokenSearchIndex(tokensByEntry, entryIndexes), fieldsByEntry };
 }
 
 /** The same index over entries already split into words. */
@@ -213,7 +226,7 @@ export function getTokenTrigrams(token: string): string[] {
 export function buildSearchVocabulary(displayNames: Iterable<string>): SearchVocabulary {
   const countByToken = new Map<string, number>();
   for (const displayName of displayNames) {
-    for (const token of new Set(splitSearchTokens(displayName))) {
+    for (const token of new Set([...splitSearchTokens(displayName), ...pronunciationTokens([displayName]).pinyin])) {
       if (
         token.length >= MIN_INDEXABLE_LENGTH &&
         token.length <= MAX_VOCABULARY_TOKEN_LENGTH &&
@@ -227,7 +240,11 @@ export function buildSearchVocabulary(displayNames: Iterable<string>): SearchVoc
   const tokens = [...countByToken.keys()];
   const weights = tokens.map((token) => countByToken.get(token) ?? 0);
   const trigramToTokens = new Map<string, number[]>();
+  const tokenIndexesByLength = new Map<number, number[]>();
   tokens.forEach((token, tokenIndex) => {
+    const sameLength = tokenIndexesByLength.get(token.length);
+    if (sameLength) sameLength.push(tokenIndex);
+    else tokenIndexesByLength.set(token.length, [tokenIndex]);
     for (const trigram of getTokenTrigrams(token)) {
       const existing = trigramToTokens.get(trigram);
       if (existing) {
@@ -244,6 +261,7 @@ export function buildSearchVocabulary(displayNames: Iterable<string>): SearchVoc
     sortedTokens: [...tokens].sort(),
     tokenSet: new Set(tokens),
     trigramToTokens,
+    tokenIndexesByLength,
   };
 }
 
@@ -270,9 +288,18 @@ export function suggestSearchCorrections(
 
   const trigrams = getTokenTrigrams(token);
   const hitsByToken = new Map<number, number>();
-  for (const trigram of trigrams) {
-    for (const tokenIndex of vocabulary.trigramToTokens.get(trigram) ?? []) {
-      hitsByToken.set(tokenIndex, (hitsByToken.get(tokenIndex) ?? 0) + 1);
+  const useLengthBuckets = token.length <= MAX_LENGTH_BUCKET_CORRECTION_LENGTH;
+  if (useLengthBuckets) {
+    for (let length = token.length - maxDistance; length <= token.length + maxDistance; length += 1) {
+      for (const tokenIndex of vocabulary.tokenIndexesByLength.get(length) ?? []) {
+        hitsByToken.set(tokenIndex, 0);
+      }
+    }
+  } else {
+    for (const trigram of trigrams) {
+      for (const tokenIndex of vocabulary.trigramToTokens.get(trigram) ?? []) {
+        hitsByToken.set(tokenIndex, (hitsByToken.get(tokenIndex) ?? 0) + 1);
+      }
     }
   }
 
@@ -282,9 +309,9 @@ export function suggestSearchCorrections(
     if (!candidate || Math.abs(candidate.length - token.length) > maxDistance) {
       continue;
     }
-    const overlap = hits / Math.max(trigrams.length, getTokenTrigrams(candidate).length);
-    if (overlap < CORRECTION_TRIGRAM_OVERLAP) {
-      continue;
+    if (!useLengthBuckets) {
+      const overlap = hits / Math.max(trigrams.length, getTokenTrigrams(candidate).length);
+      if (overlap < CORRECTION_TRIGRAM_OVERLAP) continue;
     }
     const distance = boundedEditDistance(token, candidate, maxDistance);
     if (distance <= maxDistance) {

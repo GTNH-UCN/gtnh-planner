@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import type { FactoryStorage, StorageThroughputResult } from "@/lib/model/types";
 import { formatCompact, formatPowerValue } from "@/lib/model";
 import type { StorageRole } from "@/lib/model/storage-role";
@@ -143,16 +144,16 @@ export function bufferThroughput(result: Pick<StorageThroughputResult, "produced
 }
 
 function ruleMeaning(kind: DrawerKind, rule: TargetMode): string {
-  const flow = kind === "source" ? "draws from it" : "puts in it";
+  const flow = kind === "source" ? tr("draws from it") : tr("puts in it");
   switch (rule) {
     case "ignore":
-      return `No target: the plan ${flow} whatever it needs.`;
+      return trf`No target: the plan ${flow} whatever it needs.`;
     case "at-least":
-      return `The plan ${flow} at least the rate.`;
+      return trf`The plan ${flow} at least the rate.`;
     case "exact":
-      return `The plan ${flow} exactly the rate.`;
+      return trf`The plan ${flow} exactly the rate.`;
     case "at-most":
-      return `The plan ${flow} no more than the rate.`;
+      return trf`The plan ${flow} no more than the rate.`;
   }
 }
 
@@ -192,44 +193,44 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
   const tone: ProgressTone = isUnmet ? "bad" : rule === "at-most" ? "calm" : "ok";
   const sign = zero || kind === "buffer" ? "" : kind === "source" ? "-" : "+";
   const reaches = isUnmet ? `${formatRateField(net, resourceKind)} ${unitLabel}` : undefined;
-  const flowWord = kind === "source" ? "Supplies" : kind === "buffer" ? "Passes" : "Takes";
+  const flowWord = tr(kind === "source" ? "Supplies" : kind === "buffer" ? "Passes" : "Takes");
 
   // The mod's tips (`DrawerCard.tip`), word for word.
   const ruleTip: TipSpec =
     kind === "trash"
       ? {
           id: `${storage.id}|rule`,
-          title: "Trash",
+          title: tr("Trash"),
           notes: [
             {
-              text: "It voids what comes in: it leaves the plan without being one of its outputs.",
+              text: tr("It voids what comes in: it leaves the plan without being one of its outputs."),
               tone: "muted",
             },
           ],
-          actions: [{ input: "left", label: "Keep it instead" }],
+          actions: [{ input: "left", label: tr("Keep it instead") }],
         }
       : {
           id: `${storage.id}|rule`,
-          title: "Rule",
-          sub: RULE_NAME[rule],
+          title: tr("Rule"),
+          sub: tr(RULE_NAME[rule]),
           notes: [{ text: ruleMeaning(kind, rule), tone: "muted" }],
           actions: [
-            { input: "left", label: "Pick" },
-            { input: "wheel", label: "Next" },
-            { input: "middle", label: "Clear" },
+            { input: "left", label: tr("Pick") },
+            { input: "wheel", label: tr("Next") },
+            { input: "middle", label: tr("Clear") },
           ],
         };
   const rateRows: NonNullable<TipSpec["rows"]> = [];
-  if (hasTarget) rateRows.push({ label: RULE_NAME[rule], value: `${targetParts!.number} ${unitLabel}` });
-  if (isUnmet) rateRows.push({ label: "Reaches", value: reaches!, tone: "red" });
+  if (hasTarget) rateRows.push({ label: tr(RULE_NAME[rule]), value: `${targetParts!.number} ${unitLabel}` });
+  if (isUnmet) rateRows.push({ label: tr("Reaches"), value: reaches!, tone: "red" });
   const rateTip: TipSpec = {
     id: `${storage.id}|rate`,
-    title: hasTarget ? "Target rate" : "No rate yet",
+    title: hasTarget ? tr("Target rate") : tr("No rate yet"),
     rows: rateRows,
     actions: [
-      { input: "left", label: "Type (2.5k, 1/3)" },
-      { input: "wheel", label: "+1, Ctrl 10, Shift 100" },
-      { input: "middle", label: "Clear" },
+      { input: "left", label: tr("Type (2.5k, 1/3)") },
+      { input: "wheel", label: tr("+1, Ctrl 10, Shift 100") },
+      { input: "middle", label: tr("Clear") },
     ],
   };
   // A buffer never dumps: what its makers make beyond what its users take is forced out at the makers (their Forced
@@ -237,23 +238,23 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
   const spilling = kind === "buffer" && spill !== undefined && spill > 0.000005;
   const spillText = spilling ? formatRateField(spill!, resourceKind) : undefined;
   const bodyNotes: NonNullable<TipSpec["notes"]> = [];
-  if (kind === "buffer") bodyNotes.push({ text: "Its makers put in what its users take out.", tone: "muted" });
-  if (!linked) bodyNotes.push({ text: "Unconnected", tone: "warn" });
+  if (kind === "buffer") bodyNotes.push({ text: tr("Its makers put in what its users take out."), tone: "muted" });
+  if (!linked) bodyNotes.push({ text: tr("Unconnected"), tone: "warn" });
   if (isUnmet && hasTarget) {
     bodyNotes.push({
-      text: `Reaches only ${reaches} of its ${targetParts!.number} ${unitLabel} target`,
+      text: trf`Reaches only ${reaches} of its ${targetParts!.number} ${unitLabel} target`,
       tone: "red",
     });
   }
   const bodyTip: TipSpec = {
     id: `${storage.id}|body`,
     title: label,
-    sub: KIND_NAME[kind],
+    sub: tr(KIND_NAME[kind]),
     rows: [{ label: flowWord, value: `${number} ${unitLabel}` }],
     notes: bodyNotes,
     actions: [
-      { input: "drag", label: "Wire to a card" },
-      { input: "key", label: "R, U" },
+      { input: "drag", label: tr("Wire to a card") },
+      { input: "key", label: tr("R, U") },
     ],
   };
 
@@ -272,7 +273,7 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
     rule,
     ruleMark: kind === "trash" ? "×" : RULE_MARK[rule],
     target: targetParts,
-    boxText: kind === "trash" ? "Voided" : "Set", // the mod says "Set", pulsing gold while nothing is set
+    boxText: tr(kind === "trash" ? "Voided" : "Set"), // the mod says "Set", pulsing gold while nothing is set
     prompt,
     unmet: isUnmet,
     reaches,
@@ -285,9 +286,9 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
       : {
           flip: {
             id: `${storage.id}|flip`,
-            title: kind === "source" ? "Make it an output" : "Make it an input",
-            notes: [{ text: "Its wires come off.", tone: "muted" as const }],
-            actions: [{ input: "left" as const, label: "Switch" }],
+            title: kind === "source" ? tr("Make it an output") : tr("Make it an input"),
+            notes: [{ text: tr("Its wires come off."), tone: "muted" as const }],
+            actions: [{ input: "left" as const, label: tr("Switch") }],
           },
         }),
     ...(spilling
@@ -297,8 +298,8 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
             unit,
             tip: {
               id: `${storage.id}|spill`,
-              title: "Forced out",
-              rows: [{ label: "At its makers", value: `${spillText} ${unitLabel}` }],
+              title: tr("Forced out"),
+              rows: [{ label: tr("At its makers"), value: `${spillText} ${unitLabel}` }],
               notes: [
                 {
                   text: `Its makers make ${spillText} ${unitLabel} more than its users take. They force it out themselves; this adds it up.`,
@@ -313,16 +314,16 @@ export function buildDrawerView(input: DrawerViewInput): CleanDrawerView {
       bar: {
         id: `${storage.id}|bar`,
         title: label,
-        sub: KIND_NAME[kind],
+        sub: tr(KIND_NAME[kind]),
         actions: [
-          { input: "drag", label: "Move" },
-          { input: "left", label: "Select" },
+          { input: "drag", label: tr("Move") },
+          { input: "left", label: tr("Select") },
         ],
       },
       del: {
         id: `${storage.id}|del`,
-        title: "Delete this drawer",
-        actions: [{ input: "left", label: "Delete" }],
+        title: tr("Delete this drawer"),
+        actions: [{ input: "left", label: tr("Delete") }],
       },
       rule: ruleTip,
       rate: rateTip,

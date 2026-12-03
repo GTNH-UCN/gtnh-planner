@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Bug } from "lucide-react";
 import { openFeedback } from "./feedback-store";
 
@@ -8,11 +10,13 @@ import { openFeedback } from "./feedback-store";
  * (FeedbackHost shows it).
  */
 export function FeedbackKey({ className = "" }: { className?: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
-      aria-label="Send feedback"
-      title="Send feedback: a bug, an idea, or a question"
+      aria-label={tr("Send feedback")} data-ui-label={"Send feedback"}
+      title={tr("Send feedback: a bug, an idea, or a question")}
       className={`fb-topkey ${className}`}
       onClick={openFeedback}
     >

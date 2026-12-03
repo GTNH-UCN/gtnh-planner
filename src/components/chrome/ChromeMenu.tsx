@@ -1,5 +1,7 @@
 "use client";
 
+import { sourcePhrase } from "@/lib/i18n";
+
 import "./chrome.css";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -136,7 +138,7 @@ export function ChromeMenu({
     <div
       ref={ref}
       role="menu"
-      aria-label={label}
+      aria-label={label} data-ui-label={sourcePhrase(label)}
       data-mod-menu=""
       className="mm ui-zoom nodrag nowheel"
       style={style}

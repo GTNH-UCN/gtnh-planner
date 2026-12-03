@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useState } from "react";
 import { formatRelativeDate } from "@/components/shelf-cards";
 import { LibraryTile } from "@/components/library/LibraryTile";
@@ -23,6 +25,8 @@ import { Face } from "./LiveFaces";
  * and the copy goes live at once: the same plan everyone in it is editing.
  */
 export function SharedWithMe() {
+  const localeRevision = useLocaleRevision();
+
   const shared = useCloudLibraryStore((state) => state.shared);
   const designs = useDesignStore((state) => state.designs);
   const removeDesign = useDesignStore((state) => state.removeDesign);
@@ -88,15 +92,13 @@ export function SharedWithMe() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 compact:px-2" data-shared-with-me>
-      {error ? <p className="mb-2 text-[11px] text-red-400">{error}</p> : null}
+      {error ? <p className="mb-2 text-[11px] text-red-400">{tr(error)}</p> : null}
       {!shared ? (
         <p className="px-0.5 pt-1 text-[12px] text-[var(--mc-ink-muted)]">
-          Loading the plans shared with you.
-        </p>
+          {"" + tr("Loading the plans shared with you.") + " "}</p>
       ) : shared.length === 0 ? (
         <p className="px-0.5 pt-1 text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
-          Nothing shared with you yet
-        </p>
+          {"" + tr("Nothing shared with you yet") + " "}</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
           {shared.map((plan) => {
@@ -118,7 +120,7 @@ export function SharedWithMe() {
                   onOpen={() => void open(plan)}
                   onMenu={(left, top) => setMenu({ key: keyOf(plan), left, top })}
                 />
-                <div className="flex items-center gap-1 px-1" aria-label="Who is in it">
+                <div className="flex items-center gap-1 px-1" aria-label={tr("Who is in it")} data-ui-label={"Who is in it"}>
                   <Face username={plan.ownerName} color={colorFor(plan.ownerId)} size={16} />
                   {others.map((member) => (
                     <Face
@@ -138,18 +140,18 @@ export function SharedWithMe() {
         <LibraryMenu
           left={menu.left}
           top={menu.top}
-          label={`Options for ${menuPlan.name}`}
+          label={trf`Options for ${menuPlan.name}`}
           onClose={() => setMenu(undefined)}
         >
           <MenuItem
-            label="Open"
+            label={tr("Open")}
             onClick={() => {
               setMenu(undefined);
               void open(menuPlan);
             }}
           />
           <MenuItem
-            label="Leave this plan"
+            label={tr("Leave this plan")}
             tone="danger"
             disabled={!me}
             onClick={() => {

@@ -18,6 +18,8 @@ export interface DatasetResource {
   id: string;
   kind: "item" | "fluid" | "aspect";
   displayName: string;
+  localizedNames?: ResourceAmount["localizedNames"];
+  searchAliases?: string[];
   iconPath?: string;
   iconAtlas?: ResourceIconAtlasRef;
   dominantColor?: string;
@@ -31,6 +33,8 @@ export interface DatasetResourceIndexEntry {
   id: string;
   kind: "item" | "fluid" | "aspect";
   displayName?: string;
+  localizedNames?: ResourceAmount["localizedNames"];
+  searchAliases?: string[];
   iconPath?: string;
   iconAtlas?: ResourceIconAtlasRef;
   dominantColor?: string;
@@ -44,7 +48,7 @@ export interface RecipeMapIconEntry {
   recipeMap: string;
   resource: Pick<
     ResourceAmount,
-    "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "modId" | "tooltip"
+    "kind" | "id" | "displayName" | "localizedNames" | "searchAliases" | "iconPath" | "iconAtlas" | "dominantColor" | "modId" | "tooltip"
   > &
     Partial<Pick<ResourceAmount, "amount">>;
 }
@@ -103,6 +107,7 @@ export interface RecipeSummary {
   category?: string;
   recipeMap: string;
   machineType: string;
+  machineDisplayName?: string;
   minimumTier: string;
   durationTicks: number;
   eut: number;

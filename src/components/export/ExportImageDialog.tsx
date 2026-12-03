@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Check, Eye, EyeOff, ImageDown, LoaderCircle, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
@@ -43,11 +45,11 @@ type ExportBackground = CanvasThemeId | "transparent";
 type ExportCardDetail = "full" | "glance" | "status" | "usage" | "power";
 
 const CARD_DETAILS: Array<{ id: ExportCardDetail; label: string }> = [
-  { id: "full", label: "Detailed" },
-  { id: "glance", label: "Big icons" },
-  { id: "status", label: "Speed" },
-  { id: "usage", label: "Usage" },
-  { id: "power", label: "Power" },
+  { id: "full", get label() { return tr("Detailed"); } },
+  { id: "glance", get label() { return tr("Big icons"); } },
+  { id: "status", get label() { return tr("Speed"); } },
+  { id: "usage", get label() { return tr("Usage"); } },
+  { id: "power", get label() { return tr("Power"); } },
 ];
 
 interface CaptureResult {
@@ -56,9 +58,9 @@ interface CaptureResult {
 }
 
 const FORMATS: Array<{ id: ExportFormat; label: string }> = [
-  { id: "png", label: "PNG" },
-  { id: "svg", label: "SVG" },
-  { id: "gif", label: "GIF" },
+  { id: "png", get label() { return tr("PNG"); } },
+  { id: "svg", get label() { return tr("SVG"); } },
+  { id: "gif", get label() { return tr("GIF"); } },
 ];
 
 const RATE_UNITS: Array<{ id: RateUnit; label: string }> = [
@@ -82,6 +84,8 @@ const CHECKER_STYLE: React.CSSProperties = {
  * itself; a GIF carries the motion.
  */
 export function ExportImageDialog({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(dialogRef, { onClose });
   const project = useFactoryStore((state) => state.project);
@@ -127,7 +131,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   // clash.
   const borderColor =
     background === "transparent" ? "#454a52" : getCanvasTheme(background).patternColor;
-  const planName = project.name || activeTabName || "My factory";
+  const planName = project.name || activeTabName || tr("My factory");
 
   const needs = useMemo(
     () => stats.needs.filter((stat) => !excluded.has(statKey(stat))),
@@ -396,16 +400,15 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Screenshot editor" className="fixed inset-0 z-[100] grid place-items-center bg-neutral-950/50 p-4">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={tr("Screenshot editor")} data-ui-label={"Screenshot editor"} className="fixed inset-0 z-[100] grid place-items-center bg-neutral-950/50 p-4">
       <div className="flex max-h-[calc(94*var(--ui-vh))] w-full max-w-5xl flex-col overflow-y-auto rounded border border-line-strong bg-surface p-4 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <ImageDown className="h-4 w-4" /> Export an image
-          </h2>
+            <ImageDown className="h-4 w-4" /> {"" + tr("Export an image") + " "}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tr("Close")} data-ui-label={"Close"}
             className="rounded p-1 text-fg-subtle hover:bg-surface-raised"
           >
             <X className="h-4 w-4" />
@@ -427,7 +430,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
                   ...(background === "transparent" ? CHECKER_STYLE : {}),
                 }}
               >
-                <img src={previewUrl} alt="Board export preview" className="block w-full" />
+                <img src={previewUrl} alt={tr("Board export preview")} className="block w-full" />
                 {footerVisible && layout && previewScale > 0 ? (
                   <div
                     style={{
@@ -475,8 +478,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           {isCapturing ? (
             <div className="absolute inset-0 grid place-items-center bg-neutral-950/40">
               <span className="flex items-center gap-2 rounded border border-line-strong bg-surface px-3 py-1.5 text-sm text-fg-subtle">
-                <LoaderCircle className="h-4 w-4 animate-spin" /> Photographing the board
-              </span>
+                <LoaderCircle className="h-4 w-4 animate-spin" /> {"" + tr("Photographing the board") + " "}</span>
             </div>
           ) : null}
         </div>
@@ -484,7 +486,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
         <div className="mt-3 space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-fg-subtle">Type</span>
+              <span className="text-xs font-medium text-fg-subtle">{"" + tr("Type") + ""}</span>
               <div className="flex overflow-hidden rounded border border-line-strong">
                 {FORMATS.map((entry) => (
                   <button
@@ -504,7 +506,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
               </div>
             </div>
             <div className={mode === "pool" ? "hidden" : "flex items-center gap-2"}>
-              <span className="text-xs font-medium text-fg-subtle">Cards</span>
+              <span className="text-xs font-medium text-fg-subtle">{"" + tr("Cards") + ""}</span>
               <div className="flex overflow-hidden rounded border border-line-strong">
                 {CARD_DETAILS.map((entry) => (
                   <button
@@ -524,7 +526,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-fg-subtle">Rates</span>
+              <span className="text-xs font-medium text-fg-subtle">{"" + tr("Rates") + ""}</span>
               <div className="flex overflow-hidden rounded border border-line-strong">
                 {RATE_UNITS.map((entry) => (
                   <button
@@ -546,13 +548,13 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-medium text-fg-subtle">Paper</span>
+            <span className="mr-1 text-xs font-medium text-fg-subtle">{"" + tr("Paper") + ""}</span>
             {CANVAS_THEMES.map((theme) => (
               <button
                 key={theme.id}
                 type="button"
                 title={theme.name}
-                aria-label={`${theme.name} background`}
+                aria-label={trf`${theme.name} background`} data-ui-label={`${theme.name} background`}
                 aria-pressed={background === theme.id}
                 onClick={() => setBackground(theme.id)}
                 className={[
@@ -566,8 +568,8 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
             ))}
             <button
               type="button"
-              title="Transparent"
-              aria-label="Transparent background"
+              title={tr("Transparent")}
+              aria-label={tr("Transparent background")} data-ui-label={"Transparent background"}
               aria-pressed={background === "transparent"}
               onClick={() => setBackground("transparent")}
               className={[
@@ -587,8 +589,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
                 checked={includeFooter}
                 onChange={(event) => setIncludeFooter(event.target.checked)}
               />
-              Summary bar
-            </label>
+              {"" + tr("Summary bar") + " "}</label>
             <label
               className={includeFooter ? "flex items-center gap-1.5" : "hidden"}
             >
@@ -597,8 +598,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
                 checked={includeTitle}
                 onChange={(event) => setIncludeTitle(event.target.checked)}
               />
-              Title and stats
-            </label>
+              {"" + tr("Title and stats") + " "}</label>
             <label
               className={includeFooter ? "flex items-center gap-1.5" : "hidden"}
             >
@@ -607,28 +607,26 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
                 checked={includeIo}
                 onChange={(event) => setIncludeIo(event.target.checked)}
               />
-              Inputs and outputs
-            </label>
+              {"" + tr("Inputs and outputs") + " "}</label>
             <label className={mode === "pool" ? "hidden" : "flex items-center gap-1.5"}>
               <input
                 type="checkbox"
                 checked={includeAnnotations}
                 onChange={(event) => setIncludeAnnotations(event.target.checked)}
               />
-              Annotations
-            </label>
+              {"" + tr("Annotations") + " "}</label>
           </div>
 
           {includeFooter && includeIo ? (
             <div className="space-y-2">
               <ResourceChipRow
-                label="Inputs"
+                label={tr("Inputs")}
                 stats={stats.needs}
                 excluded={excluded}
                 onToggle={(key) => setExcluded((current) => toggleKey(current, key))}
               />
               <ResourceChipRow
-                label="Outputs"
+                label={tr("Outputs")}
                 stats={stats.outputs}
                 excluded={excluded}
                 onToggle={(key) => setExcluded((current) => toggleKey(current, key))}
@@ -636,7 +634,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
             </div>
           ) : null}
 
-          {error ? <p className="text-sm text-red-500">{error}</p> : null}
+          {error ? <p className="text-sm text-red-500">{tr(error)}</p> : null}
 
           <div className="flex items-center justify-end gap-2">
             {busy ? (
@@ -649,8 +647,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
               onClick={onClose}
               className="rounded border border-line-strong px-3 py-1.5 text-sm hover:bg-surface-raised"
             >
-              Close
-            </button>
+              {"" + tr("Close") + " "}</button>
             <button
               type="button"
               onClick={() => void exportNow()}
@@ -662,7 +659,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
               ) : saved ? (
                 <Check className="h-4 w-4" />
               ) : null}
-              {saved ? "Saved" : `Save ${format.toUpperCase()}`}
+              {saved ? tr("Saved") : trf`Save ${format.toUpperCase()}`}
             </button>
           </div>
         </div>
@@ -701,6 +698,8 @@ function ResourceChipRow({
   excluded: ReadonlySet<string>;
   onToggle: (key: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (stats.length === 0) {
     return null;
   }
@@ -717,7 +716,7 @@ function ResourceChipRow({
               type="button"
               onClick={() => onToggle(key)}
               aria-pressed={!isExcluded}
-              title={isExcluded ? "Show on the summary bar" : "Hide from the summary bar"}
+              title={isExcluded ? tr("Show on the summary bar") : tr("Hide from the summary bar")}
               className={[
                 "inline-flex max-w-48 items-center gap-1 rounded border px-1.5 py-0.5 text-xs",
                 isExcluded
@@ -731,7 +730,7 @@ function ResourceChipRow({
                 <Eye className="h-3 w-3 shrink-0 text-cyan-500" />
               )}
               <span className={isExcluded ? "truncate line-through" : "truncate"}>
-                {stat.displayName ?? stat.resourceId}
+                {resourceName(stat)}
               </span>
             </button>
           );

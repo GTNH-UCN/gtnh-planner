@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../chrome/mod-panel.css";
 
 import { useRef, useState } from "react";
@@ -11,6 +13,8 @@ import { openPlanCode } from "@/lib/open-plan-code";
  * (`chrome/mod-panel.css`). The other half of Copy plan code.
  */
 export function PastePlanDialog({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(dialogRef, { onClose, initialFocus: "textarea" });
   const [text, setText] = useState("");
@@ -42,13 +46,13 @@ export function PastePlanDialog({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Paste a plan" className="pn">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={tr("Paste a plan")} data-ui-label={"Paste a plan"} className="pn">
         <div className="pn-title">
-          <span>Paste a plan</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="pn-x" />
+          <span>{"" + tr("Paste a plan") + ""}</span>
+          <button type="button" onClick={onClose} aria-label={tr("Close")} data-ui-label={"Close"} className="pn-x" />
         </div>
         <div className="pn-body">
-          <p className="pn-note">Paste a plan link, a code or a plan file&apos;s text. It opens in a new tab.</p>
+          <p className="pn-note">{tr("Paste a plan link, a code or a plan file's text. It opens in a new tab.")}</p>
           <textarea
             autoFocus
             value={text}
@@ -61,15 +65,14 @@ export function PastePlanDialog({ onClose }: { onClose: () => void }) {
             }}
             rows={5}
             spellCheck={false}
-            placeholder="gtnh1.… or a plan link"
+            placeholder={tr("gtnh1.… or a plan link")}
             className="pn-field"
             style={{ wordBreak: "break-all" }}
           />
-          {error ? <p className="pn-err">{error}</p> : null}
+          {error ? <p className="pn-err">{tr(error)}</p> : null}
           <div className="pn-keys">
             <button type="button" onClick={onClose} className="pn-key">
-              Cancel
-            </button>
+              {"" + tr("Cancel") + " "}</button>
             <button
               type="button"
               onClick={() => void open()}
@@ -77,8 +80,7 @@ export function PastePlanDialog({ onClose }: { onClose: () => void }) {
               data-primary=""
               className="pn-key"
             >
-              Open
-            </button>
+              {"" + tr("Open") + " "}</button>
           </div>
         </div>
       </div>

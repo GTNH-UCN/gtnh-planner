@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+
+// 此组交互断言核对既有英文文案。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));
 import { useFactoryStore } from "@/store/factory-store";
 import { loadBiodieselDemoProject } from "@/examples";
 import { SharePlanDialog } from "./SharePlanDialog";

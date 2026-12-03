@@ -2,6 +2,11 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+
+// 此组交互断言核对既有英文文案。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));
 
 // The board, the browser and the panels are other tests' business; here each is
 // a labelled box so the test sees only WHERE the workspace seats them.

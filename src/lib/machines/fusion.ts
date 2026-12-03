@@ -53,7 +53,8 @@ type FusionRecipe = Partial<
 export function isFusionRecipe(recipe: FusionRecipe): boolean {
   return (
     !recipe.power &&
-    (recipe.source?.recipeMap === "Fusion Reactor" ||
+    (recipe.metadata?.recipeMapId === "gt.recipe.fusionreactor" ||
+      recipe.source?.recipeMap === "Fusion Reactor" ||
       recipe.machineType === "Fusion Reactor" ||
       !!getFusionMachine(recipe.machineType))
   );

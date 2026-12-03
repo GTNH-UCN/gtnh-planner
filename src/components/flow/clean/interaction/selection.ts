@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { FactoryNode, FactoryProject, Recipe } from "@/lib/model/types";
 
 /**
@@ -38,6 +39,6 @@ export function canCombineSelection(
 
 export const COMBINE_TIP = {
   id: "selection|combine",
-  title: "Combine into one shared machine",
-  notes: [{ text: "The selected recipes run on one machine and share its settings.", tone: "muted" as const }],
+  get title() { return tr("Combine into one shared machine"); },
+  notes: [{ get text() { return tr("The selected recipes run on one machine and share its settings."); }, tone: "muted" as const }],
 };

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { focusDropdownFilter } from "@/lib/dropdown-focus";
@@ -111,6 +113,8 @@ export function controlHasFaces(control: MachineConfigTierControl): boolean {
 }
 
 function Face({ resource }: { resource: ResourceAmount }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     // Same whole-item fit as a port chip. No `alternatives`: the blue plus that marks an
     // oredict slot means nothing on a coil.
@@ -163,6 +167,8 @@ export function SettingTile({
   /** A small mark before the caption (the crop pips). */
   captionMark?: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const wellRef = useRef<HTMLSpanElement>(null);
   const pressTimer = useRef<number | undefined>(undefined);
   const openList = () => {
@@ -205,7 +211,7 @@ export function SettingTile({
             event.stopPropagation();
             onStep(-1);
           }}
-          aria-label={`Previous ${caption}`}
+          aria-label={trf`Previous ${caption}`} data-ui-label={`Previous ${caption}`}
         >
           <Minus className="h-3 w-3" />
         </button>
@@ -222,7 +228,7 @@ export function SettingTile({
           }
           role={onType ? "button" : undefined}
           tabIndex={onType && !disabled ? 0 : undefined}
-          aria-label={onType ? `Edit ${caption}` : undefined}
+          aria-label={onType ? trf`Edit ${caption}` : undefined} data-ui-label={onType ? `Edit ${caption}` : undefined}
           onKeyDown={onType ? (event) => {
             if (!disabled && (event.key === "Enter" || event.key === " ")) {
               event.preventDefault();
@@ -242,7 +248,7 @@ export function SettingTile({
             event.stopPropagation();
             onStep(1);
           }}
-          aria-label={`Next ${caption}`}
+          aria-label={trf`Next ${caption}`} data-ui-label={`Next ${caption}`}
         >
           <Plus className="h-3 w-3" />
         </button>
@@ -274,6 +280,8 @@ export function SettingListMenu({
   /** A filter box at the top, for lists picked by name. */
   searchable?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const viewport = useDropdownViewport();
@@ -316,15 +324,15 @@ export function SettingListMenu({
                 onPick(shown[0].key);
               }
             }}
-            placeholder="Filter..."
-            aria-label="Filter options"
+            placeholder={tr("Filter...")}
+            aria-label={tr("Filter options")} data-ui-label={"Filter options"}
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--mc-ink-muted)]"
           />
         </label>
       ) : null}
       <div className="min-h-0 overflow-y-auto">
       {shown.length === 0 ? (
-        <div className="px-2 py-1.5 text-[12px] text-[var(--mc-ink-muted)]">No match.</div>
+        <div className="px-2 py-1.5 text-[12px] text-[var(--mc-ink-muted)]">{"" + tr("No match.") + ""}</div>
       ) : null}
       {shown.map((row) => (
         <button
@@ -372,6 +380,8 @@ export function SettingSelectTile({
   disabled?: boolean;
   help?: ReactNode | (() => ReactNode);
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [listAt, setListAt] = useState<DOMRect | undefined>();
   const wellRef = useRef<HTMLButtonElement>(null);
   const index = Math.max(0, rows.findIndex((row) => row.key === currentKey));
@@ -397,7 +407,7 @@ export function SettingSelectTile({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={listAt !== undefined}
-        aria-label={caption}
+        aria-label={caption} data-ui-label={caption}
         onClick={(event) => {
           event.stopPropagation();
           const rect = wellRef.current?.getBoundingClientRect();
@@ -444,6 +454,8 @@ export function FactTile({
   value: string;
   help?: ReactNode | (() => ReactNode);
 }) {
+  const localeRevision = useLocaleRevision();
+
   const tile = (
     <div className={SETTING_TILE_CLASS}>
       <div className={SETTING_TILE_CAPTION_CLASS}>
@@ -469,6 +481,8 @@ export function LadderTile({
   onSelect: (key: string) => void;
   help?: ReactNode | (() => ReactNode);
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [listAt, setListAt] = useState<DOMRect | undefined>();
   const index = Math.max(0, control.tiers.findIndex((tier) => tier.key === control.current.key));
   const faces = controlHasFaces(control);
@@ -535,6 +549,8 @@ function MachineNumberTile({ control, onSelect, help }: {
   onSelect: (key: string) => void;
   help?: ReactNode | (() => ReactNode);
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [draft, setDraft] = useState<string>();
   const finished = useRef(false);
   const shown = Number(control.current.key);
@@ -556,7 +572,7 @@ function MachineNumberTile({ control, onSelect, help }: {
   if (draft !== undefined) {
     return <div className={`${SETTING_TILE_CLASS} nodrag`} onPointerDown={(event) => event.stopPropagation()}>
       <div className={SETTING_TILE_CAPTION_CLASS}>{caption}</div>
-      <input autoFocus inputMode={step < 1 ? "decimal" : "numeric"} aria-label={control.label} value={draft}
+      <input autoFocus inputMode={step < 1 ? "decimal" : "numeric"} aria-label={control.label} data-ui-label={control.label} value={draft}
         onFocus={(event) => event.target.select()}
         onChange={(event) => setDraft(event.target.value)} onBlur={commit}
         onKeyDown={(event) => {

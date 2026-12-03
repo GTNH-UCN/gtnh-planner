@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { ArrowUpRight, ChevronDown, ChevronUp, Factory, Split, X } from "lucide-react";
@@ -26,6 +28,8 @@ import { RATIO_EDITOR_EVENT, type RatioEditorRequest } from "./ratio-editor";
 
 /** One listener per board; closed drawers acquire no editor subscriptions. */
 export const StorageRatioEditor = memo(function StorageRatioEditor() {
+  const localeRevision = useLocaleRevision();
+
   const [request, setRequest] = useState<RatioEditorRequest>();
   useEffect(() => {
     const open = (event: Event) => {
@@ -42,6 +46,8 @@ export const StorageRatioEditor = memo(function StorageRatioEditor() {
 });
 
 function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((s) => s.project);
   const readOnly = useFactoryStore((s) => s.isReadOnly || s.checklistMode);
   const equalize = useFactoryStore((s) => s.equalizeRatioBranches);
@@ -130,7 +136,7 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
           {
             name: recipe
               ? getSelectedMachineHandler(recipe, node).label || recipe.machineType
-              : "Machine",
+              : tr("Machine"),
             icon: icon ? { ...icon, amount: 1 } : undefined,
           },
         ] as const;
@@ -143,17 +149,17 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
               name:
                 roles.get(s.id) === "buffer"
                   ? s.bufferMode === "ratio"
-                    ? "Ratio"
+                    ? tr("Ratio")
                     : s.bufferMode === "strict"
-                      ? "Strict"
-                      : "Buffer"
+                      ? tr("Strict")
+                      : tr("Buffer")
                   : ({
                       source: "Source",
                       product: "Product",
                       byproduct: "Byproduct",
                       trash: "Trash",
                       idle: "Drawer",
-                    }[roles.get(s.id) as Exclude<StorageRole, "buffer">] ?? "Drawer"),
+                    }[roles.get(s.id) as Exclude<StorageRole, "buffer">] ?? tr("Drawer")),
               drawerRole: roles.get(s.id),
               icon:
                 roles.get(s.id) === "source" ? { ...s, id: s.resourceId, amount: 1 } : undefined,
@@ -161,12 +167,12 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
           ] as const,
       ),
     ]);
-  }, [project, machineIcons, mapIcons]);
+  }, [project, machineIcons, mapIcons, localeRevision]);
   // Share the board's stacking layer so its open toolbar menus can sit above us.
   return (
     <dialog
       ref={rootRef}
-      aria-label="Drawer split"
+      aria-label={tr("Drawer split")} data-ui-label={"Drawer split"}
       data-ratio-editor
       data-tooltip-stop
       className="nodrag nopan nowheel fixed inset-0 z-[35] m-auto max-h-[calc(88*var(--ui-vh))] w-[calc(100*var(--ui-vw)-32px)] max-w-sm flex-col overflow-hidden border-2 border-[var(--mc-15)] bg-[var(--mc-49)] p-0 text-[var(--mc-ink)] shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25),4px_4px_0_rgba(0,0,0,0.45)] open:flex"
@@ -194,13 +200,13 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
               className="!h-7 !w-7 shrink-0"
             />
           )}
-          <span className="truncate">{storage?.displayName ?? storage?.resourceId}</span>
+          <span className="truncate">{resourceName(storage)}</span>
           <Split aria-hidden className="h-4 w-4 shrink-0 text-[var(--mc-ink-muted)]" />
         </h2>
         <button
           ref={doneRef}
           type="button"
-          aria-label="Close"
+          aria-label={tr("Close")} data-ui-label={"Close"}
           onClick={close}
           className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-[var(--mc-61)]"
         >
@@ -217,18 +223,17 @@ function RatioPanel({ request, onClose }: { request: RatioEditorRequest; onClose
           <section key={side} className="border-b-2 border-[var(--mc-15)] last:border-b-0">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--mc-36)] py-2">
               <h3 className="text-base font-bold text-[var(--mc-ink)]">
-                {side === "input" ? "Incoming" : "Outgoing"}
+                {side === "input" ? tr("Incoming") : tr("Outgoing")}
               </h3>
               <button
                 type="button"
-                aria-label={`Equal split ${side === "input" ? "incoming" : "outgoing"}`}
+                aria-label={trf`Equal split ${side === "input" ? "incoming" : "outgoing"}`} data-ui-label={`Equal split ${side === "input" ? "incoming" : "outgoing"}`}
                 onClick={() => equalize(request.storageId, side)}
                 disabled={entries.filter((branch) => branch.edges.length).length < 2}
                 style={{ fontSize: 10, lineHeight: "14px" }}
                 className="ml-auto h-5 border border-[var(--mc-15)] bg-[var(--mc-49)] px-1.5 text-[9px] font-normal text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-85),inset_-1px_-1px_0_var(--mc-25)] hover:bg-[var(--mc-61)] disabled:opacity-40"
               >
-                Equal split
-              </button>
+                {"" + tr("Equal split") + " "}</button>
             </div>
             {entries.map((branch, index) => (
               <RatioBranchRow
@@ -281,13 +286,15 @@ function RatioBranchRow({
   drawerRole?: StorageRole;
   currentRate: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setPercentage = useFactoryStore((s) => s.setRatioBranchPercentage);
   const percentage = Number((branch.share * 100).toFixed(4));
   const [draft, setDraft] = useState(String(percentage));
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const edgeId = branch.edges[0]?.id;
-  const fieldLabel = branch.edges.length ? `${name} ${side} percentage` : "Setup output percentage";
+  const fieldLabel = branch.edges.length ? `${name} ${side} percentage` : tr("Setup output percentage");
   const step = (direction: number, shift: boolean) => {
     const parsed = Number(editing ? draft : percentage);
     const value = Math.min(
@@ -363,8 +370,8 @@ function RatioBranchRow({
       </label>
       <span
         data-ratio-rate
-        aria-label={`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`}
-        title="Current flow"
+        aria-label={trf`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`} data-ui-label={`${name} current ${side === "input" ? "incoming" : "outgoing"} rate`}
+        title={tr("Current flow")}
         className="whitespace-nowrap text-right text-[10px] tabular-nums text-[var(--mc-ink-muted)] opacity-70"
       >
         {currentRate}
@@ -372,8 +379,8 @@ function RatioBranchRow({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          aria-label={`Zero ${fieldLabel}`}
-          title="Set to zero"
+          aria-label={trf`Zero ${fieldLabel}`} data-ui-label={`Zero ${fieldLabel}`}
+          title={tr("Set to zero")}
           disabled={percentage === 0 && (!editing || Number(draft) === 0)}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => {
@@ -390,14 +397,14 @@ function RatioBranchRow({
           <input
             ref={inputRef}
             id={`ratio-percentage-${side}-${index}`}
-            aria-label={fieldLabel}
+            aria-label={fieldLabel} data-ui-label={fieldLabel}
             type="text"
             role="spinbutton"
             inputMode="decimal"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percentage}
-            title="Type or scroll the percentage"
+            title={tr("Type or scroll the percentage")}
             className="min-h-0 min-w-0 w-full border-0 bg-transparent p-0 pl-1 text-right text-xs tabular-nums outline-none"
             value={editing ? draft : String(percentage)}
             onFocus={() => {
@@ -427,7 +434,7 @@ function RatioBranchRow({
               <button
                 key={direction}
                 type="button"
-                aria-label={`${direction === 1 ? "Increase" : "Decrease"} ${fieldLabel}`}
+                aria-label={direction === 1 ? trf`Increase ${fieldLabel}` : trf`Decrease ${fieldLabel}`} data-ui-label={`${direction === 1 ? "Increase" : "Decrease"} ${fieldLabel}`}
                 className="flex min-h-0 items-center justify-center p-0 hover:bg-[var(--mc-61)] first:border-b first:border-[var(--mc-15)]"
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={(event) => step(direction, event.shiftKey)}
@@ -447,6 +454,8 @@ function RatioBranchRow({
 }
 
 function DrawerRoleIcon({ role }: { role: StorageRole }) {
+  const localeRevision = useLocaleRevision();
+
   const color =
     role === "source"
       ? "var(--flow-input)"

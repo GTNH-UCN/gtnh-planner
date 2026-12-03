@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import { makeResourceKey, formatRate } from "@/lib/model";
 import type { FactoryProject, ResourceKey, ThroughputResult } from "@/lib/model/types";
 
@@ -247,18 +248,18 @@ export function buildUsageLimitChain(
       demandEntry = {
         key: `machines:${key}`,
         kind: "machines",
-        label: "Machine count",
+        label: tr("Machine count"),
         fraction,
-        detail: `Demand is ${rateWithUnit(wanted, outputFlow.kind)} but it can only make ${rateWithUnit(capacity, outputFlow.kind)}. Add ${Math.max(machinesNeeded - node.machineCount, 1)} more machines.`,
+        detail: trf`Demand is ${rateWithUnit(wanted, outputFlow.kind)} but it can only make ${rateWithUnit(capacity, outputFlow.kind)}. Add ${Math.max(machinesNeeded - node.machineCount, 1)} more machines.`,
         active: false,
       };
     } else {
       demandEntry = {
         key: `demand:${key}`,
         kind: "demand",
-        label: `${name} demand`,
+        label: trf`${name} demand`,
         fraction,
-        detail: `Only ${rateWithUnit(wanted, outputFlow.kind)} of the ${rateWithUnit(capacity, outputFlow.kind)} it can make is asked for.`,
+        detail: trf`Only ${rateWithUnit(wanted, outputFlow.kind)} of the ${rateWithUnit(capacity, outputFlow.kind)} it can make is asked for.`,
         active: false,
       };
     }
@@ -271,18 +272,18 @@ export function buildUsageLimitChain(
     demandEntry = {
       key: "storage-sink",
       kind: "no-demand",
-      label: "Storage",
+      label: tr("Storage"),
       fraction: 1,
-      detail: "Extra output goes into storage, so it runs at full speed.",
+      detail: tr("Extra output goes into storage, so it runs at full speed."),
       active: false,
     };
   } else if (!demandEntry) {
     demandEntry = {
       key: "no-demand",
       kind: "no-demand",
-      label: "No demand",
+      label: tr("No demand"),
       fraction: 1,
-      detail: "Nothing uses its output yet, so it runs at full speed.",
+      detail: tr("Nothing uses its output yet, so it runs at full speed."),
       active: false,
     };
   }
@@ -303,9 +304,9 @@ export function buildUsageLimitChain(
       supplyEntries.push({
         key: `supply:${key}`,
         kind: "supply",
-        label: `${name} supply`,
+        label: trf`${name} supply`,
         fraction: Number.POSITIVE_INFINITY,
-        detail: "Fed from storage, so it never runs short.",
+        detail: tr("Fed from storage, so it never runs short."),
         active: false,
       });
       continue;
@@ -315,10 +316,10 @@ export function buildUsageLimitChain(
     supplyEntries.push({
       key: `supply:${key}`,
       kind: "supply",
-      label: `${name} supply`,
+      label: trf`${name} supply`,
       fraction,
-      detail: `It gets ${rateWithUnit(incoming.capacityNow, inputFlow.kind)} of the ${rateWithUnit(need, inputFlow.kind)} it needs.${
-        incoming.upstreamSlow ? " The machine making it is running slow too." : ""
+      detail: trf`It gets ${rateWithUnit(incoming.capacityNow, inputFlow.kind)} of the ${rateWithUnit(need, inputFlow.kind)} it needs.${
+        incoming.upstreamSlow ? tr(" The machine making it is running slow too.") : ""
       }`,
       active: incoming.binding,
     });
@@ -333,9 +334,9 @@ export function buildUsageLimitChain(
       supplyEntries.push({
         key: `supply-max:${key}`,
         kind: "supply",
-        label: "upstream supply",
+        label: tr("upstream supply"),
         fraction: incoming.capacityMax / need,
-        detail: `With upstream at full speed it could get ${rateWithUnit(incoming.capacityMax, inputFlow.kind)}.`,
+        detail: trf`With upstream at full speed it could get ${rateWithUnit(incoming.capacityMax, inputFlow.kind)}.`,
         active: false,
       });
     }

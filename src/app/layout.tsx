@@ -10,6 +10,7 @@ import {
 import localFont from "next/font/local";
 import { APP_FONT_STORAGE_KEY, DEFAULT_APP_FONT } from "@/lib/app-font";
 import { AppFontRestore } from "@/components/AppFontRestore";
+import { LocaleRestore } from "@/components/LocaleRestore";
 import { UiScaleRestore } from "@/components/UiScaleRestore";
 import { uiScaleBootScript } from "@/lib/ui-scale-boot";
 import {
@@ -124,9 +125,9 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnhplanner.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: "GTNH Planner",
-  title: "GTNH Planner | GregTech New Horizons Factory Calculator",
+  title: "GTNH Planner | GregTech New Horizons 工厂规划器",
   description:
-    "Plan and optimize GregTech: New Horizons factories on an interactive flowchart. Full recipe data for GTNH 2.9, throughput and power calculation, machine ratios, and community-shared plans.",
+    "通过交互式流程图规划 GregTech: New Horizons 工厂，查询 GTNH 2.9 配方、计算产量与功耗、平衡机器数量，并与社区共享计划。",
   alternates: {
     canonical: "/",
   },
@@ -150,18 +151,20 @@ export const metadata: Metadata = {
     "GregTech factory calculator",
   ],
   openGraph: {
-    title: "GTNH Planner | GregTech New Horizons Factory Calculator",
+    title: "GTNH Planner | GregTech New Horizons 工厂规划器",
     description:
-      "Free factory planner for GregTech: New Horizons with full recipe data for GTNH 2.9. Draw production chains, balance machine ratios, find bottlenecks, and share plans with the community.",
+      "免费的 GregTech: New Horizons 工厂规划器，提供 GTNH 2.9 配方、生产链规划、机器配比与瓶颈分析，以及社区计划共享。",
     siteName: "GTNH Planner",
+    locale: "zh_CN",
+    alternateLocale: ["en_US"],
     type: "website",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "GTNH Planner | GregTech New Horizons Factory Calculator",
+    title: "GTNH Planner | GregTech New Horizons 工厂规划器",
     description:
-      "Free factory planner for GregTech: New Horizons with full recipe data for GTNH 2.9. Draw production chains, balance machine ratios, find bottlenecks, and share plans with the community.",
+      "免费的 GregTech: New Horizons 工厂规划器，提供 GTNH 2.9 配方、生产链规划、机器配比与瓶颈分析，以及社区计划共享。",
   },
   icons: {
     icon: [
@@ -226,7 +229,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="zh-CN"
       className={`${monocraft.variable} ${inter.variable} ${jetbrainsMono.variable} ${lexend.variable} ${atkinson.variable} ${andika.variable} ${comicNeue.variable} ${openDyslexic.variable} h-full`}
       // The boot script above stamps `data-app-font` on this element before
       // React ever renders, and the server markup does not carry it.
@@ -248,6 +251,7 @@ export default function RootLayout({
         {/* Puts the saved font back if anything took it off after the boot
             script above; see the component. */}
         <AppFontRestore />
+        <LocaleRestore />
         {/* Every `title` attribute in the app, worn as the planner's own
             tooltip: the browser's grey box never renders again. */}
         <GlobalTitleTooltip />

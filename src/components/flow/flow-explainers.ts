@@ -1,3 +1,4 @@
+import { resourceName, machineName as localizedMachineName, displayStorageName as describeStorage, tr, trf } from "@/lib/i18n";
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
 import { formatCompact, formatPowerValue, formatNumberWithThousands, formatRate, makeResourceKey } from "@/lib/model";
 import {
@@ -9,7 +10,7 @@ import {
   rateUnitMultiplier,
   rateUnitPrecisionScale,
 } from "@/lib/model/rate-unit";
-import { describeStorage, getStorageRoles } from "@/lib/model/storage-role";
+import { getStorageRoles } from "@/lib/model/storage-role";
 import { parseResourceHandleId } from "./resource-handles";
 import {
   honestEdgeAskPerSecond,
@@ -242,7 +243,7 @@ export function buildPortBreakdown(
     const otherRecipe = otherNode ? recipesById.get(otherNode.recipeId) : undefined;
     const name = storage
       ? describeStorage(storage, storageRoles.get(otherId))
-      : (otherRecipe?.machineType ?? otherRecipe?.name ?? "Machine");
+      : (otherRecipe ? localizedMachineName(otherRecipe) : tr("Machine"));
     const edgeResult = result.edges[edge.id];
     const rate = edgeResult?.transferredPerSecond ?? 0;
     routed += rate;
@@ -335,37 +336,37 @@ export function explainPlug(
 
   // One sentence per state: what the takers asked for, what arrives, and the
   // one thing about THIS state you could not work out from those two numbers.
-  const short = `Asked ${fmt(plug.askPerSecond)}, gets ${fmt(plug.getPerSecond)}${to}.`;
+  const short = trf`Asked ${fmt(plug.askPerSecond)}, gets ${fmt(plug.getPerSecond)}${to}.`;
   let lines: string[];
   switch (plug.state) {
     case "hungry":
       lines = [short];
       break;
     case "blocked":
-      lines = [`${short} The machine is short itself, so the fix is upstream.`];
+      lines = [trf`${short} The machine is short itself, so the fix is upstream.`];
       break;
     case "clogged":
       // Worth its own clause: the obvious reading of a short plug is "add
       // machines here", and that is the one thing that cannot help, because
       // more machines make more of the stuck output too.
-      lines = [`${short} More machines here would not help: another output has nowhere to go.`];
+      lines = [trf`${short} More machines here would not help: another output has nowhere to go.`];
       break;
     case "fed":
-      lines = [`Every taker gets what it asked for${to}.`];
+      lines = [trf`Every taker gets what it asked for${to}.`];
       break;
     case "dump":
       lines =
         plug.dumpKind === "trash"
-          ? [`${fmt(plug.getPerSecond)} goes in and is destroyed.`]
-          : [`${fmt(plug.getPerSecond)} goes in and stays there. Nothing draws from it.`];
+          ? [trf`${fmt(plug.getPerSecond)} goes in and is destroyed.`]
+          : [trf`${fmt(plug.getPerSecond)} goes in and stays there. Nothing draws from it.`];
       break;
   }
 
   return {
     stateWord:
-      plug.state === "dump"
+      tr(plug.state === "dump"
         ? PLUG_DUMP_WORD[plug.dumpKind ?? "store"]
-        : PLUG_STATE_WORD[plug.state],
+        : PLUG_STATE_WORD[plug.state]),
     tone: PLUG_STATE_TONE[plug.state],
     lines,
   };
@@ -388,56 +389,56 @@ function explainOutputPort(
   // asker list lives on the plug's hover, not here.
   if (!port.connected) {
     if (current <= EPS) {
-      return { stateWord: "IDLE", tone: "dim", lines: ["Not running."] };
+      return { stateWord: tr("IDLE"), tone: "dim", lines: [tr("Not running.")] };
     }
     return {
-      stateWord: "LEFTOVER",
+      stateWord: tr("LEFTOVER"),
       tone: "dim",
 
-      lines: [`${fmt(current)} vanishes: nothing is wired.`],
+      lines: [trf`${fmt(current)} vanishes: nothing is wired.`],
     };
   }
 
   if (isSupplyShort(verdict.kind)) {
     const tone = verdict.kind === "blocked" ? "amber" : "gold";
-    const bindingName = verdict.binding?.displayName ?? "an ingredient";
+    const bindingName = verdict.binding?.displayName ?? tr("an ingredient");
 
     // Starved: the machine runs slow and not one asker minds. Report the
     // speed, name what sets it, and offer no fix — there is nothing to fix.
     if (verdict.kind === "starved") {
       return {
-        stateWord: "SLOWED",
+        stateWord: tr("SLOWED"),
         tone,
 
-        lines: [`At ${formatPct(verdict.pct)}%: ${bindingName} sets that. Nothing is waiting on it.`],
+        lines: [trf`At ${formatPct(verdict.pct)}%: ${bindingName} sets that. Nothing is waiting on it.`],
       };
     }
 
     if (wanted > nameplate * (1 + TOL)) {
       return {
-        stateWord: "SQUEEZED",
+        stateWord: tr("SQUEEZED"),
         tone,
 
-        lines: [`At ${formatPct(verdict.pct)}% on ${bindingName}. Plugs want ${fmt(wanted)}, over its ${fmt(nameplate)} max.`],
+        lines: [trf`At ${formatPct(verdict.pct)}% on ${bindingName}. Plugs want ${fmt(wanted)}, over its ${fmt(nameplate)} max.`],
       };
     }
     return {
-      stateWord: "SLOWED",
+      stateWord: tr("SLOWED"),
       tone,
 
-      lines: [`At ${formatPct(verdict.pct)}%: ${bindingName} runs short, so this does too.`],
+      lines: [trf`At ${formatPct(verdict.pct)}%: ${bindingName} runs short, so this does too.`],
     };
   }
 
   if (machineWant < current - Math.max(EPS, current * TOL)) {
     const spare = current - machineWant;
     return {
-      stateWord: "EXTRA",
+      stateWord: tr("EXTRA"),
       tone: "green",
 
       lines: [
-        `Makes ${fmt(current)}, plugs take ${fmt(machineWant)}. The spare ${fmt(spare)} ${
-          storageTake >= spare - EPS ? "goes to the buffer" : "vanishes"
+        trf`Makes ${fmt(current)}, plugs take ${fmt(machineWant)}. The spare ${fmt(spare)} ${
+          storageTake >= spare - EPS ? tr("goes to the buffer") : tr("vanishes")
         }.`,
       ],
     };
@@ -445,27 +446,27 @@ function explainOutputPort(
 
   if (verdict.kind === "demand-set") {
     return {
-      stateWord: "CALM",
+      stateWord: tr("CALM"),
       tone: "steel",
 
-      lines: [`At ${formatPct(verdict.pct)}%: all that is asked. Could do ${fmt(nameplate)}.`],
+      lines: [trf`At ${formatPct(verdict.pct)}%: all that is asked. Could do ${fmt(nameplate)}.`],
     };
   }
 
   if (port.plug?.state === "hungry") {
     const times = nameplate > EPS ? formatTimes(port.plug.askPerSecond / nameplate) : "×?";
     return {
-      stateWord: "DONE",
+      stateWord: tr("DONE"),
       tone: "green",
 
-      lines: [`Full speed. The plug wants ${times} more: hover it for the fix.`],
+      lines: [trf`Full speed. The plug wants ${times} more: hover it for the fix.`],
     };
   }
 
   return {
-    stateWord: "DONE",
+    stateWord: tr("DONE"),
     tone: "green",
-    lines: ["Full speed, everything gets used."],
+    lines: [tr("Full speed, everything gets used.")],
   };
 }
 
@@ -480,13 +481,13 @@ function explainInputPort(
   // five are worth a count, and the wires themselves are on the board.
   const feeders = breakdown?.rows.length ?? 0;
   const from =
-    feeders === 1 ? ` from ${breakdown!.rows[0]!.name}` : feeders > 1 ? ` from ${feeders} lines` : "";
+    feeders === 1 ? trf` from ${breakdown!.rows[0]!.name}` : feeders > 1 ? trf` from ${feeders} lines` : "";
 
   if (port.unsupplied) {
     return {
-      stateWord: "NO SUPPLY",
+      stateWord: tr("NO SUPPLY"),
       tone: "amber",
-      lines: [`Nothing is wired here. It needs ${fmt(need)} to run.`],
+      lines: [trf`Nothing is wired here. It needs ${fmt(need)} to run.`],
     };
   }
 
@@ -496,10 +497,10 @@ function explainInputPort(
 
   if (isSupplyShort(verdict.kind) && isBinding && verdict.binding) {
     return {
-      stateWord: verdict.kind === "blocked" ? "BLOCKED" : "STARVED",
+      stateWord: verdict.kind === "blocked" ? tr("BLOCKED") : tr("STARVED"),
       tone: verdict.kind === "blocked" ? "amber" : "gold",
       lines: [
-        `Gets ${fmt(verdict.binding.suppliedPerSecond)} of the ${fmt(need)} it wants${from}. This is what holds the machine at ${formatPct(verdict.pct)}%.`,
+        trf`Gets ${fmt(verdict.binding.suppliedPerSecond)} of the ${fmt(need)} it wants${from}. This is what holds the machine at ${formatPct(verdict.pct)}%.`,
       ],
     };
   }
@@ -509,28 +510,28 @@ function explainInputPort(
     // the useful thing to say about the ingredient that is fine is that it is
     // not the one to go and fix.
     return {
-      stateWord: "NOT THE LIMIT",
+      stateWord: tr("NOT THE LIMIT"),
       tone: "steel",
       lines: [
-        `Fully supplied${from}. ${verdict.binding?.displayName ?? "Another ingredient"} is what holds this machine back, not this one.`,
+        trf`Fully supplied${from}. ${verdict.binding?.displayName ?? tr("Another ingredient")} is what holds this machine back, not this one.`,
       ],
     };
   }
 
   if (verdict.kind === "demand-set") {
     return {
-      stateWord: "COVERED",
+      stateWord: tr("COVERED"),
       tone: "steel",
       lines: [
-        `Fully supplied${from}. The machine runs at ${formatPct(verdict.pct)}% because that is all the machines it feeds are taking.`,
+        trf`Fully supplied${from}. The machine runs at ${formatPct(verdict.pct)}% because that is all the machines it feeds are taking.`,
       ],
     };
   }
 
   return {
-    stateWord: "COVERED",
+    stateWord: tr("COVERED"),
     tone: "green",
-    lines: [`Gets the ${fmt(need)} it wants${from}.`],
+    lines: [trf`Gets the ${fmt(need)} it wants${from}.`],
   };
 }
 
@@ -576,7 +577,7 @@ export function buildEdgeStory(
   const machineName = (nodeId: string): string => {
     const node = nodesById.get(nodeId);
     const recipe = node ? recipesById.get(node.recipeId) : undefined;
-    return recipe?.machineType ?? recipe?.name ?? "Machine";
+    return recipe ? localizedMachineName(recipe) : tr("Machine");
   };
 
   let carries = 0;
@@ -594,7 +595,7 @@ export function buildEdgeStory(
   let giverAtFullSpeed = false;
   let giverPct = 100;
   if (sourceStorage) {
-    giverNote = "sends what it holds";
+    giverNote = tr("sends what it holds");
   } else if (sourceResult) {
     const utilization = Number.isFinite(sourceResult.utilization)
       ? Math.min(Math.max(sourceResult.utilization, 0), 1)
@@ -605,10 +606,10 @@ export function buildEdgeStory(
     giverPct = Math.round(utilization * 1000) / 10;
     giverAtFullSpeed = giverPct >= 99.5;
     giverNote = giverAtFullSpeed
-      ? "at full speed"
+      ? tr("at full speed")
       : capable < 0.995
-        ? `runs at ${formatPct(giverPct)}%, missing ingredients too`
-        : `runs at ${formatPct(giverPct)}%, could send more if asked`;
+        ? trf`runs at ${formatPct(giverPct)}%, missing ingredients too`
+        : trf`runs at ${formatPct(giverPct)}%, could send more if asked`;
   }
 
   // ---- the receiving end(s) -------------------------------------------
@@ -624,7 +625,7 @@ export function buildEdgeStory(
     if (targetStorage) {
       to.push({
         name: describeStorage(targetStorage, storageRoles.get(edge.target)),
-        text: `takes whatever arrives: ${fmt(gets)}`,
+        text: trf`takes whatever arrives: ${fmt(gets)}`,
       });
       continue;
     }
@@ -651,16 +652,16 @@ export function buildEdgeStory(
           (flow) => flow.resourceId === edge.resourceId,
         )?.amountPerSecond;
       shareNote = totalNeed
-        ? `, its share of ${fmt(totalNeed)} over ${siblings} lines`
-        : `, one of ${siblings} lines`;
+        ? trf`, its share of ${fmt(totalNeed)} over ${siblings} lines`
+        : trf`, one of ${siblings} lines`;
     }
 
     to.push({
       name: receiverName,
       text:
         wanted > gets + Math.max(EPS, wanted * TOL)
-          ? `wants ${fmt(wanted)}, gets ${fmt(gets)}${shareNote}`
-          : `gets the ${fmt(gets)} it asks for${shareNote}`,
+          ? trf`wants ${fmt(wanted)}, gets ${fmt(gets)}${shareNote}`
+          : trf`gets the ${fmt(gets)} it asks for${shareNote}`,
     });
   }
 
@@ -675,17 +676,17 @@ export function buildEdgeStory(
       wantedByMachines > EPS ? (getsByMachines / wantedByMachines) * 100 : 100;
     const receiverPhrase =
       machineReceivers === 1 && lastMachineReceiver
-        ? `the ${lastMachineReceiver}`
-        : `the ${machineReceivers} machines it feeds`;
+        ? trf`the ${lastMachineReceiver}`
+        : trf`the ${machineReceivers} machines it feeds`;
     const lines = [
-      `Carries all ${fmt(carries)} its maker has. That covers only ${formatPct(coverPct)}% of what ${receiverPhrase} wants.`,
+      trf`Carries all ${fmt(carries)} its maker has. That covers only ${formatPct(coverPct)}% of what ${receiverPhrase} wants.`,
     ];
     let action: EdgeStory["action"];
     if (sourceStorage) {
-      lines.push("The buffer can't refill as fast as it drains.");
-      action = { text: `→ Feed ${giverName} faster, or add another source.`, tone: "fix" };
+      lines.push(tr("The buffer can't refill as fast as it drains."));
+      action = { text: trf`→ Feed ${giverName} faster, or add another source.`, tone: "fix" };
     } else if (giverAtFullSpeed) {
-      lines.push(`The ${giverName} is already at full speed.`);
+      lines.push(trf`The ${giverName} is already at full speed.`);
       const missing = Math.max(0, wantedByMachines - getsByMachines);
       const sourceNode = nodesById.get(first.source);
       const key = makeResourceKey(first.resourceKind, first.resourceId);
@@ -702,18 +703,18 @@ export function buildEdgeStory(
           ? Math.min(9999, Math.ceil(missing / perMachine - EPS))
           : undefined;
       action = {
-        text: toAdd ? `→ Add +${toAdd} ${giverName}.` : `→ Add more ${giverName}.`,
+        text: toAdd ? trf`→ Add +${toAdd} ${giverName}.` : trf`→ Add more ${giverName}.`,
         tone: "fix",
       };
     } else {
-      lines.push(`The ${giverName} runs at only ${formatPct(giverPct)}%: it is missing ingredients too.`);
+      lines.push(trf`The ${giverName} runs at only ${formatPct(giverPct)}%: it is missing ingredients too.`);
       action = {
-        text: `→ The fix is upstream of the ${giverName}.`,
+        text: trf`→ The fix is upstream of the ${giverName}.`,
         tone: "fix",
       };
     }
     return {
-      stateWord: "BOTTLENECK",
+      stateWord: tr("BOTTLENECK"),
       tone: "red",
       carriesText: fmt(carries),
       from: { name: giverName, note: giverNote },
@@ -725,16 +726,16 @@ export function buildEdgeStory(
 
   if (machineReceivers === 0) {
     return {
-      stateWord: "TO BUFFER",
+      stateWord: tr("TO BUFFER"),
       tone: "steel",
       carriesText: fmt(carries),
       from: { name: giverName, note: giverNote },
       to,
-      lines: [`Flows into the buffer at ${fmt(carries)}.`],
+      lines: [trf`Flows into the buffer at ${fmt(carries)}.`],
     };
   }
 
-  const lines = [`Delivers exactly what's asked: ${fmt(carries)}.`];
+  const lines = [trf`Delivers exactly what's asked: ${fmt(carries)}.`];
   const outlets = project.edges.filter(
     (candidate) =>
       candidate.source === first.source &&
@@ -745,15 +746,15 @@ export function buildEdgeStory(
     capacity = Math.max(capacity, result.edges[edge.id]?.sourceCapacityPerSecond ?? 0);
   }
   if (!sourceStorage && outlets === edges.length && capacity > carries * 1.05) {
-    lines.push(`The ${giverName} could send ${fmt(capacity)}, with ${fmt(capacity - carries)} spare.`);
+    lines.push(trf`The ${giverName} could send ${fmt(capacity)}, with ${fmt(capacity - carries)} spare.`);
   }
   return {
-    stateWord: "OK",
+    stateWord: tr("OK"),
     tone: "green",
     carriesText: fmt(carries),
     from: { name: giverName, note: giverNote },
     to,
     lines,
-    action: { text: "Nothing to fix.", tone: "fine" },
+    action: { text: tr("Nothing to fix."), tone: "fine" },
   };
 }

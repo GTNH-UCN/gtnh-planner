@@ -93,6 +93,6 @@ it("combines both shares on short wires and ignores zero-length routes", () => {
     },
     { id: "empty", points: [{ x: 0, y: 0 }], output: "100%" },
   ]);
-  expect(labels.get("short")).toEqual([{ key: "both", text: "Out 50%\nIn 25%", ratio: 0.5 }]);
+  expect(labels.get("short")).toEqual([{ key: "both", text: "输出 50%\n输入 25%", ratio: 0.5 }]);
   expect(labels.has("empty")).toBe(false);
 });

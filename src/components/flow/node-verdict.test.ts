@@ -149,7 +149,7 @@ describe("deriveNodeVerdict", () => {
       edges: [edge("eT", "T", "N")],
     });
     expect(deriveNodeVerdict(viaBuffer, starvedResult("eT"), "N").binding?.upstreamName).toBe(
-      "Res Drawer (source)",
+      "Res Drawer（源头）",
     );
 
     const viaSelf = project({
@@ -158,7 +158,7 @@ describe("deriveNodeVerdict", () => {
       edges: [edge("eSelf", "N", "N")],
     });
     expect(deriveNodeVerdict(viaSelf, starvedResult("eSelf"), "N").binding?.upstreamName).toBe(
-      "its own loop",
+      "自身循环",
     );
   });
 
@@ -756,9 +756,9 @@ describe("buildLimitLadder", () => {
 
     const ladder = buildLimitLadder(proj, result, "N");
     expect(ladder.map((rung) => rung.label)).toEqual([
-      "sulfuricgas supply",
-      "machine count",
-      "hydrogen supply",
+      "sulfuricgas供给",
+      "机器数量",
+      "hydrogen供给",
     ]);
     expect(ladder[0]!.pct).toBeCloseTo((5.143 / 32) * 100, 3);
     expect(ladder[0]!.now).toBe(true);
@@ -793,8 +793,8 @@ describe("buildLimitLadder", () => {
     );
 
     const ladder = buildLimitLadder(proj, result, "N");
-    expect(ladder[0]!.label).toBe("machine count");
-    expect(ladder.some((rung) => rung.label === "hyd supply")).toBe(false);
+    expect(ladder[0]!.label).toBe("机器数量");
+    expect(ladder.some((rung) => rung.label === "hyd供给")).toBe(false);
   });
 
   it("puts the finish line above a maxed producer (choke tower)", () => {
@@ -829,9 +829,9 @@ describe("buildLimitLadder", () => {
 
     const ladder = buildLimitLadder(proj, result, "Tower");
     expect(ladder.map((rung) => rung.label)).toEqual([
-      "machine count",
-      "naphtha supply",
-      "downstream satisfied",
+      "机器数量",
+      "naphtha供给",
+      "下游需求已满足",
     ]);
     expect(ladder[0]!.now).toBe(true);
     expect(ladder[1]!.pct).toBeCloseTo(180, 3);

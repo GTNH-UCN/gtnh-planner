@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../chrome/mod-panel.css";
 import { LoaderCircle, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +30,8 @@ import { Face } from "./LiveFaces";
  * never this plan. In the mod's panel skin, as the other boxes of its bar.
  */
 export function PlanShareDialog({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(dialogRef, { onClose, initialFocus: "#plan-share-search" });
   const user = useCommunityAuthStore((state) => state.user);
@@ -155,35 +159,32 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Plan together"
+        aria-label={tr("Plan together")} data-ui-label={"Plan together"}
         data-plan-share-dialog
         className="pn pn-skin"
       >
         <div className="pn-title">
-          <span>Plan together</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="pn-x" />
+          <span>{"" + tr("Plan together") + ""}</span>
+          <button type="button" onClick={onClose} aria-label={tr("Close")} data-ui-label={"Close"} className="pn-x" />
         </div>
         <div className="pn-body">
           {!user ? (
-            <p className="text-sm text-fg-muted">Sign in to invite.</p>
+            <p className="text-sm text-fg-muted">{"" + tr("Sign in to invite.") + ""}</p>
           ) : loadError ? (
             <p className="text-sm text-red-400">{loadError}</p>
           ) : !synced || !info ? (
             <p className="flex items-center gap-2 text-sm text-fg-muted">
-              <LoaderCircle className="h-4 w-4 animate-spin" /> Loading.
-            </p>
+              <LoaderCircle className="h-4 w-4 animate-spin" /> {"" + tr("Loading.") + " "}</p>
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-fg-muted">
-                Everyone here can edit the plan with you, live. Posting a copy to Community is
-                separate.
-              </p>
+                {"" + tr("Everyone here can edit the plan with you, live. Posting a copy to Community is separate.") + " "}</p>
               <ul className="space-y-1" data-plan-members>
                 <li className="flex items-center gap-2 text-sm">
                   <Face username={info.ownerName || "?"} color={colorFor(info.ownerId)} />
                   <span className="min-w-0 flex-1 truncate">
-                    {isOwner ? "You" : info.ownerName}
-                    <span className="ml-1 text-xs text-fg-muted">owner</span>
+                    {isOwner ? tr("You") : info.ownerName}
+                    <span className="ml-1 text-xs text-fg-muted">{tr("owner")}</span>
                   </span>
                 </li>
                 {members.map((member) => {
@@ -196,7 +197,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
                     >
                       <Face username={member.username} color={colorFor(member.id)} />
                       <span className="min-w-0 flex-1 truncate">
-                        {isMe ? "You" : member.username}
+                        {isMe ? tr("You") : member.username}
                       </span>
                       {isOwner ? (
                         <button
@@ -205,7 +206,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
                           onClick={() => void remove(member)}
                           className="rounded border border-line px-2 py-0.5 text-xs text-fg-subtle hover:border-line-strong hover:text-fg disabled:opacity-50"
                         >
-                          {busy === member.id ? "Removing" : "Remove"}
+                          {busy === member.id ? tr("Removing") : tr("Remove")}
                         </button>
                       ) : null}
                     </li>
@@ -215,8 +216,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
               {isOwner ? (
                 full ? (
                   <p className="text-xs text-fg-muted">
-                    A plan can be shared with {LIBRARY_MAX_MEMBERS} people at most.
-                  </p>
+                    {"" + tr("A plan can be shared with") + " "}{LIBRARY_MAX_MEMBERS} {"" + tr("people at most.") + " "}</p>
                 ) : (
                   <AccountSearch
                     exclude={new Set([info.ownerId, ...members.map((member) => member.id)])}
@@ -231,7 +231,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => void leave()}
                   className="rounded border border-red-800 px-3 py-1 text-sm text-red-300 hover:bg-red-950/50 disabled:opacity-50"
                 >
-                  {busy === "leave" ? "Leaving" : "Leave this plan"}
+                  {busy === "leave" ? tr("Leaving") : tr("Leave this plan")}
                 </button>
               )}
               {actionError ? <p className="text-sm text-red-400">{actionError}</p> : null}
@@ -253,6 +253,8 @@ function AccountSearch({
   busyId?: string;
   onPick: (account: PlanMember) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlanMember[]>();
   const [searching, setSearching] = useState(false);
@@ -300,8 +302,7 @@ function AccountSearch({
   return (
     <div className="space-y-1">
       <label className="block text-xs font-medium text-fg-muted" htmlFor="plan-share-search">
-        Add someone
-      </label>
+        {"" + tr("Add someone") + " "}</label>
       <input
         id="plan-share-search"
         ref={inputRef}
@@ -310,14 +311,14 @@ function AccountSearch({
           setQuery(event.target.value);
           setSearching(Boolean(event.target.value.trim()));
         }}
-        placeholder="Search by name"
+        placeholder={tr("Search by name")}
         autoComplete="off"
         maxLength={24}
         className="h-8 w-full rounded border border-line-strong bg-surface-sunken px-2 text-sm outline-none focus:border-cyan-600"
       />
-      {error ? <p className="text-xs text-red-400">{error}</p> : null}
+      {error ? <p className="text-xs text-red-400">{tr(error)}</p> : null}
       {typed && !searching && results && shown.length === 0 ? (
-        <p className="text-xs text-fg-muted">No one by that name.</p>
+        <p className="text-xs text-fg-muted">{"" + tr("No one by that name.") + ""}</p>
       ) : null}
       {shown.length > 0 ? (
         <ul className="max-h-48 space-y-0.5 overflow-y-auto" data-account-results>
@@ -336,7 +337,7 @@ function AccountSearch({
                 <Face username={account.username} color={colorFor(account.id)} />
                 <span className="min-w-0 flex-1 truncate">{account.username}</span>
                 <UserPlus className="h-3.5 w-3.5 text-fg-muted" aria-hidden />
-                <span className="sr-only">Add</span>
+                <span className="sr-only">{"" + tr("Add") + ""}</span>
               </button>
             </li>
           ))}

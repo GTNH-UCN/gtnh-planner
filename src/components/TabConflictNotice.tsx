@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { CopyCheck, X } from "lucide-react";
 import { useDesignStore } from "@/store/design-store";
 
@@ -9,6 +11,8 @@ import { useDesignStore } from "@/store/design-store";
  * tab's edits became a copy, so the notice says where each went.
  */
 export function TabConflictNotice() {
+  const localeRevision = useLocaleRevision();
+
   const conflict = useDesignStore((state) => state.tabConflict);
   const dismiss = useDesignStore((state) => state.dismissTabConflict);
   if (!conflict) {
@@ -21,13 +25,11 @@ export function TabConflictNotice() {
     >
       <CopyCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
       <p className="min-w-0 flex-1">
-        Another browser tab saved a newer version of &ldquo;{conflict.name}&rdquo;, so your edits
-        from this tab were kept as &ldquo;{conflict.copyName}&rdquo;. Nothing was lost.
-      </p>
+        {tr("Another browser tab saved a newer version of “")}{conflict.name}{tr("”, so your edits from this tab were kept as “")}{conflict.copyName}{tr("”. Nothing was lost.")}</p>
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss"
+        aria-label={tr("Dismiss")} data-ui-label={"Dismiss"}
         className="shrink-0 rounded p-0.5 text-amber-200 hover:bg-amber-900/60"
       >
         <X aria-hidden className="h-3.5 w-3.5" />

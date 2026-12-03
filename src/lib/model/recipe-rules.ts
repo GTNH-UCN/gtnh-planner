@@ -53,7 +53,8 @@ export function getRecipeMachineHandlers(
     const normalized = normalizeFusionHandler(normalizeMachineHandler(handler), recipe);
     const fusion = getFusionMachine(normalized.machineType);
     if (fusion && fusionMark !== undefined && fusion.mark < fusionMark) continue;
-    const familyId = `${normalized.kind ?? "single"}:${slug(normalized.label)}`;
+    const familyId = /^(?:single|machine):/.test(normalized.id)
+      ? normalized.id : `${normalized.kind ?? "single"}:${slug(normalized.label)}`;
     if (!handlersByFamily.has(familyId)) {
       handlersByFamily.set(familyId, normalized);
     }
@@ -69,7 +70,7 @@ export function getRecipeMachineHandlers(
 
   const baseMachineType = machineHandlerFamilyLabel(recipe.machineType);
   const fallback: MachineHandler = {
-    id: slug(baseMachineType),
+    id: slug(baseMachineType) || `map:${recipe.metadata?.recipeMapId ?? baseMachineType}`,
     label: baseMachineType,
     machineType: baseMachineType,
     minimumTier: recipe.minimumTier,
@@ -120,13 +121,14 @@ function autoWorkbenchHandler(): MachineHandler {
  * matches either pattern ("High Pressure Alloy Smelter" is the one steam
  * machine that omits the word steam).
  */
-export function isSteamMachineHandler(handler: Pick<MachineHandler, "label">): boolean {
-  return /\bsteam\b/i.test(handler.label) || /\bhigh pressure\b/i.test(handler.label);
+export function isSteamMachineHandler(handler: Pick<MachineHandler, "label"> & Partial<Pick<MachineHandler, "machineType">>): boolean {
+  const name = handler.machineType ?? handler.label;
+  return /\bsteam\b/i.test(name) || /\bhigh pressure\b/i.test(name);
 }
 
 /** The steel-cased half of the steam line: twice the speed, twice the steam. */
-export function isHighPressureSteamHandler(handler: Pick<MachineHandler, "label">): boolean {
-  return /\bhigh pressure\b/i.test(handler.label);
+export function isHighPressureSteamHandler(handler: Pick<MachineHandler, "label"> & Partial<Pick<MachineHandler, "machineType">>): boolean {
+  return /\bhigh pressure\b/i.test(handler.machineType ?? handler.label);
 }
 
 /**
@@ -175,7 +177,7 @@ export function getSelectedMachineHandler(
   node: Pick<FactoryNode, "machineHandlerId">,
 ): MachineHandler {
   const handlers = getRecipeMachineHandlers(recipe);
-  return handlers.find((handler) => handler.id === node.machineHandlerId) ?? handlers[0];
+  return handlers.find((handler) => (handler.id === node.machineHandlerId || handler.legacyIds?.includes(node.machineHandlerId ?? ""))) ?? handlers[0];
 }
 
 export function applyMachineHandlerToRecipe(
@@ -190,7 +192,7 @@ export function applyMachineHandlerToRecipe(
     return recipe;
   }
   const handlers = getRecipeMachineHandlers(recipe);
-  const handler = handlers.find((entry) => entry.id === node.machineHandlerId) ?? handlers[0];
+  const handler = handlers.find((entry) => (entry.id === node.machineHandlerId || entry.legacyIds?.includes(node.machineHandlerId ?? ""))) ?? handlers[0];
   const machineConfigControls = handler.machineConfigControls ?? recipe.machineConfigControls;
   // Oracle runtime variants are computed in-game for the recipe map's
   // default machine; a different selected machine must fall back to the
@@ -221,6 +223,7 @@ export function applyMachineHandlerToRecipe(
     ...recipe,
     runtimeCalculation,
     machineType: handler.machineType,
+    machineDisplayName: handler.label,
     minimumTier: tgs ? "LV" : minimumTier,
     maximumTier: handler.maximumTier,
     availableTiers: handler.availableTiers,
@@ -527,7 +530,7 @@ const MACHINE_HANDLER_FAMILY_ALIASES = new Map([
 ]);
 
 function slug(value: string): string {
-  return normalizeRecipeMapName(value).replace(/[^a-z0-9]+/g, "-");
+  return normalizeRecipeMapName(value).replace(/[^\p{L}\p{N}]+/gu, "-");
 }
 
 function normalizeMachineLabel(value: string): string {
@@ -540,7 +543,7 @@ function normalizeRecipeMapName(recipeMap: string): string {
     .toLowerCase()
     .replace(/\brecipes?\b/g, "")
     .replace(/\brecipe\s+map\b/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

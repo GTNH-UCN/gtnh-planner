@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./rail.css";
 import { fluidSwatchStyle } from "../fluid-swatch";
 import { wheelChangesValues } from "@/lib/device-settings";
@@ -146,6 +148,8 @@ function powerIcon(sourceId: string) {
 }
 
 export function ResourceGlyph({ line }: { line: Pick<RailLine, "resource" | "energy"> }) {
+  const localeRevision = useLocaleRevision();
+
   if (line.energy) {
     return (
       <span className="rail-icon" style={{ background: "#7a5a12" }}>
@@ -164,7 +168,7 @@ export function ResourceGlyph({ line }: { line: Pick<RailLine, "resource" | "ene
       <span
         className="rail-icon rail-swatch"
         role="img"
-        aria-label={resource.displayName}
+        aria-label={resource.displayName} data-ui-label={resource.displayName}
         style={fluidSwatchStyle({ ...resource, dominantColor: color })}
       />
     );
@@ -202,6 +206,8 @@ export function OverviewRail({
   open,
   onOpen,
 }: { forceOpen?: boolean; side?: "left" | "right"; open?: boolean; onOpen?: () => void } = {}) {
+  const localeRevision = useLocaleRevision();
+
   const view = useRailView();
   if (!(open ?? view.open) && !forceOpen) return <FoldedStrip side={side} onOpen={onOpen} />;
   // A phone's drawer keeps the lines as they were; a column follows the width the player gave it.
@@ -209,9 +215,11 @@ export function OverviewRail({
 }
 
 function FoldedStrip({ side, onOpen }: { side: "left" | "right"; onOpen?: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <ColumnStrip
-      label="OVERVIEW"
+      label={tr("OVERVIEW")}
       open="Open the overview"
       side={side}
       helpAnchor="overview-rail"
@@ -242,27 +250,31 @@ export function ColumnStrip({
   helpAnchor?: string;
   onOpen: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="rail-strip"
       role="button"
       tabIndex={0}
-      aria-label={open}
+      aria-label={tr(open)} data-ui-label={open}
       data-side={side}
       data-help-anchor={helpAnchor}
       onClick={onOpen}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") onOpen();
       }}
-      {...tipProps(`rail|open|${label}`, () => ({ title: open }))}
+      {...tipProps(`rail|open|${label}`, () => ({ title: tr(open) }))}
     >
       <FoldGlyph direction={side === "left" ? "right" : "left"} />
-      <span className="rail-strip-label">{label}</span>
+      <span className="rail-strip-label">{tr(label)}</span>
     </div>
   );
 }
 
 function OpenRail({ side, fitWidth }: { side: "left" | "right"; fitWidth: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const view = useRailView();
   const { rail, spares } = useRailData();
@@ -297,7 +309,7 @@ function OpenRail({ side, fitWidth }: { side: "left" | "right"; fitWidth: boolea
   const folded = useMemo(() => new Set(view.folded), [view.folded]);
   const layout = useMemo(
     () => layoutRail({ rail, spares, filter, folded, peak }),
-    [rail, spares, filter, folded, peak],
+    [rail, spares, filter, folded, peak, localeRevision],
   );
 
   useEffect(
@@ -411,23 +423,23 @@ function OpenRail({ side, fitWidth }: { side: "left" | "right"; fitWidth: boolea
       }}
     >
       <div className="rail-head">
-        <span className="rail-head-title">OVERVIEW</span>
+        <span className="rail-head-title">{"" + tr("OVERVIEW") + ""}</span>
         <RailKey
-          label="Fold the overview"
+          label={tr("Fold the overview")}
           className="rail-key-fold"
           onClick={() => writeRailView({ open: false })}
-          tip={() => ({ title: "Fold the overview" })}
+          tip={() => ({ title: tr("Fold the overview") })}
         >
           <FoldGlyph direction={side} />
         </RailKey>
       </div>
       <input
         className="rail-filter"
-        placeholder="Filter resources..."
+        placeholder={tr("Filter resources...")}
         value={filter}
         spellCheck={false}
         onChange={(event) => setFilter(event.target.value)}
-        aria-label="Filter resources"
+        aria-label={tr("Filter resources")} data-ui-label={"Filter resources"}
       />
       <div
         ref={scroller}
@@ -472,12 +484,14 @@ const ItemView = memo(function ItemView({
   euText: string;
   peak: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { item } = placed;
   switch (item.t) {
     case "section":
       return <SectionBar item={item} euText={euText} peak={peak} />;
     case "empty":
-      return <div className="rail-empty">{item.text}</div>;
+      return <div className="rail-empty">{tr(item.text)}</div>;
     case "line":
       return <LineRow item={item} state={state} />;
     case "spare":
@@ -485,7 +499,7 @@ const ItemView = memo(function ItemView({
     case "power":
       return (
         <div className="rail-power" style={{ height: placed.height }}>
-          <span style={{ color: CC.muted }}>{item.label}</span>
+          <span style={{ color: CC.muted }}>{tr(item.label)}</span>
           <b
             style={{
               color: item.label === "Made" ? "#FCD34D" : item.value >= 0 ? CC.ok : CC.red,
@@ -514,6 +528,8 @@ function SectionBar({
   euText: string;
   peak: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const shown = item.shown !== item.count;
   const filtering = shown;
   return (
@@ -529,13 +545,13 @@ function SectionBar({
         if (event.key === "Enter" || event.key === " ") toggleRailSection(item.id);
       }}
       {...tipProps(`sec|${item.id}`, () => ({
-        title: item.id,
-        actions: [{ input: "left", label: "Fold or unfold" }],
+        title: tr(item.id),
+        actions: [{ input: "left", label: tr("Fold or unfold") }],
       }))}
     >
       <span className="rail-sec-tri" />
       <span className="rail-sec-title" style={{ color: INK[item.id] }}>
-        {item.id}
+        {tr(item.id)}
       </span>
       <span className="rail-sec-badge">
         {filtering ? `${item.shown} / ${item.count}` : item.count}
@@ -545,23 +561,23 @@ function SectionBar({
           <>
             <span>{euText}</span>
             <RailKey
-              label={peak ? "Peak power" : "Average power"}
+              label={peak ? tr("Peak power") : tr("Average power")}
               onClick={() => writeWorkspaceView({ averageMachineDraw: peak })}
               onContext={() => writeWorkspaceView({ averageMachineDraw: peak })}
               tip={() => ({
-                title: peak ? "Peak power" : "Average power",
+                title: peak ? tr("Peak power") : tr("Average power"),
                 notes: [
                   {
                     text: peak
-                      ? "Every machine running at once."
-                      : "Machines running only as much as the plan needs.",
+                      ? tr("Every machine running at once.")
+                      : tr("Machines running only as much as the plan needs."),
                     tone: "muted",
                   },
                 ],
-                actions: [{ input: "left", label: peak ? "Show the average" : "Show the peak" }],
+                actions: [{ input: "left", label: peak ? tr("Show the average") : tr("Show the peak") }],
               })}
             >
-              {peak ? "Peak" : "Avg"}
+              {peak ? tr("Peak") : tr("Avg")}
             </RailKey>
           </>
         ) : item.id === "INTERNAL" ? null : (
@@ -581,8 +597,8 @@ function lineTip(line: RailLine, text: string): TipContent {
     title: line.label,
     sub: text,
     actions: [
-      { input: "left", label: "Go to the cards that make or use it, one by one" },
-      { input: "right", label: "Find public plans that make it" },
+      { input: "left", label: tr("Go to the cards that make or use it, one by one") },
+      { input: "right", label: tr("Find public plans that make it") },
     ],
   };
 }
@@ -594,6 +610,8 @@ const LineRow = memo(function LineRow({
   item: Extract<Placed["item"], { t: "line" }>;
   state: RailState;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { line, section, amount, setters } = item;
   const [hot, setHot] = useState(false);
   const setHovered = useFactoryStore((s) => s.setHoveredFlowResourceKey);
@@ -696,6 +714,8 @@ function SetterControls({
   line: RailLine;
   state: RailState;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return setter.type === "drawer" ? (
     <DrawerControls drawer={setter} line={line} state={state} />
   ) : (
@@ -712,6 +732,8 @@ function DrawerControls({
   line: RailLine;
   state: RailState;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const mult = rateMultiplierForKind(line.kind);
   const key = `drawer:${drawer.id}`;
   const wheeled = state.wheeled[key];
@@ -724,7 +746,7 @@ function DrawerControls({
       <RuleKey
         mark={mark}
         tone={drawer.rule === "ignore" ? "muted" : "gold"}
-        label={`Rule of the ${line.label} drawer`}
+        label={trf`Rule of the ${line.label} drawer`}
         onClick={(event) => {
           event.stopPropagation();
           const rect = event.currentTarget.getBoundingClientRect();
@@ -740,19 +762,19 @@ function DrawerControls({
         }}
         onWheel={(direction) => stepDrawerRule(drawer, direction)}
         tip={() => ({
-          title: "Rule",
-          sub: RULE_NAME[drawer.rule],
+          title: tr("Rule"),
+          sub: tr(RULE_NAME[drawer.rule]),
           notes: [{ text: ruleMeaning(drawer), tone: "muted" }],
           actions: [
-            { input: "left", label: "Pick" },
-            { input: "right", label: "Previous" },
-            { input: "wheel", label: "Next or previous" },
-            { input: "middle", label: "Clear" },
+            { input: "left", label: tr("Pick") },
+            { input: "right", label: tr("Previous") },
+            { input: "wheel", label: tr("Next or previous") },
+            { input: "middle", label: tr("Clear") },
           ],
         })}
       />
       <RateBox
-        label={`Rate of the ${line.label} drawer`}
+        label={trf`Rate of the ${line.label} drawer`}
         text={formatCompact(shown)}
         gold={set}
         unmet={drawer.unmet}
@@ -771,22 +793,22 @@ function DrawerControls({
           )
         }
         tip={() => ({
-          title: set ? "Target rate" : "No rate yet",
+          title: set ? tr("Target rate") : tr("No rate yet"),
           rows: set
             ? [
                 [
-                  RULE_NAME[drawer.rule],
+                  tr(RULE_NAME[drawer.rule]),
                   `${formatCompact(shown)} ${rateSuffixForKind(line.kind).trim()}`,
                 ],
               ]
             : undefined,
           notes: drawer.unmet
-            ? [{ text: "The plan cannot reach this rate.", tone: "red" }]
+            ? [{ text: tr("The plan cannot reach this rate."), tone: "red" }]
             : undefined,
           actions: [
-            { input: "left", label: "Type it (2.5k, 1/3)" },
-            { input: "wheel", label: "+1, Ctrl 10, Shift 100" },
-            { input: "middle", label: "Clear" },
+            { input: "left", label: tr("Type it (2.5k, 1/3)") },
+            { input: "wheel", label: tr("+1, Ctrl 10, Shift 100") },
+            { input: "middle", label: tr("Clear") },
           ],
         })}
       />
@@ -795,53 +817,55 @@ function DrawerControls({
 }
 
 function ruleMeaning(drawer: RailDrawer): string {
-  const verb = drawer.source ? "draws from it" : "puts in it";
+  const verb = tr(drawer.source ? "draws from it" : "puts in it");
   switch (drawer.rule) {
     case "ignore":
-      return `No target: the plan ${verb} whatever it needs.`;
+      return trf`No target: the plan ${verb} whatever it needs.`;
     case "at-least":
-      return `The plan ${verb} at least the rate.`;
+      return trf`The plan ${verb} at least the rate.`;
     case "exact":
-      return `The plan ${verb} exactly the rate.`;
+      return trf`The plan ${verb} exactly the rate.`;
     case "at-most":
-      return `The plan ${verb} no more than the rate.`;
+      return trf`The plan ${verb} no more than the rate.`;
   }
 }
 
 function PortControls({ pin, line, state }: { pin: RailPin; line: RailLine; state: RailState }) {
+  const localeRevision = useLocaleRevision();
+
   const mult = rateMultiplierForKind(line.kind);
   const key = `port:${pin.nodeId}:${pin.handle}`;
   const wheeled = state.wheeled[key];
   const perSecond = wheeled ?? pin.ratePerSecond;
   const shown = perSecond * mult;
-  const side = pin.output ? "output" : "input";
+  const side = tr(pin.output ? "output" : "input");
   return (
     <>
       <RuleKey
         mark="="
         tone="gold"
-        label={`Release the ${pin.machine}'s ${side}`}
+        label={trf`Release the ${pin.machine}'s ${side}`}
         onClick={(event) => {
           event.stopPropagation();
           setPortRate(pin.nodeId, pin.handle, 0);
         }}
         onMiddle={() => setPortRate(pin.nodeId, pin.handle, 0)}
         tip={() => ({
-          title: `Set on the ${pin.machine}'s ${side}`,
+          title: trf`Set on the ${pin.machine}'s ${side}`,
           notes: [
             {
-              text: `The machine runs so this ${side} ${pin.output ? "gives" : "takes"} exactly it.`,
+              text: trf`The machine runs so this ${side} ${tr(pin.output ? "gives" : "takes")} exactly it.`,
               tone: "muted",
             },
           ],
           actions: [
-            { input: "left", label: "Let the plan decide" },
-            { input: "middle", label: "Clear" },
+            { input: "left", label: tr("Let the plan decide") },
+            { input: "middle", label: tr("Clear") },
           ],
         })}
       />
       <RateBox
-        label={`Rate set on the ${pin.machine}'s ${side}`}
+        label={trf`Rate set on the ${pin.machine}'s ${side}`}
         text={formatCompact(shown)}
         gold
         editing={state.editing === key}
@@ -859,11 +883,11 @@ function PortControls({ pin, line, state }: { pin: RailPin; line: RailLine; stat
           )
         }
         tip={() => ({
-          title: `Rate set on the ${pin.machine}'s ${side}`,
+          title: trf`Rate set on the ${pin.machine}'s ${side}`,
           actions: [
-            { input: "left", label: "Type it (2.5k, 1/3)" },
-            { input: "wheel", label: "+1, Ctrl 10, Shift 100" },
-            { input: "middle", label: "Clear" },
+            { input: "left", label: tr("Type it (2.5k, 1/3)") },
+            { input: "wheel", label: tr("+1, Ctrl 10, Shift 100") },
+            { input: "middle", label: tr("Clear") },
           ],
         })}
       />
@@ -881,26 +905,28 @@ function OpenLineControls({
   sources: boolean;
   state: RailState;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const mult = rateMultiplierForKind(line.kind);
   const key = `line:${sources ? "in" : "out"}:${line.key}`;
   const only = line.open.length === 1 ? line.open[0]! : undefined;
-  const side = sources ? "input" : "output";
+  const side = tr(sources ? "input" : "output");
   const tip = (): TipContent => ({
-    title: "Rate: the plan decides",
+    title: tr("Rate: the plan decides"),
     notes: [
       {
         text: only
-          ? `Sets the ${only.machine}'s ${side}, as on its card.`
-          : `Makes a drawer for it, wired to the ${line.open.length} ${side}s waiting for it.`,
+          ? trf`Sets the ${only.machine}'s ${side}, as on its card.`
+          : trf`Makes a drawer for it, wired to the ${line.open.length} ${side}s waiting for it.`,
         tone: "muted",
       },
     ],
     actions: only
       ? [
-          { input: "left", label: "Type it (2.5k, 1/3)" },
-          { input: "wheel", label: "+1, Ctrl 10, Shift 100" },
+          { input: "left", label: tr("Type it (2.5k, 1/3)") },
+          { input: "wheel", label: tr("+1, Ctrl 10, Shift 100") },
         ]
-      : [{ input: "left", label: "Type it (2.5k, 1/3)" }],
+      : [{ input: "left", label: tr("Type it (2.5k, 1/3)") }],
   });
   const wheeled = state.wheeled[key];
   return (
@@ -908,7 +934,7 @@ function OpenLineControls({
       <RuleKey
         mark="~"
         tone="muted"
-        label={`Rate of ${line.label}: the plan decides`}
+        label={trf`Rate of ${line.label}: the plan decides`}
         onClick={(event) => {
           event.stopPropagation();
           state.edit(key);
@@ -916,7 +942,7 @@ function OpenLineControls({
         tip={tip}
       />
       <RateBox
-        label={`Set a rate for ${line.label}`}
+        label={trf`Set a rate for ${line.label}`}
         text={wheeled !== undefined ? formatCompact(wheeled * mult) : ""}
         gold={wheeled !== undefined && wheeled > 0}
         editing={state.editing === key}
@@ -954,13 +980,15 @@ function RuleMenu({
   y: number;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // The board's own menu, so it follows the interface zoom as every other menu does.
   return (
-    <BoardMenu x={x} y={y} label="Rule" width={210} onClose={onClose}>
+    <BoardMenu x={x} y={y} label={tr("Rule")} width={210} onClose={onClose}>
       {RULE_STEPS.map((rule) => (
         <MenuRow
           key={rule}
-          label={RULE_NAME[rule]}
+          label={tr(RULE_NAME[rule])}
           detail={RULE_MARK[rule]}
           checked={rule === drawer.rule}
           onClick={() => {
@@ -978,6 +1006,8 @@ function RuleMenu({
 // ---------------------------------------------------------------------------
 
 function MachineGlyph({ entry }: { entry: RailMachine }) {
+  const localeRevision = useLocaleRevision();
+
   const icons = useMachineHandlerIcons();
   const icon = entry.powerSourceId ? powerIcon(entry.powerSourceId) : icons.get(entry.handlerId);
   if (!icon) return <span className="rail-icon" />;
@@ -997,6 +1027,8 @@ function MachineGlyph({ entry }: { entry: RailMachine }) {
 }
 
 function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
+  const localeRevision = useLocaleRevision();
+
   const [hot, setHot] = useState(false);
   const go = () =>
     walkCards(
@@ -1020,8 +1052,8 @@ function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
         () => ({
           title: name,
           actions: [
-            { input: "left", label: "Go to its cards one by one" },
-            { input: "middle", label: "Go to its cards one by one" },
+            { input: "left", label: tr("Go to its cards one by one") },
+            { input: "middle", label: tr("Go to its cards one by one") },
           ],
         }),
         { enter: () => setHot(true), leave: () => setHot(false) },
@@ -1042,6 +1074,8 @@ function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
  * click, a wheel step or a typed amps value writes exactly what it does on the card.
  */
 function MachineChips({ nodeId }: { nodeId: string }) {
+  const localeRevision = useLocaleRevision();
+
   const projectNode = useFactoryStore((s) => s.project.nodes.find((n) => n.id === nodeId));
   const recipe = useFactoryStore((s) =>
     s.project.recipes.find((r) => r.id === s.project.nodes.find((n) => n.id === nodeId)?.recipeId),
@@ -1052,6 +1086,8 @@ function MachineChips({ nodeId }: { nodeId: string }) {
 }
 
 function MachineChipsFor({ data }: { data: RecipeNodeData }) {
+  const localeRevision = useLocaleRevision();
+
   const { view, actions } = useCleanCardModel(data, false);
   const nodeId = view.nodeId;
   const always = () => true;
@@ -1092,6 +1128,8 @@ const MachineRow = memo(function MachineRow({
   peak: boolean;
   state: RailState;
 }) {
+  const localeRevision = useLocaleRevision();
+
   useFontEpoch();
   const railWidth = useContext(RailWidthContext);
   const [hot, setHot] = useState(false);
@@ -1141,13 +1179,13 @@ const MachineRow = memo(function MachineRow({
   const lines: TipContent = {
     title: entry.label,
     sub: upTo && entry.pinned
-      ? `${machinesText(entry.count)} of ${machinesText(entry.pin!)} machines`
-      : `${machinesText(entry.count)} machines${entry.pinned ? " (exactly)" : ""}`,
+      ? trf`${machinesText(entry.count)} of ${machinesText(entry.pin!)} machines`
+      : trf`${machinesText(entry.count)} machines${entry.pinned ? tr(" (exactly)") : ""}`,
     notes: [
       ...(upTo && entry.upTo?.reason
         ? [
             {
-              text: `${UP_TO_WORD[entry.upTo.reason]}. ${upToSentence(entry.upTo) ?? ""}`.trim(),
+              text: `${tr(UP_TO_WORD[entry.upTo.reason])}. ${upToSentence(entry.upTo) ?? ""}`.trim(),
               tone: "muted" as const,
             },
           ]
@@ -1155,15 +1193,15 @@ const MachineRow = memo(function MachineRow({
       ...(eu
         ? [
             {
-              text: `${eu} ${peak ? "peak" : "average"}`,
+              text: `${eu} ${tr(peak ? "peak" : "average")}`,
               tone: tooLow ? ("red" as const) : ("muted" as const),
             },
           ]
         : []),
     ],
     actions: [
-      { input: "left", label: "Go to the card" },
-      ...(TASKS_ENABLED ? [{ input: "right" as const, label: "Add to a task" }] : []),
+      { input: "left", label: tr("Go to the card") },
+      ...(TASKS_ENABLED ? [{ input: "right" as const, label: tr("Add to a task") }] : []),
     ],
   };
   return (
@@ -1214,7 +1252,7 @@ const MachineRow = memo(function MachineRow({
             // ≤ Up to (a count wheeled onto Any is Up to), = Exactly, ~ Any.
             mark={entry.rule === "exact" ? "=" : upTo || set ? "≤" : "~"}
             tone={set ? "gold" : "muted"}
-            label={`Pin the ${entry.label}`}
+            label={trf`Pin the ${entry.label}`}
             onClick={(event) => {
               event.stopPropagation();
               togglePin();
@@ -1226,34 +1264,34 @@ const MachineRow = memo(function MachineRow({
             tip={() =>
               entry.pinned
                 ? {
-                    title: PIN_RULE_LABEL[entry.rule],
+                    title: tr(PIN_RULE_LABEL[entry.rule]),
                     notes: [
                       {
                         text: upTo
-                          ? `Never more than ${machinesText(entry.pin!)}.`
-                          : `Exactly ${machinesText(entry.pin!)}.`,
+                          ? trf`Never more than ${machinesText(entry.pin!)}.`
+                          : trf`Exactly ${machinesText(entry.pin!)}.`,
                         tone: "muted",
                       },
                     ],
                     actions: [
-                      { input: "left", label: upTo ? "Make it exact" : "Let the plan decide" },
-                      { input: "middle", label: "Let the plan decide" },
+                      { input: "left", label: upTo ? tr("Make it exact") : tr("Let the plan decide") },
+                      { input: "middle", label: tr("Let the plan decide") },
                     ],
                   }
                 : {
-                    title: PIN_RULE_LABEL[entry.rule],
+                    title: tr(PIN_RULE_LABEL[entry.rule]),
                     notes: [
                       {
-                        text: "The plan decides how many.",
+                        text: tr("The plan decides how many."),
                         tone: "muted",
                       },
                     ],
-                    actions: [{ input: "left", label: `Pin it at ${base}` }],
+                    actions: [{ input: "left", label: trf`Pin it at ${base}` }],
                   }
             }
           />
           <RateBox
-            label={`Pinned count of the ${entry.label}`}
+            label={trf`Pinned count of the ${entry.label}`}
             text={machinesText(shownPin)}
             gold={set}
             editing={state.editing === countKey}
@@ -1277,11 +1315,11 @@ const MachineRow = memo(function MachineRow({
             onLive={(value) => pinCount(entry.nodeId, value)}
             onRevert={() => restorePin(entry.nodeId, opened.current)}
             tip={() => ({
-              title: "Machine count",
+              title: tr("Machine count"),
               actions: [
-                { input: "left", label: "Type a pinned count" },
-                { input: "wheel", label: "One more or fewer (below one unpins)" },
-                { input: "middle", label: "Let the plan decide" },
+                { input: "left", label: tr("Type a pinned count") },
+                { input: "wheel", label: tr("One more or fewer (below one unpins)") },
+                { input: "middle", label: tr("Let the plan decide") },
               ],
             })}
           />

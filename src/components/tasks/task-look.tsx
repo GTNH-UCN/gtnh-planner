@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import { inkOn } from "@/components/live/LiveFaces";
 import { PixelRuns } from "@/components/chrome/pixel-icons";
@@ -51,6 +53,8 @@ export function PriorityIcon({
   priority: PlanTaskPriority;
   className?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <PixelRuns
       runs={priority === "high" ? ARROW_UP : priority === "low" ? ARROW_DOWN : BAR}
@@ -63,6 +67,8 @@ export function PriorityIcon({
 }
 
 export function StatusDot({ status, size = 6 }: { status: PlanTaskStatus; size?: number }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span
       className="tb-dot"
@@ -74,6 +80,8 @@ export function StatusDot({ status, size = 6 }: { status: PlanTaskStatus; size?:
 
 /** Dots across for a task's days in its column: 3 by 3 with 2 between, one a day to four, none in Done. */
 export function TimeDots({ task }: { task: PlanTask }) {
+  const localeRevision = useLocaleRevision();
+
   const count = timeDotCount(task);
   if (count === 0) {
     return null;
@@ -107,12 +115,14 @@ export function initialsFor(name: string | undefined): string {
 
 /** Someone's face: their initials on their colour, square with its corners cut, 12 high. */
 export function TaskFace({ id, name }: { id: string; name: string | undefined }) {
+  const localeRevision = useLocaleRevision();
+
   const color = colorFor(id);
   return (
     <span
       className="tb-face"
       style={{ background: color, color: inkOn(color) }}
-      title={name ?? "Someone"}
+      title={name ?? tr("Someone")}
     >
       {initialsFor(name)}
     </span>
@@ -126,6 +136,8 @@ export function TaskFaces({
   ids: readonly string[];
   nameOf: (id: string) => string | undefined;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (ids.length === 0) {
     return null;
   }

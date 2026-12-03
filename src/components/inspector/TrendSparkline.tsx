@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useId, useRef, useState } from "react";
 import { formatCompact } from "@/lib/model";
 import { useBoardMotion, useMotionPoints, useMotionValue } from "@/components/flow/board-motion";
@@ -31,6 +33,8 @@ export function TrendSparkline({
   /** Applied to the readout only; the shape is scale-free. */
   multiplier: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const gradientId = useId();
   const hostRef = useRef<HTMLDivElement>(null);
   const [hoverIndex, setHoverIndex] = useState<number>();
@@ -75,8 +79,7 @@ export function TrendSparkline({
         style={{ height }}
         className="flex items-center justify-center text-[10px] text-fg-muted"
       >
-        Edit the board to start the chart
-      </div>
+        {"" + tr("Edit the board to start the chart") + " "}</div>
     );
   }
 
@@ -180,8 +183,7 @@ export function TrendSparkline({
       */}
       {hoverIndex === undefined ? (
         <span className="pointer-events-none absolute left-0 top-0 text-[10px] tabular-nums text-fg-muted">
-          {series.length} edits
-        </span>
+          {series.length}{" " + tr("edits")}</span>
       ) : (
         <span
           className="pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded bg-surface-sunken/90 px-1 text-[10px] font-bold tabular-nums"

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import type { MachineHandler } from "@/lib/model/types";
 import { ArtBox } from "./ArtBox";
@@ -27,13 +29,15 @@ export function MachineListMenu({
   onUse: (id: string) => void;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const entries = useMachineHandlerIconEntries();
   const mapIcons = useRecipeMapIcons();
   const ordered = useMemo(() => orderMachineHandlers(handlers), [handlers]);
   const mapIcon = mapIcons.get(recipeMap) as MachineHandlerIcon | undefined;
   return (
-    <MenuPortal anchor={anchor} width={381} maxHeight={533} label="Machines that run this recipe" onClose={onClose}>
-      <div className="cm-head">Machines that run this recipe</div>
+    <MenuPortal anchor={anchor} width={381} maxHeight={533} label={tr("Machines that run this recipe")} onClose={onClose}>
+      <div className="cm-head">{"" + tr("Machines that run this recipe") + ""}</div>
       <div className="cm-scroll">
         {ordered.map((handler) => {
           const own = machineIconAtTier(entries.get(handler.id), handler.minimumTier);

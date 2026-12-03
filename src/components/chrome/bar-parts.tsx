@@ -1,5 +1,7 @@
 "use client";
 
+import { sourcePhrase } from "@/lib/i18n";
+
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { activateOnKey } from "@/lib/hooks/button-keys";
 import { playBoardSound } from "@/lib/board-sounds";
@@ -50,7 +52,7 @@ export function BarKey({
     <div
       role="button"
       tabIndex={off ? -1 : 0}
-      aria-label={ariaLabel ?? label ?? id}
+      aria-label={ariaLabel ?? label ?? id} data-ui-label={sourcePhrase(ariaLabel ?? label ?? id)}
       aria-haspopup={menuAnchor ? "menu" : undefined}
       aria-expanded={menuAnchor ? Boolean(open) : undefined}
       onKeyDown={activateOnKey}

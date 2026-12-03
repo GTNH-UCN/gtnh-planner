@@ -1,3 +1,4 @@
+import { trf } from "@/lib/i18n";
 /**
  * Hops: where a wire crosses one drawn behind it, it lifts over in a bump -
  * the schematic jumper that makes a crossing read as "these do not meet"

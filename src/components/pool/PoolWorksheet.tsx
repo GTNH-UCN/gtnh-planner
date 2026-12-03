@@ -1,4 +1,6 @@
 "use client";
+import { resourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { targetStatus } from "./target-status";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { TargetRateHelp } from "./TargetRateHelp";
@@ -23,7 +25,7 @@ import {
 } from "react";
 import { ChevronDown, Copy, Plus, RefreshCw, Search, Settings, Trash2, X } from "lucide-react";
 import { useFactoryStore, useRateDisplayUnits } from "@/store/factory-store";
-import { resourceLabel, isCropProductionRecipe } from "@/lib/model";
+import { isCropProductionRecipe } from "@/lib/model";
 import { isCustomRateRecipe } from "@/lib/model/custom-rate";
 import { type MachineListEntry } from "@/lib/model/machine-list";
 import type { ResourceAmount, FactoryStorage, ProductionGroup } from "@/lib/model/types";
@@ -70,6 +72,8 @@ import "./pool-worksheet.css";
 import "./pool-worksheet-density.css";
 
 export function PoolWorksheet() {
+  const localeRevision = useLocaleRevision();
+
   const summaryId = useId();
   const targetHelp = useRef<HTMLElement>(null);
   const targetHelpButton = useRef<HTMLButtonElement>(null);
@@ -161,7 +165,7 @@ export function PoolWorksheet() {
   }, []);
   const workspace = useWorkspaceView();
   const savedOrder = (kind: string) => workspace.poolWorksheetOrder[`${project.id}:${kind}`] ?? [];
-  const groups = useMemo(() => buildWorksheetGroups(project, result), [project, result]);
+  const groups = useMemo(() => buildWorksheetGroups(project, result), [project, result, localeRevision]);
   // Keep numeric/status columns aligned without reserving space for values
   // this plan does not display. Observe the content, not its allocated cell.
   useLayoutEffect(() => {
@@ -362,7 +366,7 @@ export function PoolWorksheet() {
       <tbody key={group.id} className="pool-group-frame">
         <tr>
           <td colSpan={10}>
-            <table className="pool-sheet-table" aria-label={"Recipes in " + group.name}>
+            <table className="pool-sheet-table" aria-label={tr("Recipes in ") + group.name} data-ui-label={"Recipes in " + group.name}>
               <colgroup>
                 <col className="pool-col-picture" />
                 <col className="pool-col-machine" />
@@ -391,7 +395,7 @@ export function PoolWorksheet() {
       data-viewer-inspect
       data-pool-worksheet
       className="pool-worksheet pool-worksheet--dense nodrag nopan nowheel"
-      aria-label="Pool worksheet"
+      aria-label={tr("Pool worksheet")} data-ui-label={"Pool worksheet"}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.stopPropagation()}
@@ -430,22 +434,22 @@ export function PoolWorksheet() {
                   <div className="pool-products-scroll">
                     <table
                       className="pool-summary-table pool-products-table"
-                      aria-label="Pool products"
+                      aria-label={tr("Pool products")} data-ui-label={"Pool products"}
                     >
                       <thead>
                         <tr className="pool-rates-columns">
-                          <th scope="col" className="pool-rates-name-heading"><div className="pool-overview-title"><h3>Desired rates</h3>{!readOnly ? <span className="pool-drop-hint">(Drag items here)</span> : null}</div></th>
-                          <th scope="col">Rule</th>
-                          <th scope="col" title="Positive amounts set output goals; negative amounts set input goals.">Target (±)</th>
-                          <th scope="col">Actual</th>
-                          <th scope="col">Status</th>
-                          <th scope="col"><span className="sr-only">Actions</span>{!readOnly ? <AddPoolProduct /> : null}</th>
+                          <th scope="col" className="pool-rates-name-heading"><div className="pool-overview-title"><h3>{"" + tr("Desired rates") + ""}</h3>{!readOnly ? <span className="pool-drop-hint">{"" + tr("(Drag items here)") + ""}</span> : null}</div></th>
+                          <th scope="col">{"" + tr("Rule") + ""}</th>
+                          <th scope="col" title={tr("Positive amounts set output goals; negative amounts set input goals.")}>{"" + tr("Target (±)") + ""}</th>
+                          <th scope="col">{"" + tr("Actual") + ""}</th>
+                          <th scope="col">{"" + tr("Status") + ""}</th>
+                          <th scope="col"><span className="sr-only">{"" + tr("Actions") + ""}</span>{!readOnly ? <AddPoolProduct /> : null}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {products.length === 0 ? (
                           <tr className="pool-rates-empty"><td colSpan={6}>
-                            <p>{readOnly ? "No desired rates set" : "Drag items here or press +"}</p>
+                            <p>{readOnly ? tr("No desired rates set") : tr("Drag items here or press +")}</p>
                           </td></tr>
                         ) : null}
                         {products.map((storage) => (
@@ -455,25 +459,25 @@ export function PoolWorksheet() {
                     </table>
                   </div>
                 </ProductsPane>
-                {helpTarget ? <section ref={targetHelp} tabIndex={-1} className="pool-target-popover pool-target-help" aria-label="Target explanation">
+                {helpTarget ? <section ref={targetHelp} tabIndex={-1} className="pool-target-popover pool-target-help" aria-label={tr("Target explanation")} data-ui-label={"Target explanation"}>
                   <TargetRateHelp storage={helpTarget} input={isInputRate(helpTarget, roles.get(helpTarget.id))} result={result.storages[helpTarget.id]} project={project} />
                 </section> : null}
               </div>
               <WorksheetPower
                 entries={groups.flatMap((entry) => (entry.machine ? [entry.machine] : []))}
-                title="Total power"
+                title={tr("Total power")}
               />
             </div>
             {calculationIssue ? <p role="alert" className="pool-calculation-issue">{calculationIssue.message}</p> : null}
             {searchOpen ? (
-              <div className="pool-machine-toolbar" role="search" aria-label="Find in worksheet">
+              <div className="pool-machine-toolbar" role="search" aria-label={tr("Find in worksheet")} data-ui-label={"Find in worksheet"}>
                 <label className="pool-sheet-search"><Search className="h-3.5 w-3.5" />
-                  <input ref={searchInput} aria-label="Filter worksheet" placeholder="Search machines or items" value={query} onChange={(event) => setQuery(event.target.value)} />
+                  <input ref={searchInput} aria-label={tr("Filter worksheet")} data-ui-label={"Filter worksheet"} placeholder={tr("Search machines or items")} value={query} onChange={(event) => setQuery(event.target.value)} />
                 </label>
-                <button type="button" className="pool-sheet-icon-button" aria-label="Close worksheet search" title="Close search (Esc)" onClick={closeSearch}><X /></button>
+                <button type="button" className="pool-sheet-icon-button" aria-label={tr("Close worksheet search")} data-ui-label={"Close worksheet search"} title={tr("Close search (Esc)")} onClick={closeSearch}><X /></button>
               </div>
             ) : null}
-            <table className="pool-sheet-table" aria-label="Recipes running in the pool">
+            <table className="pool-sheet-table" aria-label={tr("Recipes running in the pool")} data-ui-label={"Recipes running in the pool"}>
               <colgroup>
                 <col className="pool-col-picture" />
                 <col className="pool-col-machine" />
@@ -491,8 +495,8 @@ export function PoolWorksheet() {
             {!shown.length ? (
               <div className="pool-sheet-empty">
                 {groups.length
-                  ? "No recipes match this filter."
-                  : "Add recipes from the item browser."}
+                  ? tr("No recipes match this filter.")
+                  : tr("Add recipes from the item browser.")}
               </div>
             ) : null}
           </div>
@@ -503,6 +507,8 @@ export function PoolWorksheet() {
 }
 
 function ProductsPane({ children, id }: { children: ReactNode; id: string }) {
+  const localeRevision = useLocaleRevision();
+
   const [hover, setHover] = useState(false);
   const [resourceDragging, setResourceDragging] = useState(false);
   const readOnly = useFactoryStore((state) => state.isReadOnly);
@@ -523,7 +529,7 @@ function ProductsPane({ children, id }: { children: ReactNode; id: string }) {
     <div
       className="pool-sheet-products"
       id={id}
-      aria-label="Desired rates drop zone"
+      aria-label={tr("Desired rates drop zone")} data-ui-label={"Desired rates drop zone"}
       data-resource-drop={!readOnly && hover || undefined}
       data-resource-ready={!readOnly && resourceDragging || undefined}
       onDragOver={(event) => {
@@ -552,6 +558,8 @@ function ProductsPane({ children, id }: { children: ReactNode; id: string }) {
 }
 
 function AddPoolProduct({ groupId }: { groupId?: string }) {
+  const localeRevision = useLocaleRevision();
+
   const [open, setOpen] = useState(false);
   const add = useFactoryStore((state) => state.addPoolStorage);
   return (
@@ -559,7 +567,7 @@ function AddPoolProduct({ groupId }: { groupId?: string }) {
       <button
         type="button"
         className="pool-add-button"
-        aria-label={groupId ? "Add rate to this group" : "Add rate"}
+        aria-label={groupId ? tr("Add rate to this group") : tr("Add rate")} data-ui-label={groupId ? "Add rate to this group" : "Add rate"}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -605,6 +613,8 @@ const MachineRows = memo(function MachineRows({
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const { owner, machine, sections } = group;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -619,7 +629,7 @@ const MachineRows = memo(function MachineRows({
   const updateNode = useFactoryStore((state) => state.updateNode);
   const first = sections[0];
   const handler = first.recipe ? getSelectedMachineHandler(first.recipe, owner) : undefined;
-  const label = machine?.label ?? handler?.label ?? "Missing recipe";
+  const label = machine?.label ?? handler?.label ?? tr("Missing recipe");
   const isCrop = first.recipe && isCropProductionRecipe(first.recipe);
   const countNeeded = isCrop
     ? sections.reduce((sum, section) => sum + (section.result?.theoreticalMachinesRequired ?? 0), 0)
@@ -642,7 +652,7 @@ const MachineRows = memo(function MachineRows({
             '.pool-resource-link, .pool-order-handle, .pool-settings-row, input, textarea, select, a, [contenteditable="true"], [role="dialog"], [role="listbox"], [role="menu"]',
           )
         ) return;
-        begin(event, { kind: "machines", id: owner.id, label: "machine " + label });
+        begin(event, { kind: "machines", id: owner.id, label: tr("machine ") + label });
       }}
       onClickCapture={(event) => {
         if (!suppressClick(event.currentTarget)) return;
@@ -660,7 +670,7 @@ const MachineRows = memo(function MachineRows({
             <>
               <td rowSpan={visibleSections.length} className="pool-picture-cell">
                 <div className="pool-machine-row-tools">
-                  <OrderHandle kind="machines" id={owner.id} label={"machine " + label} />
+                  <OrderHandle kind="machines" id={owner.id} label={tr("machine ") + label} />
                 </div>
                 <div className="pool-machine-picture">{picture}</div>
               </td>
@@ -687,7 +697,7 @@ const MachineRows = memo(function MachineRows({
                   {first.recipe && isCustomRateRecipe(first.recipe) ? null : (
                     <SolvedMachinesStat
                       inline
-                      label={isCrop ? "Seeds" : "Machines"}
+                      label={isCrop ? tr("Seeds") : tr("Machines")}
                       needed={countNeeded}
                       pinned={owner.solvePin}
                       onPin={(solvePin) => updateNode(owner.id, { solvePin })}
@@ -748,8 +758,8 @@ const MachineRows = memo(function MachineRows({
                   <button
                     type="button"
                     className="pool-sheet-icon-button pool-settings-toggle"
-                    aria-label={"Settings for " + label}
-                    title="Machine settings"
+                    aria-label={tr("Settings for ") + label} data-ui-label={"Settings for " + label}
+                    title={tr("Machine settings")}
                     ref={settingsButton}
                     disabled={!settings}
                     aria-expanded={Boolean(settings) && settingsOpen}
@@ -763,8 +773,8 @@ const MachineRows = memo(function MachineRows({
                       <button
                         type="button"
                         className="pool-sheet-icon-button"
-                        aria-label="Duplicate machine"
-                        title="Duplicate machine"
+                        aria-label={tr("Duplicate machine")} data-ui-label={"Duplicate machine"}
+                        title={tr("Duplicate machine")}
                         onClick={() => useFactoryStore.getState().duplicateNode(owner.id)}
                       >
                         <Copy />
@@ -772,8 +782,8 @@ const MachineRows = memo(function MachineRows({
                       <button
                         type="button"
                         className="pool-sheet-icon-button"
-                        aria-label="Replace recipe"
-                        title="Replace recipe"
+                        aria-label={tr("Replace recipe")} data-ui-label={"Replace recipe"}
+                        title={tr("Replace recipe")}
                         onClick={() => useFactoryStore.getState().beginRecipeRefactor(owner.id)}
                       >
                         <RefreshCw />
@@ -781,8 +791,8 @@ const MachineRows = memo(function MachineRows({
                       <button
                         type="button"
                         className="pool-sheet-icon-button"
-                        aria-label="Remove machine"
-                        title="Remove machine"
+                        aria-label={tr("Remove machine")} data-ui-label={"Remove machine"}
+                        title={tr("Remove machine")}
                         onClick={() => useFactoryStore.getState().deleteNode(owner.id)}
                       >
                         <Trash2 />
@@ -793,8 +803,8 @@ const MachineRows = memo(function MachineRows({
                     <button
                       type="button"
                       className="pool-collapse-machine"
-                      aria-label={(collapsed ? "Expand " : "Collapse ") + label}
-                      title={collapsed ? "Show recipes" : "Fold recipes"}
+                      aria-label={(collapsed ? tr("Expand ") : tr("Collapse ")) + label} data-ui-label={(collapsed ? "Expand " : "Collapse ") + label}
+                      title={collapsed ? tr("Show recipes") : tr("Fold recipes")}
                       aria-expanded={!collapsed}
                       onClick={onToggleCollapsed}
                     >
@@ -806,8 +816,8 @@ const MachineRows = memo(function MachineRows({
                 <button
                   type="button"
                   className="pool-sheet-icon-button"
-                  aria-label={"Remove recipe " + (index + 1) + " from shared machine"}
-                  title="Remove recipe from shared machine"
+                  aria-label={tr("Remove recipe ") + (index + 1) + tr(" from shared machine")} data-ui-label={"Remove recipe " + (index + 1) + " from shared machine"}
+                  title={tr("Remove recipe from shared machine")}
                   onClick={() =>
                     useFactoryStore.getState().removeRecipeSection(owner.id, section.section)
                   }
@@ -826,7 +836,7 @@ const MachineRows = memo(function MachineRows({
               id={settingsId}
               className="pool-settings-section"
               role="region"
-              aria-label={"Machine settings for " + label}
+              aria-label={tr("Machine settings for ") + label} data-ui-label={"Machine settings for " + label}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.stopPropagation();
@@ -838,7 +848,7 @@ const MachineRows = memo(function MachineRows({
               <button
                 type="button"
                 className="pool-sheet-icon-button"
-                aria-label="Close machine settings"
+                aria-label={tr("Close machine settings")} data-ui-label={"Close machine settings"}
                 onClick={closeSettings}
               >
                 <X />
@@ -868,8 +878,10 @@ function CollapsedPorts({
   nodeId: string;
   side: "inputs" | "outputs";
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
-    <div className="pool-collapsed-ports" aria-label={side === "inputs" ? "Takes" : "Makes"}>
+    <div className="pool-collapsed-ports" aria-label={side === "inputs" ? tr("Takes") : tr("Makes")} data-ui-label={side === "inputs" ? "Takes" : "Makes"}>
       {sections.map((section) => (
         <PortList
           key={section.section}
@@ -888,24 +900,28 @@ function CollapsedPorts({
 }
 
 function ColumnHeadings() {
+  const localeRevision = useLocaleRevision();
+
   return <tbody className="pool-column-headings"><tr>
-    <th colSpan={2} scope="col">Machine</th>
-    <th scope="col" className="pool-tier-heading" title="Voltage tier and amperage">Tier</th>
-    <th scope="col">Count</th>
-    <th scope="col"><span className="pool-status-heading">Status</span><span className="pool-status-heading-dot" aria-hidden="true">●</span></th><th scope="col">Circuit</th><th scope="col">Power</th>
-    <th scope="col">Takes</th><th scope="col">Makes</th><th scope="col">Actions</th>
+    <th colSpan={2} scope="col">{"" + tr("Machine") + ""}</th>
+    <th scope="col" className="pool-tier-heading" title={tr("Voltage tier and amperage")}>{"" + tr("Tier") + ""}</th>
+    <th scope="col">{"" + tr("Count") + ""}</th>
+    <th scope="col"><span className="pool-status-heading">{"" + tr("Status") + ""}</span><span className="pool-status-heading-dot" aria-hidden="true">●</span></th><th scope="col">{"" + tr("Circuit") + ""}</th><th scope="col">{"" + tr("Power") + ""}</th>
+    <th scope="col">{"" + tr("Takes") + ""}</th><th scope="col">{"" + tr("Makes") + ""}</th><th scope="col">{"" + tr("Actions") + ""}</th>
   </tr></tbody>;
 }
 
 function Status({ section }: { section: WorksheetSection }) {
-  const label = section.result?.powerStalled ? "Power stalled" : buildStatusTooltip(section.verdict, "pool").title;
+  const localeRevision = useLocaleRevision();
+
+  const label = section.result?.powerStalled ? tr("Power stalled") : buildStatusTooltip(section.verdict, "pool").title;
   return (
     <MinecraftTooltip openOnFocus placement="below"
       content={() => <RecipeTooltip view={buildStatusTooltip(section.verdict, "pool")} />}
     >
       <span
         className={`pool-status pool-status--${section.result?.powerStalled ? "power-stalled" : section.verdict.kind}`}
-        tabIndex={0} role="img" aria-label={label}
+        tabIndex={0} role="img" aria-label={label} data-ui-label={label}
       >
         <span className="pool-status-text">{label}</span>
       </span>
@@ -924,9 +940,11 @@ function PortList({
   section: WorksheetSection;
   nonConsumed?: ResourceAmount[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (!ports.length && !nonConsumed.length) return <span className="pool-sheet-muted">—</span>;
   return (
-    <div className="pool-port-list" role="group" aria-label="Recipe items">
+    <div className="pool-port-list" role="group" aria-label={tr("Recipe items")} data-ui-label={"Recipe items"}>
       {ports.map((port) => (
         <div className="pool-port" key={port.handleId}>
           <MinecraftTooltip
@@ -966,7 +984,7 @@ function PortList({
       {nonConsumed.map((resource, index) => (
         <div className="pool-port flow-port pool-port-line" key={`nc:${index}`}>
           <ResourceLink resource={resource} nodeId={nodeId} iconsOnly />
-          <span className="pool-port-note">NC · ×{resource.amount}</span>
+          <span className="pool-port-note">{"" + tr("NC · ×") + ""}{resource.amount}</span>
         </div>
       ))}
     </div>
@@ -986,6 +1004,8 @@ function ResourceLink({
   nameTooltip?: boolean;
   iconsOnly?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const category = useFactoryStore((state) =>
     getCategoryPresentation(state.project.recipes, resource.kind, resource.id),
   );
@@ -1005,7 +1025,7 @@ function ResourceLink({
       <button
         type="button"
         className="pool-resource-link"
-        aria-label={iconsOnly ? resourceLabel(displayResource) : undefined}
+        aria-label={iconsOnly ? resourceLabel(displayResource) : undefined} data-ui-label={iconsOnly ? resourceLabel(displayResource) : undefined}
         title={iconsOnly && nameTooltip ? resourceLabel(displayResource) : undefined}
         draggable={false}
         onDragStart={(event) => event.preventDefault()}
@@ -1067,6 +1087,8 @@ function ResourceLink({
 }
 
 function MachinePower({ entry }: { entry?: MachineListEntry }) {
+  const localeRevision = useLocaleRevision();
+
   if (!entry) return <span className="pool-sheet-muted">—</span>;
   const steam = entry.steamLs !== undefined;
   const made = entry.madeEuT !== undefined;
@@ -1076,12 +1098,12 @@ function MachinePower({ entry }: { entry?: MachineListEntry }) {
     steam ? formatSlotRateBare(value, "fluid") : formatPowerValue(powerDisplayFromEuT(value));
   const unit = steam ? rateSuffixForKind("fluid").trim() : powerDisplaySuffix();
   const description =
-    (made ? "Generated" : steam ? "Steam" : "Power") +
-    ": average " +
+    (made ? tr("Generated") : steam ? tr("Steam") : tr("Power")) +
+    tr(": average ") +
     number(average) +
     " " +
     unit +
-    ", peak " +
+    tr(", peak ") +
     number(peak) +
     " " +
     unit;
@@ -1089,7 +1111,7 @@ function MachinePower({ entry }: { entry?: MachineListEntry }) {
     <span
       className={"pool-machine-power-value" + (made ? " pool-flow-output" : "")}
       title={description}
-      aria-label={description}
+      aria-label={description} data-ui-label={description}
     >
       <strong>
         {made ? "+" : ""}
@@ -1101,6 +1123,8 @@ function MachinePower({ entry }: { entry?: MachineListEntry }) {
 }
 
 function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStorage; onExplain: (button: HTMLButtonElement) => void; helpOpen: boolean; role: StorageRole | undefined }) {
+  const localeRevision = useLocaleRevision();
+
   const scopeName = useFactoryStore(
     (state) =>
       state.project.productionGroups?.find((group) => group.id === storage.productionGroupId)?.name,
@@ -1120,7 +1144,7 @@ function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStora
           <OrderHandle
             kind="products"
             id={storage.id}
-            label={`product ${storage.displayName ?? storage.resourceId}`}
+            label={trf`product ${resourceName(storage)}`}
           />
           <ResourceLink
             compact
@@ -1136,14 +1160,13 @@ function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStora
         </div>
         {scopeName ? (
           <span className="pool-product-scope">
-            Target in {scopeName}
+            {"" + tr("Target in") + " "}{scopeName}
             {!readOnly ? (
               <button
                 type="button"
                 onClick={() => useFactoryStore.getState().moveToProductionGroup([storage.id])}
               >
-                Make global
-              </button>
+                {"" + tr("Make global") + " "}</button>
             ) : null}
           </span>
         ) : null}
@@ -1157,7 +1180,7 @@ function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStora
         {readOnly ? (
           <span>
             {storage.targetPerSecond === undefined
-              ? "No target"
+              ? tr("No target")
               : formatSlotRate((inputGoal ? -1 : 1) * Math.abs(storage.targetPerSecond), storage.kind)}
           </span>
         ) : (
@@ -1171,8 +1194,8 @@ function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStora
         </span>
       </td>
       <td className="pool-product-status" data-tone={status.tone}>
-        {status.explain ? <button type="button" aria-expanded={helpOpen} onClick={(event) => onExplain(event.currentTarget)} aria-label={status.label + ": explain target for " + (storage.displayName ?? storage.resourceId)}>
-          <span className="pool-state-dot" aria-hidden /><span className="pool-rate-label-full">{status.label}</span><span className="pool-rate-label-compact">{status.compact ?? status.label}</span><span className="pool-status-why">Why?</span>
+        {status.explain ? <button type="button" aria-expanded={helpOpen} onClick={(event) => onExplain(event.currentTarget)} aria-label={status.label + tr(": explain target for ") + (resourceName(storage))} data-ui-label={status.label + ": explain target for " + (resourceName(storage))}>
+          <span className="pool-state-dot" aria-hidden /><span className="pool-rate-label-full">{status.label}</span><span className="pool-rate-label-compact">{status.compact ?? status.label}</span><span className="pool-status-why">{"" + tr("Why?") + ""}</span>
         </button> : <span className="pool-rate-state"><span className="pool-state-dot" aria-hidden /><span className="pool-rate-label-full">{status.label}</span><span className="pool-rate-label-compact">{status.compact ?? status.label}</span></span>}
       </td>
       <td>
@@ -1180,7 +1203,7 @@ function Product({ storage, role, onExplain, helpOpen }: { storage: FactoryStora
           <button
             type="button"
             className="pool-sheet-icon-button"
-            aria-label={`Remove rate ${storage.displayName ?? storage.resourceId}`}
+            aria-label={trf`Remove rate ${resourceName(storage)}`} data-ui-label={`Remove rate ${resourceName(storage)}`}
             onClick={() => useFactoryStore.getState().deleteStorage(storage.id)}
           >
             <X />
@@ -1200,6 +1223,8 @@ function BalanceRate({
   kind: ResourceAmount["kind"];
   sign: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span
       className={`inspector-resource-net pool-balance-rate ${sign < 0 ? "pool-flow-input" : sign > 0 ? "pool-flow-output" : "pool-flow-internal"}`}

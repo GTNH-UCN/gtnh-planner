@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dominantColorSchema, recipeSchema, resourceIconAtlasRefSchema } from "../model/schemas";
+import { dominantColorSchema, recipeSchema, resourceIconAtlasRefSchema, localizedNamesSchema, searchAliasesSchema } from "../model/schemas";
 
 export const datasetSourceInfoSchema = z.object({
   sourceId: z.enum(["nesql", "recex", "nerd", "gtnh-oracle", "unknown"]),
@@ -13,6 +13,8 @@ export const datasetResourceSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(["item", "fluid", "aspect"]),
   displayName: z.string().min(1),
+  localizedNames: localizedNamesSchema.optional(),
+  searchAliases: searchAliasesSchema.optional(),
   iconPath: z.string().optional(),
   iconAtlas: resourceIconAtlasRefSchema.optional(),
   dominantColor: dominantColorSchema,
@@ -25,6 +27,8 @@ export const datasetResourceSchema = z.object({
         kind: z.enum(["item", "fluid", "aspect"]),
         id: z.string().min(1),
         displayName: z.string().min(1).optional(),
+        localizedNames: localizedNamesSchema.optional(),
+        searchAliases: searchAliasesSchema.optional(),
         iconPath: z.string().optional(),
         iconAtlas: resourceIconAtlasRefSchema.optional(),
         dominantColor: dominantColorSchema,
@@ -40,6 +44,8 @@ export const datasetResourceIndexEntrySchema = z.object({
   id: z.string().min(1),
   kind: z.enum(["item", "fluid", "aspect"]),
   displayName: z.string().optional(),
+  localizedNames: localizedNamesSchema.optional(),
+  searchAliases: searchAliasesSchema.optional(),
   iconPath: z.string().optional(),
   iconAtlas: resourceIconAtlasRefSchema.optional(),
   dominantColor: dominantColorSchema,
@@ -55,6 +61,8 @@ export const recipeMapIconEntrySchema = z.object({
     kind: z.enum(["item", "fluid", "aspect"]),
     amount: z.number().positive().optional(),
     displayName: z.string().min(1).optional(),
+    localizedNames: localizedNamesSchema.optional(),
+    searchAliases: searchAliasesSchema.optional(),
     iconPath: z.string().optional(),
     iconAtlas: resourceIconAtlasRefSchema.optional(),
     dominantColor: dominantColorSchema,

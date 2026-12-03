@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useState, type CSSProperties } from "react";
 import { Copy, Maximize2, PackageOpen } from "lucide-react";
@@ -76,6 +78,8 @@ const INERT_HANDLE =
   "nodrag !pointer-events-none !h-0 !w-0 !min-h-0 !min-w-0 !border-0 !bg-transparent !opacity-0";
 
 function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { pocket, summary } = data;
   // A folded board is the SAME board: it wears the paper the window wore,
   // so you can tell which one it is at a glance instead of meeting an
@@ -234,8 +238,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                   }}
                   className="nodrag flex h-6 w-6 items-center justify-center border-2 hover:bg-red-700"
                   style={buttonStyle(chrome)}
-                  title="Delete board"
-                  aria-label={`Delete board ${pocket.name}`}
+                  title={tr("Delete board")}
+                  aria-label={trf`Delete board ${pocket.name}`} data-ui-label={`Delete board ${pocket.name}`}
                 >
                   {/* Drawn rather than a "-" glyph: at this size Monocraft's
                       metrics baseline-align the hyphen low instead of centring. */}
@@ -249,8 +253,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                   }}
                   className="nodrag flex h-6 w-6 items-center justify-center border-2 hover:brightness-125"
                   style={buttonStyle(chrome)}
-                  title="Clone board"
-                  aria-label={`Clone board ${pocket.name}`}
+                  title={tr("Clone board")}
+                  aria-label={trf`Clone board ${pocket.name}`} data-ui-label={`Clone board ${pocket.name}`}
                 >
                   <Copy aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -262,8 +266,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                 style={buttonStyle(chrome)}
                 title={
                   calmMode
-                    ? `${pocket.name} (double-click the card to open the window)`
-                    : `${pocket.name} (double-click the name to rename, double-click the card to open the window)`
+                    ? trf`${pocket.name} (double-click the card to open the window)`
+                    : trf`${pocket.name} (double-click the name to rename, double-click the card to open the window)`
                 }
                 onDoubleClick={
                   // Renaming is editing, so calm mode lets the double-click
@@ -311,8 +315,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                   }}
                   className="nodrag flex h-6 w-6 items-center justify-center border-2 hover:brightness-125"
                   style={buttonStyle(chrome)}
-                  title="Remove board, keep its cards"
-                  aria-label={`Remove board ${pocket.name}, keep its cards`}
+                  title={tr("Remove board, keep its cards")}
+                  aria-label={trf`Remove board ${pocket.name}, keep its cards`} data-ui-label={`Remove board ${pocket.name}, keep its cards`}
                 >
                   <PackageOpen aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -324,8 +328,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                   }}
                   className="nodrag flex h-6 w-6 items-center justify-center border-2 hover:brightness-125"
                   style={buttonStyle(chrome)}
-                  title="Open board"
-                  aria-label={`Open board ${pocket.name}`}
+                  title={tr("Open board")}
+                  aria-label={trf`Open board ${pocket.name}`} data-ui-label={`Open board ${pocket.name}`}
                 >
                   <Maximize2 aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -346,10 +350,8 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
               className="flex h-[80px] items-center justify-center text-center text-[11px] leading-4"
               style={{ color: chrome.inkMuted }}
             >
-              Nothing goes in or out.
-              <br />
-              Open the window to work on it.
-            </div>
+              {"" + tr("Nothing goes in or out.") + " "}<br />
+              {"" + tr("Open the window to work on it.") + " "}</div>
           ) : (
             <>
               <CardSection
@@ -395,7 +397,7 @@ function PocketNodeComponent({ data, selected }: NodeProps<PocketFlowNode>) {
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                : "minimized board"}
+                : tr("minimized board")}
             </span>
           </div>
         </div>
@@ -428,6 +430,8 @@ function CardSection({
   painted?: boolean;
   chrome: BoardChrome;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (left.length === 0 && right.length === 0) {
     return null;
   }
@@ -478,6 +482,8 @@ function SectionColumn({
   chip?: string;
   tone?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (lines.length === 0) {
     return <div />;
   }
@@ -520,6 +526,8 @@ function CrossingRow({
   tone?: string;
   chrome: BoardChrome;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rate = formatSlotRateOrNull(crossing.ratePerSecond, crossing.kind);
   const icon = (
     <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden">
@@ -547,21 +555,21 @@ function CrossingRow({
         className="truncate text-[11px] font-bold leading-[14px]"
         style={{ color: chrome.ink }}
       >
-        {crossing.displayName ?? crossing.resourceId}
+        {resourceName(crossing)}
       </span>
       <span
         className={`truncate text-[10px] leading-[12px] tabular-nums ${tone ?? ""}`}
         style={tone ? undefined : { color: chrome.inkMuted }}
       >
         {rate ?? "0/s"}
-        {crossing.wireCount > 1 ? ` · ${crossing.wireCount} wires` : ""}
+        {crossing.wireCount > 1 ? trf` · ${crossing.wireCount} wires` : ""}
       </span>
     </span>
   );
   return (
     <span
       className="flex h-[40px] min-w-0 items-center gap-1"
-      title={`${crossing.displayName ?? crossing.resourceId}: ${rate ?? "nothing moving"}`}
+      title={`${resourceName(crossing)}: ${rate ?? "nothing moving"}`}
     >
       {side === "in" ? (
         <>
@@ -605,6 +613,8 @@ function PocketGlanceReveal({
   needs: PocketCrossing[];
   offers: PocketCrossing[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       data-node-detail="glance"
@@ -657,8 +667,7 @@ function PocketGlanceReveal({
           </span>
         ) : (
           <span className="text-center text-[13px]" style={{ color: chrome.inkMuted }}>
-            Nothing goes in or out.
-          </span>
+            {"" + tr("Nothing goes in or out.") + " "}</span>
         )}
       </span>
     </div>
@@ -675,6 +684,8 @@ function PocketGlanceIoRow({
   tone: string;
   chrome: BoardChrome;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rate = formatSlotRateOrNull(crossing.ratePerSecond, crossing.kind);
   return (
     <span
@@ -705,7 +716,7 @@ function PocketGlanceIoRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[14px] font-bold leading-[17px]">
-          {crossing.displayName ?? crossing.resourceId}
+          {resourceName(crossing)}
         </span>
         {rate ? (
           <span className={`truncate text-[13px] leading-4 tabular-nums ${tone}`}>{rate}</span>

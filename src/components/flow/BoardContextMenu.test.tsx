@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+
+// 此组交互断言核对既有英文文案。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useFactoryStore } from "@/store/factory-store";
 import { readBoardViewSnapshot } from "./board-view";

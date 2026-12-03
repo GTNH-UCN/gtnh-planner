@@ -1,4 +1,6 @@
 "use client";
+import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { isInputRate, storageTargetMode } from "@/lib/model/storage-target";
 import { usePortRowBrowse } from "./use-port-row-browse";
 import { formatAmountWithSuffix, parseAmountWithSuffix, RateBox, RuleButton, trimFlow, useRateRule } from "./rate-rule";
@@ -40,7 +42,7 @@ import { RatioSetupOutput } from "./RatioWireLabel";
 import { ratioExportShare } from "@/lib/model/storage-ratios";
 import { getCategoryPresentation } from "@/lib/model/category-presentation";
 import { STORAGE_NODE_WIDTH, STORAGE_NODE_HEIGHT } from "@/lib/board-grid";
-import { resourceLabel } from "@/lib/model/resources";
+
 
 
 export interface StorageNodeData extends Record<string, unknown> {
@@ -196,6 +198,8 @@ function storageIconPixelSize(
 }
 
 function StorageNodeComponent({ data, selected }: NodeProps<StorageFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { storage, result } = data;
   const category = useFactoryStore((state) =>
     getCategoryPresentation(state.project.recipes, storage.kind, storage.resourceId),
@@ -541,7 +545,7 @@ function StorageNodeComponent({ data, selected }: NodeProps<StorageFlowNode>) {
               data-resource-handle="true"
               data-resource-node-id={storage.id}
               data-resource-handle-id={outputHandleId}
-              aria-label={`${title}${readOnly ? "" : ". Left click or R for recipes, right click or U for uses, drag to connect"}`}
+              aria-label={`${title}${readOnly ? "" : tr(". Left click or R for recipes, right click or U for uses, drag to connect")}`} data-ui-label={`${title}${readOnly ? "" : ". Left click or R for recipes, right click or U for uses, drag to connect"}`}
               className="nodrag"
               style={WELL_HANDLE}
             />
@@ -580,7 +584,7 @@ function StorageNodeComponent({ data, selected }: NodeProps<StorageFlowNode>) {
                     // leaving the setup, so it says so.
                     <div className="storage-chip-surplus">
                       <ChipRate net={net} kind={storage.kind} role={role} size="large" />
-                      <span className="storage-chip-surplus-word">(surplus)</span>
+                      <span className="storage-chip-surplus-word">{tr("(surplus)")}</span>
                     </div>
                   ) : (
                     <ChipRate net={net} kind={storage.kind} role={role} size="large" />
@@ -622,6 +626,8 @@ export function StorageTileFace({
   role: StorageRole;
   net?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const category = useFactoryStore((state) =>
     getCategoryPresentation(state.project.recipes, storage.kind, storage.resourceId),
   );
@@ -684,6 +690,8 @@ export function StorageTileFace({
 
 /** The material's name, one line in the title bar, fading where it runs out. */
 function StorageTitleName({ title }: { title: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span className="storage-title-name">
       {title}
@@ -743,6 +751,8 @@ function netRateColor(net: number): string {
 
 /** The tile's one line of news: the net rate, sized to fit its silhouette. */
 function NetLine({ net, kind, role, width, formatRate = formatCompactRate, unsigned = false, color = netRateColor(net) }: { net: number; kind: string; role: StorageRole; width?: number; formatRate?: (value: number, kind: string) => string; unsigned?: boolean; color?: string }) {
+  const localeRevision = useLocaleRevision();
+
   // The fit class and the colour read the TARGET value: the size and tone
   // land immediately, and only the digits ease their way there.
   const label = unsigned ? formatRate(Math.abs(net), kind) : `${net >= 0 ? "+" : ""}${formatRate(net, kind)}`;
@@ -787,6 +797,8 @@ export function TargetLine({
   inlinePencil?: boolean;
   input?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setStorageTarget = useFactoryStore((state) => state.setStorageTarget);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -862,7 +874,7 @@ export function TargetLine({
         onPointerDown={(event) => event.stopPropagation()}
         onMouseDown={(event) => { event.stopPropagation(); if (event.button === 1) event.preventDefault(); }}
         onAuxClick={clearRate}
-        aria-label="Required amount"
+        aria-label={tr("Required amount")} data-ui-label={"Required amount"}
         style={rateStyle}
         className="nodrag group/target relative z-40 flex cursor-pointer justify-center hover:brightness-125"
       >
@@ -882,8 +894,7 @@ export function TargetLine({
                 askBlink ? "animate-pulse" : "opacity-60",
               ].join(" ")}
             >
-              rate?
-            </div>
+              {tr("rate?")}</div>
           )}
           <Pencil
             aria-hidden
@@ -920,8 +931,8 @@ export function TargetLine({
         onTouchStart={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
         inputMode={signed ? "text" : "decimal"}
-        placeholder="rate"
-        aria-label="Required amount"
+        placeholder={tr("rate")}
+        aria-label={tr("Required amount")} data-ui-label={"Required amount"}
         className={[
           "nodrag h-4 w-[60px] border px-[3px] text-center text-[9px] font-bold tabular-nums outline-none",
           "bg-[#14171d] shadow-[inset_1px_1px_0_rgba(255,255,255,0.08),inset_-1px_-1px_0_rgba(0,0,0,0.5)]",
@@ -936,8 +947,10 @@ export function TargetLine({
 
 /** The ratio editor's pencil, a key in the title bar beside the mode key. */
 function RatioSplitButton({ storageId }: { storageId: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
-    <button type="button" data-tooltip-stop aria-label="Edit drawer ratios" title="Edit split"
+    <button type="button" data-tooltip-stop aria-label={tr("Edit drawer ratios")} data-ui-label={"Edit drawer ratios"} title={tr("Edit split")}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => { event.stopPropagation(); openRatioEditor(storageId); }}
       className="storage-title-key board-edit-chrome nodrag nopan"
@@ -965,6 +978,8 @@ function StorageTitleBar({
   title: string;
   solveMode: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const deleteStorage = useFactoryStore((state) => state.deleteStorage);
   const noun = isTank ? "tank" : "drawer";
   const ratio = role === "buffer" && storage.bufferMode === "ratio";
@@ -981,8 +996,8 @@ function StorageTitleBar({
             deleteStorage(storage.id);
           }}
           className="storage-title-key storage-title-key--delete board-edit-chrome nodrag"
-          title={`Delete ${noun}`}
-          aria-label={`Delete ${noun}`}
+          title={trf`Delete ${noun}`}
+          aria-label={trf`Delete ${noun}`} data-ui-label={`Delete ${noun}`}
         />
       </span>
       <StorageTitleName title={title} />
@@ -1005,6 +1020,8 @@ function StorageTitleBar({
  * Clicking cycles all three; ratio's pencil beside it opens its editor.
  */
 function BufferModeSwap({ storageId, mode }: { storageId: string; mode: StorageBufferMode }) {
+  const localeRevision = useLocaleRevision();
+
   const updateStorage = useFactoryStore((state) => state.updateStorage);
   const Icon = mode === "ratio" ? Split : mode === "strict" ? ArrowLeftRight : ArrowDownToLine;
   const next = mode === "overflow" ? "strict" : mode === "strict" ? "ratio" : "overflow";
@@ -1017,7 +1034,7 @@ function BufferModeSwap({ storageId, mode }: { storageId: string; mode: StorageB
         event.stopPropagation();
         updateStorage(storageId, { bufferMode: next });
       }}
-      aria-label={`Switch to ${next}`}
+      aria-label={trf`Switch to ${next}`} data-ui-label={`Switch to ${next}`}
       className="storage-title-key board-edit-chrome nodrag"
     >
       <Icon aria-hidden />
@@ -1041,6 +1058,8 @@ function DrainModeSwap({
   role: StorageRole;
   kind: FactoryStorage["kind"];
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setStorageDrainMode = useFactoryStore((state) => state.setStorageDrainMode);
   // POOL MODE has one drawer kind, the product: byproduct and trash drawers
   // are inert there (the pool banks every surplus by itself), so there is
@@ -1068,7 +1087,7 @@ function DrainModeSwap({
         event.stopPropagation();
         setStorageDrainMode(storageId, next);
       }}
-      aria-label={`Switch to ${next}`}
+      aria-label={trf`Switch to ${next}`} data-ui-label={`Switch to ${next}`}
       className="storage-title-key board-edit-chrome nodrag"
     >
       <Repeat aria-hidden />
@@ -1114,6 +1133,8 @@ function signedChipNumber(value: number, body: string): string {
 }
 
 function ChipRate({ net, kind, role, size }: { net: number; kind: string; role: StorageRole; size: "large" | "small" }) {
+  const localeRevision = useLocaleRevision();
+
   const parts = formatCompactRateParts(net, kind);
   const number = signedChipNumber(net, parts.body);
   const steps = CHIP_RATE_STEPS[size];
@@ -1164,6 +1185,8 @@ export function RuleInput({
   result: StorageThroughputResult | undefined;
   net: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rule = useRateRule({ storage, role, result, flowing: Math.abs(net) });
   return (
     <div
@@ -1195,6 +1218,8 @@ function RuleBar({
   result: StorageThroughputResult | undefined;
   net: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { mode, target, any } = useDrawerRule(storage, role);
   // No rule, no bar - but its room stays, so the rows never jump when a
   // rule comes or goes.

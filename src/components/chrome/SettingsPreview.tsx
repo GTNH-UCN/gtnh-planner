@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { CSSProperties } from "react";
 import { MouseIcon } from "@/components/flow/clean/interaction/TipPanel";
 import { useDeviceSettings } from "@/lib/device-settings";
@@ -24,12 +26,16 @@ export function SettingsPreview({
   sizeIndex: number;
   soundIndex: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (section === "Sound") return <SoundPicture level={soundIndex} />;
   if (section === "Controls") return <ControlsPicture />;
   return <BoardPicture names={names} scale={CARD_SCALE[sizeIndex < 0 ? 2 : sizeIndex]} />;
 }
 
 function BoardPicture({ names, scale }: { names: boolean; scale: number }) {
+  const localeRevision = useLocaleRevision();
+
   const paper = { "--sp-scale": String(scale) } as CSSProperties;
   return (
     <div className="sp-board" style={paper} data-names={names ? "" : undefined}>
@@ -46,18 +52,20 @@ function BoardPicture({ names, scale }: { names: boolean; scale: number }) {
       <div className="spv-card" style={{ left: 54, top: 36 }}>
         <span className="sp-chip" />
         <span className="spv-pic" />
-        <span className="sp-name">Electric Blast Furnace</span>
+        <span className="sp-name">{"" + tr("Electric Blast Furnace") + ""}</span>
       </div>
       <div className="spv-card" style={{ left: 146, top: 80 }}>
         <span className="sp-chip" data-tier="ev" />
         <span className="spv-pic" data-tone="blue" />
-        <span className="sp-name">Large Chemical Reactor</span>
+        <span className="sp-name">{"" + tr("Large Chemical Reactor") + ""}</span>
       </div>
     </div>
   );
 }
 
 function SoundPicture({ level }: { level: number }) {
+  const localeRevision = useLocaleRevision();
+
   const bars = [10, 18, 26];
   return (
     <div className="sp-sound" aria-hidden>
@@ -81,6 +89,8 @@ function SoundPicture({ level }: { level: number }) {
 }
 
 function ControlsPicture() {
+  const localeRevision = useLocaleRevision();
+
   const { scrollChangesValues } = useDeviceSettings();
   return (
     <div className="sp-controls" aria-hidden>

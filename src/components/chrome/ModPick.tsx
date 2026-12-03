@@ -31,7 +31,7 @@ export function ModPick<T extends string>({
       <button
         type="button"
         className="pn-pick-key"
-        aria-label={label}
+        aria-label={label} data-ui-label={label}
         aria-haspopup="menu"
         aria-expanded={anchor !== undefined}
         title={title}

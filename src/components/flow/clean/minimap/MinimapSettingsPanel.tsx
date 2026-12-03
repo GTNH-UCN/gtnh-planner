@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef } from "react";
 import {
   MINIMAP_CORNER_LABELS,
@@ -21,12 +23,14 @@ const CORNERS: MinimapCorner[] = ["top-left", "top-right", "bottom-left", "botto
  * you select. Used by the map's own gear and by the settings dialog.
  */
 export function MinimapSettingsRows({ className = "" }: { className?: string }) {
+  const localeRevision = useLocaleRevision();
+
   const s = useMinimapSettings();
   return (
-    <div className={`mmap-rows ${className}`} role="group" aria-label="Minimap settings">
+    <div className={`mmap-rows ${className}`} role="group" aria-label={tr("Minimap settings")} data-ui-label={"Minimap settings"}>
       <div className="mmap-row">
         <span className="mmap-row-name">
-          Show the minimap <kbd className="mmap-kbd">N</kbd>
+          {"" + tr("Show the minimap") + " "}<kbd className="mmap-kbd">N</kbd>
         </span>
         <div
           role="switch"
@@ -39,8 +43,8 @@ export function MinimapSettingsRows({ className = "" }: { className?: string }) 
         />
       </div>
       <div className="mmap-row">
-        <span className="mmap-row-name">Size</span>
-        <div className="mmap-seg" role="radiogroup" aria-label="Size">
+        <span className="mmap-row-name">{"" + tr("Size") + ""}</span>
+        <div className="mmap-seg" role="radiogroup" aria-label={tr("Size")} data-ui-label={"Size"}>
           {SIZES.map((size) => (
             <div
               key={size}
@@ -57,8 +61,8 @@ export function MinimapSettingsRows({ className = "" }: { className?: string }) 
         </div>
       </div>
       <div className="mmap-row">
-        <span className="mmap-row-name">Shape</span>
-        <div className="mmap-seg" role="radiogroup" aria-label="Shape">
+        <span className="mmap-row-name">{"" + tr("Shape") + ""}</span>
+        <div className="mmap-seg" role="radiogroup" aria-label={tr("Shape")} data-ui-label={"Shape"}>
           {SHAPES.map((shape) => (
             <div
               key={shape}
@@ -69,21 +73,21 @@ export function MinimapSettingsRows({ className = "" }: { className?: string }) 
               data-on={s.shape === shape ? "" : undefined}
               onClick={() => setMinimap({ shape })}
             >
-              {shape === "circle" ? "Circle" : "Square"}
+              {shape === "circle" ? tr("Circle") : tr("Square")}
             </div>
           ))}
         </div>
       </div>
       <div className="mmap-row">
-        <span className="mmap-row-name">Position</span>
+        <span className="mmap-row-name">{"" + tr("Position") + ""}</span>
         <span className="mmap-row-aside">{MINIMAP_CORNER_LABELS[s.corner]}</span>
-        <div className="mmap-corners" role="radiogroup" aria-label="Position">
+        <div className="mmap-corners" role="radiogroup" aria-label={tr("Position")} data-ui-label={"Position"}>
           {CORNERS.map((corner) => (
             <div
               key={corner}
               role="radio"
               aria-checked={s.corner === corner}
-              aria-label={MINIMAP_CORNER_LABELS[corner]}
+              aria-label={MINIMAP_CORNER_LABELS[corner]} data-ui-label={MINIMAP_CORNER_LABELS[corner]}
               tabIndex={0}
               className="mmap-corner"
               data-on={s.corner === corner ? "" : undefined}
@@ -93,7 +97,7 @@ export function MinimapSettingsRows({ className = "" }: { className?: string }) 
         </div>
       </div>
       <div className="mmap-row">
-        <span className="mmap-row-name">Centre on the card you select</span>
+        <span className="mmap-row-name">{"" + tr("Centre on the card you select") + ""}</span>
         <div
           role="switch"
           aria-checked={s.follow}
@@ -110,6 +114,8 @@ export function MinimapSettingsRows({ className = "" }: { className?: string }) 
 
 /** The map's gear popover: the rows in a small panel beside it, shut by Escape or a press away from it. */
 export function MinimapSettingsPanel({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
@@ -127,10 +133,10 @@ export function MinimapSettingsPanel({ onClose }: { onClose: () => void }) {
     };
   }, [onClose]);
   return (
-    <div ref={ref} className="mmap-panel nodrag nopan nowheel" role="dialog" aria-label="Minimap settings">
+    <div ref={ref} className="mmap-panel nodrag nopan nowheel" role="dialog" aria-label={tr("Minimap settings")} data-ui-label={"Minimap settings"}>
       <div className="mmap-panel-head">
-        <span>Minimap</span>
-        <div role="button" aria-label="Close" className="mmap-panel-x" onClick={onClose} />
+        <span>{"" + tr("Minimap") + ""}</span>
+        <div role="button" aria-label={tr("Close")} data-ui-label={"Close"} className="mmap-panel-x" onClick={onClose} />
       </div>
       <MinimapSettingsRows />
     </div>

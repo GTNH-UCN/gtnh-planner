@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { CleanPortView } from "../clean-model";
@@ -178,3 +179,7 @@ it("changes nothing in a read-only plan", () => {
   expect(updateNode).not.toHaveBeenCalled();
   expect(container.querySelector("input")).toBeNull();
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

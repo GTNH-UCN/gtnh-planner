@@ -1,5 +1,6 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
 import { isLiveConfigured } from "@/lib/live/live-config";
 import { useFactoryStore } from "@/store/factory-store";
 import { setMinimap } from "../minimap/minimap-settings";
@@ -85,7 +86,7 @@ function unpin(index: number) {
 }
 
 // Fit, then back in to where the cards show their parts: a narrow board fits a plan down to the glance view.
-const fit = A.seq(A.click(fitKey, { label: "Fit key" }), A.wait(350), A.run(keepDetail));
+const fit = A.seq(A.click(fitKey, { get label() { return tr("Fit key"); } }), A.wait(350), A.run(keepDetail));
 const closeMenus = A.run(() => {
   pressKey("Escape");
 });
@@ -105,7 +106,7 @@ const MIXER = /^Mixer$/;
 function drawerIs(name: string, kind: "Trash" | "Product"): boolean {
   const key = drawerPart(name, "rule")();
   if (!key) return false;
-  const trash = key.getAttribute("aria-label") === "Rule: Trash";
+  const trash = key.getAttribute("data-ui-label") === "Rule: Trash";
   return kind === "Trash" ? trash : !trash;
 }
 
@@ -133,10 +134,10 @@ const openMachineTab = (machine: RegExp, label: string): Action[] => [
   ...Array.from({ length: 6 }, () =>
     A.when(
       () => machineTab(machine)() === null && overlayKey("Next machines")() !== null,
-      A.click(overlayKey("Next machines"), { label: "more machines" }),
+      A.click(overlayKey("Next machines"), { label: tr("more machines") }),
     ),
   ),
-  A.when(() => !machineTabOpen(machine), A.click(machineTab(machine), { label: `${label}'s tab` })),
+  A.when(() => !machineTabOpen(machine), A.click(machineTab(machine), { label: trf`${label}'s tab` })),
   A.until(() => machineTabOpen(machine), `${label}'s recipes`),
 ];
 
@@ -147,7 +148,7 @@ const pageToRecipe = (machine: RegExp, has: RegExp | undefined, label: string): 
     A.when(
       () => addRecipe(machine, has)() === null && overlayKey("Next page")() !== null,
       A.seq(
-        A.click(overlayKey("Next page"), { label: "next page" }),
+        A.click(overlayKey("Next page"), { label: tr("next page") }),
         A.until(recipePageSettled, label, 20000),
       ),
     ),
@@ -161,9 +162,9 @@ const openPlateRecipes: Action[] = [
     store().clearResourceBrowser();
     store().setRecipeSearch("");
   }),
-  A.type(itemsSearch, "iron plate", { label: "items search" }),
+  A.type(itemsSearch, "iron plate", { get label() { return tr("items search"); } }),
   A.until(() => itemTile("Iron Plate")() !== null, "Iron Plate in the list"),
-  A.click(itemTile("Iron Plate"), { label: "Iron Plate" }),
+  A.click(itemTile("Iron Plate"), { get label() { return tr("Iron Plate"); } }),
   A.until(() => recipeOverlay() !== null, "recipe search"),
   A.wait(300),
   ...openMachineTab(BENDER, "the bender"),
@@ -175,7 +176,7 @@ const openPlateRecipes: Action[] = [
 const findRecipe: Step = {
   id: "find-recipe",
   actions: openPlateRecipes,
-  note: { text: "This key *adds a recipe to a plan*.", at: addRecipe(BENDER) },
+  note: { get text() { return tr("This key *adds a recipe to a plan*."); }, at: addRecipe(BENDER) },
 };
 
 const firstCard: Step = {
@@ -183,7 +184,7 @@ const firstCard: Step = {
   actions: [
     // Back to this step starts with the search shut; open it again.
     A.when(() => addRecipe(BENDER)() === null, A.seq(...openPlateRecipes)),
-    A.click(addRecipe(BENDER), { label: "add the bender's recipe" }),
+    A.click(addRecipe(BENDER), { get label() { return tr("add the bender's recipe"); } }),
     A.until(() => nodeCount() === 1, "the card"),
     A.until(solved, "the solve"),
     A.wait(200),
@@ -191,7 +192,7 @@ const firstCard: Step = {
     A.wait(400),
   ],
   note: {
-    text: "This is a *recipe in a plan*. It does nothing yet: nothing has told it how much to make.",
+    get text() { return tr("This is a *recipe in a plan*. It does nothing yet: nothing has told it how much to make."); },
     at: card(0),
     bare: true,
   },
@@ -207,8 +208,8 @@ const mouseAround: Step = {
     fit,
     A.wait(300),
     A.drag(boardSpot(0.25, 0.72), boardSpot(0.33, 0.6), { label: "pan" }),
-    A.wheel(boardSpot(0.5, 0.5), -240, { times: 2, label: "zoom in" }),
-    A.wheel(boardSpot(0.5, 0.5), 240, { times: 2, label: "zoom out" }),
+    A.wheel(boardSpot(0.5, 0.5), -240, { times: 2, get label() { return tr("zoom in"); } }),
+    A.wheel(boardSpot(0.5, 0.5), 240, { times: 2, get label() { return tr("zoom out"); } }),
     fit,
   ],
   note: {
@@ -244,13 +245,13 @@ const pinNumber: Step = {
     fit,
     A.type(portBox(0, "Output", "Iron Plate"), "10", {
       enter: true,
-      label: "the plates' rate box",
+      get label() { return tr("the plates' rate box"); },
     }),
     A.until(() => machines(0) > 0, "the card's count"),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
-  note: { text: "You can *pin a number* and it calculates the other numbers.", at: card(0) },
+  note: { get text() { return tr("You can *pin a number* and it calculates the other numbers."); }, at: card(0) },
 };
 
 const pinCount: Step = {
@@ -258,12 +259,12 @@ const pinCount: Step = {
   actions: [
     A.run(() => unpin(0)),
     A.wait(300),
-    A.type(cardPart(0, "count"), "2", { enter: true, label: "the count" }),
+    A.type(cardPart(0, "count"), "2", { enter: true, get label() { return tr("the count"); } }),
     A.until(() => pinnedCount(0) === 2, "the pinned count"),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
-  note: { text: "Or pin the *machine count*.", at: cardPart(0, "count") },
+  note: { get text() { return tr("Or pin the *machine count*."); }, at: cardPart(0, "count") },
 };
 
 const pinInput: Step = {
@@ -271,13 +272,13 @@ const pinInput: Step = {
   actions: [
     A.run(() => unpin(0)),
     A.wait(300),
-    A.type(portBox(0, "Input", "Iron Ingot"), "5", { enter: true, label: "the ingots' rate box" }),
+    A.type(portBox(0, "Input", "Iron Ingot"), "5", { enter: true, get label() { return tr("the ingots' rate box"); } }),
     A.until(() => machines(0) > 0, "the card's count"),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
   note: {
-    text: "Or pin an *input*.",
+    get text() { return tr("Or pin an *input*."); },
     at: around(portRow(0, "Input", "Iron Ingot"), portBox(0, "Input", "Iron Ingot")),
   },
 };
@@ -291,29 +292,29 @@ const tierStep: Step = {
   actions: [
     A.run(() => unpin(0)),
     A.wait(200),
-    A.click(cardPart(0, "tier"), { label: "tier chip" }),
+    A.click(cardPart(0, "tier"), { get label() { return tr("tier chip"); } }),
     A.wait(300),
-    A.click(cardPart(0, "tier"), { button: 2, label: "tier chip" }),
+    A.click(cardPart(0, "tier"), { button: 2, get label() { return tr("tier chip"); } }),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
-  note: { text: "Set the machine's *tier* here.", at: cardPart(0, "tier") },
+  note: { get text() { return tr("Set the machine's *tier* here."); }, at: cardPart(0, "tier") },
 };
 
 const powerStep: Step = {
   id: "power",
   actions: [A.wait(250)],
   note: {
-    text: "Power use is shown here, but machines *don't need to be wired to power*. The circuit is also shown.",
+    get text() { return tr("Power use is shown here, but machines *don't need to be wired to power*. The circuit is also shown."); },
     at: around(cardPart(0, "power"), cardPart(0, "picture")),
   },
 };
 
 const settingsStep: Step = {
   id: "settings",
-  actions: [A.click(cardPart(0, "gear"), { label: "settings key" }), A.wait(500)],
+  actions: [A.click(cardPart(0, "gear"), { get label() { return tr("settings key"); } }), A.wait(500)],
   note: {
-    text: "This is the *settings panel*. If it has any settings, you can *pin* them to show them on the card.",
+    get text() { return tr("This is the *settings panel*. If it has any settings, you can *pin* them to show them on the card."); },
     at: () => settingsSheet() ?? cardPart(0, "gear")(),
   },
 };
@@ -327,32 +328,32 @@ const cloneStep: Step = {
   actions: [
     closeMenus,
     A.run(() => unpin(0)),
-    A.click(cardPart(0, "menu"), { label: "card menu" }),
-    A.click(menuRow(/Clone/i), { label: "Clone" }),
+    A.click(cardPart(0, "menu"), { get label() { return tr("card menu"); } }),
+    A.click(menuRow(/Clone/i), { get label() { return tr("Clone"); } }),
     A.until(() => nodeCount() === 2, "the clone"),
     A.wait(300),
     // The clone lands beside its card; a hand moves it under.
     A.drag(cardPart(1, "head"), underCard(card(0), card(1), cardPart(1, "head")), {
-      label: "move the clone",
+      get label() { return tr("move the clone"); },
     }),
     A.wait(300),
     fit,
     A.wait(500),
   ],
-  note: { text: "You can *clone* machines.", at: card(1) },
+  note: { get text() { return tr("You can *clone* machines."); }, at: card(1) },
 };
 
 const drawerFromPort: Step = {
   id: "drawer-port",
   actions: [
     A.drag(portHandle(0, "Output", "Iron Plate"), clearBeside(card(0), 90), {
-      label: "the plates",
+      get label() { return tr("the plates"); },
     }),
     A.until(() => storageCount() >= 1, "the drawer"),
     A.wait(300),
   ],
   note: {
-    text: "Drag an *input* or an *output* to make it a *drawer*.",
+    get text() { return tr("Drag an *input* or an *output* to make it a *drawer*."); },
     at: drawerOf("Iron Plate"),
   },
 };
@@ -360,42 +361,42 @@ const drawerFromPort: Step = {
 const drawerFromItems: Step = {
   id: "drawer-items",
   actions: [
-    A.type(itemsSearch, "iron ingot", { label: "items search" }),
+    A.type(itemsSearch, "iron ingot", { get label() { return tr("items search"); } }),
     A.until(() => itemTile("Iron Ingot")() !== null, "Iron Ingot in the list"),
-    A.dragItem(itemTile("Iron Ingot"), leftOf(card(0), 130), { label: "Iron Ingot" }),
+    A.dragItem(itemTile("Iron Ingot"), leftOf(card(0), 130), { get label() { return tr("Iron Ingot"); } }),
     A.until(() => drawerOf("Iron Ingot")() !== null, "the ingots' drawer"),
     A.wait(300),
   ],
-  note: { text: "Or bring one in from the *items list*.", at: drawerOf("Iron Ingot") },
+  note: { get text() { return tr("Or bring one in from the *items list*."); }, at: drawerOf("Iron Ingot") },
 };
 
 const wiring: Step = {
   id: "wiring",
   actions: [
     A.drag(portHandle(1, "Output", "Iron Plate"), drawerPart("Iron Plate", "body"), {
-      label: "second plates wire",
+      get label() { return tr("second plates wire"); },
     }),
     A.wait(300),
     A.drag(drawerPart("Iron Ingot", "body"), portHandle(0, "Input", "Iron Ingot"), {
-      label: "ingot wire",
+      get label() { return tr("ingot wire"); },
     }),
     A.wait(300),
     A.drag(drawerPart("Iron Ingot", "body"), portHandle(1, "Input", "Iron Ingot"), {
-      label: "second ingot wire",
+      get label() { return tr("second ingot wire"); },
     }),
     A.wait(300),
     A.type(drawerPart("Iron Plate", "rate"), "20", {
       enter: true,
-      label: "the plates drawer's rate",
+      get label() { return tr("the plates drawer's rate"); },
     }),
     A.until(solved, "the solve"),
-    A.type(cardPart(0, "count"), "7", { enter: true, label: "the first count" }),
+    A.type(cardPart(0, "count"), "7", { enter: true, get label() { return tr("the first count"); } }),
     A.until(() => pinnedCount(0) === 7, "the pinned count"),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
   note: {
-    text: "*Drag from a drawer* to wire it. Set the drawer's *rate* and it applies to every machine wired to it.",
+    get text() { return tr("*Drag from a drawer* to wire it. Set the drawer's *rate* and it applies to every machine wired to it."); },
     at: drawerPart("Iron Plate", "rate"),
   },
 };
@@ -405,15 +406,15 @@ const arrange: Step = {
   actions: [
     A.when(
       () => topKey(/^Arrange/)() === null,
-      A.click(topKey(/^View options/), { label: "View options" }),
+      A.click(topKey(/^View options/), { get label() { return tr("View options"); } }),
     ),
-    A.click(topKey(/^Arrange/), { label: "Arrange" }),
+    A.click(topKey(/^Arrange/), { get label() { return tr("Arrange"); } }),
     A.wait(1500),
     fit,
     A.wait(400),
   ],
   note: {
-    text: "*Arrange* untangles the plan, and *Fit* brings all of it into view.",
+    get text() { return tr("*Arrange* untangles the plan, and *Fit* brings all of it into view."); },
     at: topKey(/^Arrange|^View options/),
   },
 };
@@ -426,7 +427,7 @@ const overview: Step = {
   id: "overview",
   actions: [A.wait(200)],
   note: {
-    text: "The *overview* lists everything in the plan. You can set your inputs and outputs from here too.",
+    get text() { return tr("The *overview* lists everything in the plan. You can set your inputs and outputs from here too."); },
     at: railRoot,
   },
 };
@@ -449,7 +450,7 @@ const machinesStep: Step = {
   id: "machines",
   actions: [A.wait(200)],
   note: {
-    text: "Your *machines* are here too: set how many from here, as on their cards.",
+    get text() { return tr("Your *machines* are here too: set how many from here, as on their cards."); },
     at: railSection(/MACHINES/),
   },
 };
@@ -461,11 +462,11 @@ const machinesStep: Step = {
 const combine: Step = {
   id: "combine",
   actions: [
-    A.click(cardPart(0, "picture"), { label: "first card" }),
+    A.click(cardPart(0, "picture"), { get label() { return tr("first card"); } }),
     A.wait(150),
     A.withKey(
       "Shift",
-      [A.click(cardPart(1, "picture"), { mods: { shift: true }, label: "second card" })],
+      [A.click(cardPart(1, "picture"), { mods: { shift: true }, get label() { return tr("second card"); } })],
       { caps: ["Shift"] },
     ),
     A.until(
@@ -473,12 +474,12 @@ const combine: Step = {
       "the Combine key",
       2500,
     ),
-    A.click(textOf("button, [role=button]", /^Combine\s*2/i), { label: "Combine" }),
+    A.click(textOf("button, [role=button]", /^Combine\s*2/i), { get label() { return tr("Combine"); } }),
     A.until(() => nodeCount() === 1, "the combined card", 3000),
     A.wait(300),
   ],
   note: {
-    text: "Hold *Shift* to select more than one. Then you can *merge* machines, to run two recipes on one machine.",
+    get text() { return tr("Hold *Shift* to select more than one. Then you can *merge* machines, to run two recipes on one machine."); },
     at: card(0),
   },
 };
@@ -486,30 +487,30 @@ const combine: Step = {
 const undo: Step = {
   id: "undo",
   actions: [
-    A.when(() => nodeCount() === 1, A.click(undoKey, { label: "Undo" })),
+    A.when(() => nodeCount() === 1, A.click(undoKey, { get label() { return tr("Undo"); } })),
     A.until(() => nodeCount() === 2, "the undone merge", 3000),
     A.wait(300),
   ],
-  note: { text: "*Undo* and *redo* are up here.", at: around(undoKey, redoKey) },
+  note: { get text() { return tr("*Undo* and *redo* are up here."); }, at: around(undoKey, redoKey) },
 };
 
 const units: Step = {
   id: "units",
   actions: [
-    A.click(rateUnitKey, { label: "rate key" }),
+    A.click(rateUnitKey, { get label() { return tr("rate key"); } }),
     A.wait(150),
-    A.click(rateUnitKey, { label: "rate key" }),
+    A.click(rateUnitKey, { get label() { return tr("rate key"); } }),
     A.wait(150),
-    A.click(rateUnitKey, { label: "rate key" }),
+    A.click(rateUnitKey, { get label() { return tr("rate key"); } }),
     A.wait(150),
-    A.click(rateUnitKey, { label: "rate key" }),
+    A.click(rateUnitKey, { get label() { return tr("rate key"); } }),
     A.wait(150),
-    A.click(powerUnitKey, { label: "power key" }),
+    A.click(powerUnitKey, { get label() { return tr("power key"); } }),
     A.wait(250),
-    A.click(powerUnitKey, { label: "power key" }),
+    A.click(powerUnitKey, { get label() { return tr("power key"); } }),
   ],
   note: {
-    text: "These buttons change *the way numbers are shown*.",
+    get text() { return tr("These buttons change *the way numbers are shown*."); },
     at: around(rateUnitKey, powerUnitKey),
   },
 };
@@ -536,34 +537,34 @@ const forcedAdd: Step = {
       store().clearResourceBrowser();
       store().setRecipeSearch("");
     }),
-    A.type(itemsSearch, "sulfuric acid", { label: "items search" }),
+    A.type(itemsSearch, "sulfuric acid", { get label() { return tr("items search"); } }),
     A.until(() => itemTile("Sulfuric Acid")() !== null, "Sulfuric Acid in the list"),
     // The list is still filling as the first tiles show: let it settle, and click again if the click hit a tile
     // that moved.
     A.wait(500),
-    A.click(itemTile("Sulfuric Acid"), { label: "Sulfuric Acid" }),
+    A.click(itemTile("Sulfuric Acid"), { get label() { return tr("Sulfuric Acid"); } }),
     A.wait(1200),
     A.when(
       () => recipeOverlay() === null,
-      A.click(itemTile("Sulfuric Acid"), { label: "Sulfuric Acid" }),
+      A.click(itemTile("Sulfuric Acid"), { get label() { return tr("Sulfuric Acid"); } }),
     ),
     A.until(() => recipeOverlay() !== null, "recipe search"),
     ...openMachineTab(LARGE_REACTOR, "the large reactor"),
     ...pageToRecipe(LARGE_REACTOR, ACID_RECIPE, "the reactor's recipe"),
     A.show(addRecipe(LARGE_REACTOR, ACID_RECIPE)),
-    A.click(addRecipe(LARGE_REACTOR, ACID_RECIPE), { label: "add the reactor's recipe" }),
+    A.click(addRecipe(LARGE_REACTOR, ACID_RECIPE), { get label() { return tr("add the reactor's recipe"); } }),
     A.until(() => nodeCount() === 1, "the card"),
     A.until(solved, "the solve"),
     fit,
     A.type(portBox(0, "Output", "Sulfuric Acid"), "20", {
       enter: true,
-      label: "the acid's rate box",
+      get label() { return tr("the acid's rate box"); },
     }),
     A.until(() => machines(0) > 0, "the reactor's count"),
     A.until(solved, "the solve"),
     A.wait(300),
   ],
-  note: { text: "Add as many recipes to a plan as you like.", at: card(0) },
+  note: { get text() { return tr("Add as many recipes to a plan as you like."); }, at: card(0) },
 };
 
 const forcedWired: Step = {
@@ -573,14 +574,14 @@ const forcedWired: Step = {
     ...openMachineTab(ELECTROLYZER, "the electrolyzer"),
     ...pageToRecipe(ELECTROLYZER, WATER_TO_OXYGEN, "the electrolyzer's recipe"),
     A.show(addRecipe(ELECTROLYZER, WATER_TO_OXYGEN)),
-    A.click(addRecipe(ELECTROLYZER, WATER_TO_OXYGEN), { label: "add the electrolyzer's recipe" }),
+    A.click(addRecipe(ELECTROLYZER, WATER_TO_OXYGEN), { get label() { return tr("add the electrolyzer's recipe"); } }),
     A.until(() => nodeCount() === 2, "the second card"),
     A.until(solved, "the solve"),
     fit,
     A.wait(400),
   ],
   note: {
-    text: "Click an input to find *what makes it*. A recipe added from there comes in *already wired*.",
+    get text() { return tr("Click an input to find *what makes it*. A recipe added from there comes in *already wired*."); },
     at: card(1),
   },
 };
@@ -588,7 +589,7 @@ const forcedWired: Step = {
 const forcedInput: Step = {
   id: "forced-input",
   actions: [
-    A.type(cardPart(1, "count"), "1", { enter: true, label: "the electrolyzer's count" }),
+    A.type(cardPart(1, "count"), "1", { enter: true, get label() { return tr("the electrolyzer's count"); } }),
     A.until(() => pinnedCount(1) === 1, "the electrolyzer's pin"),
     A.run(() => pinExactly(1)),
     A.until(solved, "the solve"),
@@ -596,7 +597,7 @@ const forcedInput: Step = {
     A.wait(400),
   ],
   note: {
-    text: "The acid is set and one electrolyzer is pinned *exactly*, but it can't keep up. The plan has to bring in the rest of the oxygen anyway: a *forced input*.",
+    get text() { return tr("The acid is set and one electrolyzer is pinned *exactly*, but it can't keep up. The plan has to bring in the rest of the oxygen anyway: a *forced input*."); },
     at: forcedRow(0, "Input", "Oxygen"),
   },
 };
@@ -608,19 +609,19 @@ const forcedUses: Step = {
     ...openMachineTab(MIXER, "the mixer"),
     ...pageToRecipe(MIXER, SUGAR_MIXER, "the mixer's recipe"),
     A.show(addRecipe(MIXER, SUGAR_MIXER)),
-    A.click(addRecipe(MIXER, SUGAR_MIXER), { label: "add the mixer's recipe" }),
+    A.click(addRecipe(MIXER, SUGAR_MIXER), { get label() { return tr("add the mixer's recipe"); } }),
     A.until(() => nodeCount() === 3, "the third card"),
     A.until(solved, "the solve"),
     fit,
     A.wait(400),
   ],
-  note: { text: "*Right-click* an output to find *what uses it*.", at: card(2) },
+  note: { get text() { return tr("*Right-click* an output to find *what uses it*."); }, at: card(2) },
 };
 
 const forcedOutput: Step = {
   id: "forced-output",
   actions: [
-    A.type(cardPart(2, "count"), "1", { enter: true, label: "the mixer's count" }),
+    A.type(cardPart(2, "count"), "1", { enter: true, get label() { return tr("the mixer's count"); } }),
     A.until(() => pinnedCount(2) === 1, "the mixer's pin"),
     A.run(() => pinExactly(2)),
     // The acid's own rate goes (the mod drops a port's rate once it is wired): the reactor is free to make more than the mixer takes.
@@ -630,7 +631,7 @@ const forcedOutput: Step = {
     (c) =>
       A.type(cardPart(1, "count"), String(electrolyzersForExcess()), {
         enter: true,
-        label: "the electrolyzer's count",
+        label: tr("the electrolyzer's count"),
       })(c),
     A.until(() => (pinnedCount(1) ?? 0) > 1, "the electrolyzer's pin"),
     A.run(() => pinExactly(1)),
@@ -639,7 +640,7 @@ const forcedOutput: Step = {
     A.wait(400),
   ],
   note: {
-    text: "Electrolyzer pinned *exactly* high, mixer pinned *exactly* low: more oxygen is made than used. The excess leaves the plan as a *forced output*.",
+    get text() { return tr("Electrolyzer pinned *exactly* high, mixer pinned *exactly* low: more oxygen is made than used. The excess leaves the plan as a *forced output*."); },
     at: spareBlock("Oxygen"),
   },
 };
@@ -647,20 +648,20 @@ const forcedOutput: Step = {
 const forcedSplit: Step = {
   id: "forced-split",
   actions: [
-    A.click(pointIn(spareBar("Oxygen", 0), 0.97, 0.5), { label: "the first end of the slider" }),
+    A.click(pointIn(spareBar("Oxygen", 0), 0.97, 0.5), { get label() { return tr("the first end of the slider"); } }),
     A.until(solved, "the solve"),
     A.wait(1000),
-    A.click(pointIn(spareBar("Oxygen", 1), 0.97, 0.5), { label: "the other end of the slider" }),
+    A.click(pointIn(spareBar("Oxygen", 1), 0.97, 0.5), { get label() { return tr("the other end of the slider"); } }),
     A.until(solved, "the solve"),
     A.wait(1000),
-    A.click(pointIn(spareBar("Oxygen", 0), 0.5, 0.5), { label: "the middle of the slider" }),
+    A.click(pointIn(spareBar("Oxygen", 0), 0.5, 0.5), { get label() { return tr("the middle of the slider"); } }),
     A.until(solved, "the solve"),
     // Off the bar, so its tip is gone when the note shows.
     A.go(boardSpot(0.5, 0.12), "free board"),
     A.wait(400),
   ],
   note: {
-    text: "The excess can leave at more than one machine. The *slider* sets the split: oxygen out of the electrolyzer, or extra acid out of the reactor. *Auto* hands it back to the solver.",
+    get text() { return tr("The excess can leave at more than one machine. The *slider* sets the split: oxygen out of the electrolyzer, or extra acid out of the reactor. *Auto* hands it back to the solver."); },
     at: spareBlock("Oxygen"),
   },
 };
@@ -673,23 +674,23 @@ const trashStep: Step = {
   id: "trash",
   actions: [
     A.drag(portHandle(2, "Output", "Charcoal"), clearBeside(card(2), 130), {
-      label: "the charcoal",
+      get label() { return tr("the charcoal"); },
     }),
     A.until(() => drawerOf("Charcoal")() !== null, "the charcoal drawer"),
     A.wait(300),
     // The new drawer can land against the card at the board's edge: Arrange gives it room.
-    A.click(topKey(/^Arrange/), { label: "Arrange" }),
+    A.click(topKey(/^Arrange/), { get label() { return tr("Arrange"); } }),
     A.wait(1500),
     fit,
     A.wait(400),
-    A.click(drawerPart("Charcoal", "rule"), { label: "the drawer's rule key" }),
-    A.click(menuRow(/^Void it/), { label: "Void it" }),
+    A.click(drawerPart("Charcoal", "rule"), { get label() { return tr("the drawer's rule key"); } }),
+    A.click(menuRow(/^Void it/), { get label() { return tr("Void it"); } }),
     A.until(() => drawerIs("Charcoal", "Trash"), "the trash drawer"),
     A.until(solved, "the solve"),
     A.wait(400),
   ],
   note: {
-    text: "This key's menu also makes a product drawer *trash*: it voids what comes in, and leaves your outputs.",
+    get text() { return tr("This key's menu also makes a product drawer *trash*: it voids what comes in, and leaves your outputs."); },
     at: drawerPart("Charcoal", "rule"),
   },
 };
@@ -700,8 +701,8 @@ const productStep: Step = {
     A.when(
       () => !drawerIs("Charcoal", "Product"),
       A.seq(
-        A.click(drawerPart("Charcoal", "rule"), { label: "the drawer's rule key" }),
-        A.click(menuRow(/^Keep it/), { label: "Keep it" }),
+        A.click(drawerPart("Charcoal", "rule"), { get label() { return tr("the drawer's rule key"); } }),
+        A.click(menuRow(/^Keep it/), { get label() { return tr("Keep it"); } }),
       ),
     ),
     A.until(() => drawerIs("Charcoal", "Product"), "the product drawer"),
@@ -716,9 +717,9 @@ const productStep: Step = {
 
 const nonRecipe: Step = {
   id: "non-recipe",
-  actions: [closeMenus, A.click(powerKey, { label: "Power" }), A.wait(500)],
+  actions: [closeMenus, A.click(powerKey, { get label() { return tr("Power"); } }), A.wait(500)],
   note: {
-    text: "This section is for *non-recipe machines*, mostly power generation.",
+    get text() { return tr("This section is for *non-recipe machines*, mostly power generation."); },
     at: powerKey,
   },
 };
@@ -745,13 +746,13 @@ const minimapStep: Step = {
         const r = m.getBoundingClientRect();
         return { x: r.left + r.width / 2 + 24, y: r.top + r.height / 2 + 12 };
       },
-      { label: "the map" },
+      { get label() { return tr("the map"); } },
     ),
     A.wait(300),
     fit,
   ],
   note: {
-    text: "The *minimap* shows your whole plan. Drag on it to move the board, and *N* hides it. Its gear sets its size and corner.",
+    get text() { return tr("The *minimap* shows your whole plan. Drag on it to move the board, and *N* hides it. Its gear sets its size and corner."); },
     at: () => document.querySelector("[data-minimap]"),
   },
 };
@@ -761,22 +762,22 @@ const stickyNote: Step = {
   actions: [
     closeMenus,
     fit,
-    A.right(boardSpot(0.16, 0.2), { label: "free board" }),
+    A.right(boardSpot(0.16, 0.2), { get label() { return tr("free board"); } }),
     A.click(textOf("button, [role=menuitem], [role=button], li", /^Add (a )?sticky note$/), {
-      label: "Add sticky note",
+      get label() { return tr("Add sticky note"); },
     }),
     A.until(() => css(".sn")() !== null, "the note"),
     A.wait(300),
     A.type(css(".sn-area"), "Hydrogen comes from the electrolyzers by the door.", {
       keep: true,
-      label: "the note's text",
+      get label() { return tr("the note's text"); },
     }),
     A.wait(300),
-    A.click(boardSpot(0.5, 0.92), { label: "free board" }),
+    A.click(boardSpot(0.5, 0.92), { get label() { return tr("free board"); } }),
     A.wait(300),
   ],
   note: {
-    text: "Annotations are possible with *sticky notes*. Right-click anywhere to make one.",
+    get text() { return tr("Annotations are possible with *sticky notes*. Right-click anywhere to make one."); },
     at: css(".sn"),
   },
 };
@@ -790,15 +791,15 @@ const inviteStep: Step = {
   id: "invite",
   actions: [closeMenus, A.wait(300)],
   note: {
-    text: "Sign in and your plans save as you edit, on any computer and in the game. *Share* invites someone to build the plan with you, live.",
+    get text() { return tr("Sign in and your plans save as you edit, on any computer and in the game. *Share* invites someone to build the plan with you, live."); },
     at: shareKey,
   },
 };
 
 const plansStep: Step = {
   id: "plans",
-  actions: [closeMenus, A.click(plansKey, { label: "Plans" }), A.wait(1000)],
-  note: { text: "*Plans* has all your plans, and the ones people shared with you.", at: plansKey },
+  actions: [closeMenus, A.click(plansKey, { get label() { return tr("Plans"); } }), A.wait(1000)],
+  note: { get text() { return tr("*Plans* has all your plans, and the ones people shared with you."); }, at: plansKey },
 };
 
 const noticeOpen: Target = textOf("button", /^Open$/, css("[data-live-notice]"));
@@ -807,14 +808,14 @@ const taskBoardStep: Step = {
   id: "task-board",
   actions: [
     closeMenus,
-    A.click(cardPart(0, "menu"), { label: "card menu" }),
-    A.click(menuRow(/^Add to a task/), { label: "Add to a task" }),
-    A.click(menuRow(/^New task board/), { label: "New task board" }),
+    A.click(cardPart(0, "menu"), { get label() { return tr("card menu"); } }),
+    A.click(menuRow(/^Add to a task/), { get label() { return tr("Add to a task"); } }),
+    A.click(menuRow(/^New task board/), { get label() { return tr("New task board"); } }),
     A.until(() => noticeOpen() !== null, "the notice"),
     A.wait(400),
   ],
   note: {
-    text: "*Add to a task* puts machines on a task board, with how many to build.",
+    get text() { return tr("*Add to a task* puts machines on a task board, with how many to build."); },
     at: css("[data-live-notice] p"),
   },
 };
@@ -822,13 +823,13 @@ const taskBoardStep: Step = {
 const taskStep: Step = {
   id: "task",
   actions: [
-    A.click(noticeOpen, { label: "Open" }),
-    A.until(() => css('[aria-label="Task title"]')() !== null, "the task box"),
+    A.click(noticeOpen, { get label() { return tr("Open"); } }),
+    A.until(() => css('[data-ui-label="Task title"]')() !== null, "the task box"),
     A.wait(600),
   ],
   note: {
-    text: "A *task* holds notes, a checklist, comments and who is on it. Drag it across the columns as the work goes.",
-    at: css('[aria-label^="Task: "]'),
+    get text() { return tr("A *task* holds notes, a checklist, comments and who is on it. Drag it across the columns as the work goes."); },
+    at: css('[data-ui-label^="Task: "]'),
   },
 };
 
@@ -840,22 +841,22 @@ const libraryTab: Target = textOf(".ml-tab", /^COMMUNITY/);
 const libraryStep: Step = {
   id: "library",
   actions: [
-    A.when(() => libraryTab() === null, A.click(libraryKey, { label: "Plans" })),
+    A.when(() => libraryTab() === null, A.click(libraryKey, { get label() { return tr("Plans"); } })),
     A.until(() => libraryTab() !== null, "the library"),
-    A.click(libraryTab, { label: "Community" }),
+    A.click(libraryTab, { get label() { return tr("Community"); } }),
     A.wait(1200),
   ],
-  note: { text: "*Community* is where people post their plans. You can browse them here.", at: libraryTab },
+  note: { get text() { return tr("*Community* is where people post their plans. You can browse them here."); }, at: libraryTab },
 };
 
 const newPlan: Step = {
   id: "new-plan",
   actions: [
-    A.click(textOf("[data-design-id]", /^Tour plan/), { label: "the Tour plan tab" }),
+    A.click(textOf("[data-design-id]", /^Tour plan/), { get label() { return tr("the Tour plan tab"); } }),
     A.wait(600),
   ],
   note: {
-    text: "Here's how you make a *new plan*.",
+    get text() { return tr("Here's how you make a *new plan*."); },
     at: css(".mt-plus"),
   },
 };
@@ -864,7 +865,7 @@ const feedback: Step = {
   id: "feedback",
   actions: [closeMenus, A.wait(200)],
   note: {
-    text: "That's everything! Found a bug, or have an idea? *Feedback* sends it from here. Questions about your own setup do well in GTNH Planner's thread on the *GT New Horizons Discord*.",
+    get text() { return tr("That's everything! Found a bug, or have an idea? *Feedback* sends it from here. Questions about your own setup do well in GTNH Planner's thread on the *GT New Horizons Discord*."); },
     at: feedbackKey,
   },
 };

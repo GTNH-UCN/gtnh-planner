@@ -1,5 +1,7 @@
 "use client";
 
+import { trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { parseRateInput } from "./rail-math";
 import { LIVE_TYPE_MS } from "../clean-model";
@@ -64,11 +66,13 @@ export function RuleKey({
   onWheel?: WheelHandler;
   label: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       className="rail-rule"
       data-tone={tone}
       data-wheel={onWheel ? "" : undefined}
@@ -149,6 +153,8 @@ export function RateBox({
   label: string;
   width?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const style = width ? { width } : undefined;
   if (editing) {
     return (
@@ -168,7 +174,7 @@ export function RateBox({
     <div
       role="button"
       tabIndex={0}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       className="rail-box"
       data-set={gold ? "" : undefined}
       data-unmet={unmet ? "" : undefined}
@@ -224,6 +230,8 @@ function RateEditor({
   style?: { width: number };
   label: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [value, setValue] = useState(initial);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -288,7 +296,7 @@ function RateEditor({
       ref={input}
       className="rail-box rail-box-edit"
       style={style}
-      aria-label={`${label} (type a number: 2.5k, 1M, 1/3)`}
+      aria-label={trf`${label} (type a number: 2.5k, 1M, 1/3)`} data-ui-label={`${label} (type a number: 2.5k, 1M, 1/3)`}
       value={value}
       inputMode="decimal"
       spellCheck={false}
@@ -331,11 +339,13 @@ export function RailKey({
   label: string;
   className?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       aria-disabled={disabled || undefined}
       className={`rail-key ${className}`}
       data-disabled={disabled ? "" : undefined}

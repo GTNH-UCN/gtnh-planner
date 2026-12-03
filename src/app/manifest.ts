@@ -5,7 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "GTNH Planner",
     short_name: "GTNH Planner",
     description:
-      "Factory planner and recipe calculator for GregTech: New Horizons.",
+      "GregTech: New Horizons 工厂规划与配方计算器。",
+    lang: "zh-CN",
     start_url: "/",
     display: "standalone",
     background_color: "#1b1d21",

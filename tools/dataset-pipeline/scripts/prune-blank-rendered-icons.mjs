@@ -1,26 +1,31 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
-import { writeDatasetJson } from "./dataset-json-writer.mjs";
+import { forEachResource } from "./icon-utils.mjs";
+import { datasetEntries, rewriteDatasetJson } from "./dataset-json-stream.mjs";
 
 const datasetPath = process.argv[2];
 const renderedDir = process.argv[3];
 
 if (!datasetPath || !renderedDir) {
-  throw new Error("Usage: prune-blank-rendered-icons.mjs <recipes.json|recipes.json.gz> <rendered-dir>");
+  throw new Error(
+    "Usage: prune-blank-rendered-icons.mjs <recipes.json|recipes.json.gz> <rendered-dir>",
+  );
 }
 
-const datasetBuffer = await fs.readFile(datasetPath);
-const dataset = JSON.parse(
-  datasetPath.endsWith(".gz") ? zlib.gunzipSync(datasetBuffer).toString("utf8") : datasetBuffer,
-);
 const pruneAtlasLikeIcons = process.env.PRUNE_ATLAS_LIKE_ICONS === "true";
+const startedAt = performance.now();
 
 const blankFiles = new Set();
 let scanned = 0;
 let removedAtlasLikeIcons = 0;
 let removedMissingTextureIcons = 0;
 
+reportProgress("validate-start");
+// 保持先验证数据再删除图标的顺序；只消费记录，不保留整份对象。
+for await (const entry of datasetEntries(datasetPath)) void entry;
+reportProgress("validate-complete");
+reportProgress("scan-start");
 for (const entry of await fs.readdir(renderedDir, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".png")) {
     continue;
@@ -32,39 +37,30 @@ for (const entry of await fs.readdir(renderedDir, { withFileTypes: true })) {
   const analysis = analyzePngVisibility(png);
   const isAtlasLike = pruneAtlasLikeIcons && analysis.visibleCorners === 4;
   const isMissingTexture = analysis.missingTextureRatio > 0.5;
-  if (analysis.hasVisiblePixel && !isAtlasLike && !isMissingTexture) {
-    continue;
-  }
-
-  blankFiles.add(entry.name);
-  await fs.rm(filePath, { force: true });
-  if (isAtlasLike) {
-    removedAtlasLikeIcons += 1;
-  }
-  if (isMissingTexture) {
-    removedMissingTextureIcons += 1;
-  }
-}
-
-let clearedIconPaths = 0;
-for (const resource of dataset.resources ?? []) {
-  if (clearBlankIconPath(resource, blankFiles)) {
-    clearedIconPaths += 1;
-  }
-}
-for (const recipe of dataset.recipes ?? []) {
-  for (const resource of [...(recipe.inputs ?? []), ...(recipe.outputs ?? [])]) {
-    if (clearBlankIconPath(resource, blankFiles)) {
-      clearedIconPaths += 1;
+  if (!analysis.hasVisiblePixel || isAtlasLike || isMissingTexture) {
+    blankFiles.add(entry.name);
+    await fs.rm(filePath, { force: true });
+    if (isAtlasLike) {
+      removedAtlasLikeIcons += 1;
+    }
+    if (isMissingTexture) {
+      removedMissingTextureIcons += 1;
     }
   }
+  if (scanned % 10_000 === 0) reportProgress("scan");
 }
+reportProgress("scan-complete");
 
-if (datasetPath.endsWith(".gz")) {
-  await fs.writeFile(datasetPath, zlib.gzipSync(`${JSON.stringify(dataset)}\n`));
-} else {
-  await writeDatasetJson(datasetPath, dataset);
-}
+let clearedIconPaths = 0;
+reportProgress("rewrite-start");
+// 配方逐项改写，避免同时保留整份数据集及其重复的物料和运行时元数据。
+await rewriteDatasetJson(datasetPath, datasetPath, (value) => {
+  forEachResource(value, (resource) => {
+    if (clearBlankIconPath(resource, blankFiles)) clearedIconPaths += 1;
+  });
+  return value;
+});
+reportProgress("rewrite-complete");
 
 console.log(
   JSON.stringify({
@@ -75,6 +71,18 @@ console.log(
     clearedIconPaths,
   }),
 );
+
+function reportProgress(phase) {
+  console.error(
+    JSON.stringify({
+      phase,
+      scanned,
+      removedBlankIcons: blankFiles.size,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      rssMB: Math.round(process.memoryUsage().rss / 1024 ** 2),
+    }),
+  );
+}
 
 function clearBlankIconPath(resource, blankFiles) {
   if (!resource?.iconPath || !String(resource.iconPath).includes("/textures/rendered/")) {

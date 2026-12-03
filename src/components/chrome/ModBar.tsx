@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
@@ -85,6 +87,8 @@ export interface ModBarProps {
  * the rate unit, EU/t, Avg) is the board's own toolbar (BoardToolbar), along the top of the board.
  */
 export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMenu, unreadNotes }: ModBarProps) {
+  const localeRevision = useLocaleRevision();
+
   useHistoryShortcuts();
   useEffect(() => ensureInteractionHost(), []);
   const barRef = useRef<HTMLElement | null>(null);
@@ -153,16 +157,16 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
     ...(LIVE
       ? [
           {
-            label: "Invite people...",
+            label: tr("Invite people..."),
             disabled: !signedIn,
-            tip: signedIn ? undefined : "Sign in to invite people",
+            tip: signedIn ? undefined : tr("Sign in to invite people"),
             onSelect: () => setInviting(true),
           } satisfies MenuEntry,
         ]
       : []),
-    { label: "Copy plan link", ruleAbove: LIVE, onSelect: () => void copyPlanLink(plan()) },
-    { label: "Copy plan code", onSelect: () => void copyPlanCode(plan()) },
-    { label: "Export plan file", onSelect: () => downloadPlanFile(plan()) },
+    { label: tr("Copy plan link"), ruleAbove: LIVE, onSelect: () => void copyPlanLink(plan()) },
+    { label: tr("Copy plan code"), onSelect: () => void copyPlanCode(plan()) },
+    { label: tr("Export plan file"), onSelect: () => downloadPlanFile(plan()) },
     { label: "Screenshot...", onSelect: onScreenshot },
     openInModRow(modReach, plan),
     ...libraryRows(Boolean(linkedPost), onShare, { disabled: isReadOnly, taskBoard: isTaskBoardPlan }).map(({ detail, ...row }, index) => {
@@ -185,8 +189,8 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         <>
           <BarKey
             id="drawer-side"
-            label={planLayout ? "Overview" : "Resources"}
-            tip={planLayout ? "Overview: inputs, outputs and machines" : "Resources"}
+            label={planLayout ? tr("Overview") : tr("Resources")}
+            tip={planLayout ? tr("Overview: inputs, outputs and machines") : tr("Resources")}
             open={sideOpen}
             onClick={() =>
               writeWorkspaceView(sideOpen ? { rightPanelOpen: false } : { rightPanelOpen: true, leftPanelOpen: false })
@@ -194,8 +198,8 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
           />
           <BarKey
             id="drawer-items"
-            label="Items"
-            tip="Items: search and place recipes"
+            label={tr("Items")}
+            tip={tr("Items: search and place recipes")}
             open={itemsOpen}
             onClick={() =>
               writeWorkspaceView(itemsOpen ? { leftPanelOpen: false } : { leftPanelOpen: true, rightPanelOpen: false })
@@ -206,12 +210,12 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       <BarKey
         id="plans"
         gap
-        label={pictures ? undefined : "Plans"}
+        label={pictures ? undefined : tr("Plans")}
         icon={pictures}
-        ariaLabel="Plans"
+        ariaLabel={tr("Plans")}
         width={pictures ? undefined : 42}
         open={library.active}
-        tip="Plans: your plans, the ones shared with you, and Community"
+        tip={tr("Plans: your plans, the ones shared with you, and Community")}
         // Opens the library on My plans, and shuts it again; its shelves are along its top.
         onClick={() => (library.active ? leaveLibrary() : openLibrary({ kind: "all" }))}
       >
@@ -219,11 +223,11 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       </BarKey>
       <BarKey
         id="share"
-        label={pictures ? undefined : "Share"}
+        label={pictures ? undefined : tr("Share")}
         icon={pictures}
-        ariaLabel="Share"
+        ariaLabel={tr("Share")}
         width={pictures ? undefined : 42}
-        tip="Share this plan: invite people to edit it with you, or send a copy"
+        tip={tr("Share this plan: invite people to edit it with you, or send a copy")}
         open={menu?.kind === "share"}
         onClick={(event) => openMenuFrom("share", event)}
         menuAnchor
@@ -236,8 +240,8 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         gap
         icon
         open={feedbackOpen}
-        ariaLabel="Feedback"
-        tip="Feedback: report a bug, share an idea, or ask for help"
+        ariaLabel={tr("Feedback")}
+        tip={tr("Feedback: report a bug, share an idea, or ask for help")}
         onClick={() => {
           if (feedbackOpen) {
             closeFeedback();
@@ -248,14 +252,14 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       >
         <PixelIcon name="bug" className="mb-bug" />
       </BarKey>
-      <BarKey id="settings" icon ariaLabel="Settings" tip="Settings" onClick={onSettings}>
+      <BarKey id="settings" icon ariaLabel={tr("Settings")} tip={tr("Settings")} onClick={onSettings}>
         <PixelIcon name="gear" />
       </BarKey>
       <BarKey
         id="help"
         icon
-        ariaLabel="Help"
-        tip="Help: the tour, and every control"
+        ariaLabel={tr("Help")}
+        tip={tr("Help: the tour, and every control")}
         open={menu?.kind === "help"}
         onClick={(event) => {
           if (event.shiftKey) {
@@ -269,7 +273,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         <PixelIcon name="help" />
       </BarKey>
       {menu?.kind === "share" ? (
-        <ChromeMenu anchor={menu.anchor} entries={shareEntries} label="Share this plan" minWidth={110} align="right" onClose={closeMenu} />
+        <ChromeMenu anchor={menu.anchor} entries={shareEntries} label={tr("Share this plan")} minWidth={110} align="right" onClose={closeMenu} />
       ) : null}
       {menu?.kind === "help" ? (
         <ChromeMenu
@@ -279,7 +283,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
             unreadNotes,
             openControls: () => setControlsOpen(true),
           })}
-          label="Help"
+          label={tr("Help")}
           minWidth={190}
           align="right"
           onClose={closeMenu}
@@ -305,6 +309,8 @@ const LIVE_STATUS_TIP: Record<"live" | "connecting" | "offline", string> = {
  * at the end of the tab strip as the mod draws them. Nothing while the plan is not live.
  */
 function LivePresence({ tight }: { tight: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const status = useLiveSession((state) => state.status);
   const present = useLiveSession((state) => state.present);
   const pending = useLiveSession((state) => state.pending);
@@ -320,7 +326,7 @@ function LivePresence({ tight }: { tight: boolean }) {
       {...tipAttrs({
         id: "bar|live",
         title: `${LIVE_STATUS_TIP[status]}${waiting}`,
-        sub: present.length > 0 ? `Here now: ${present.map((person) => person.username).join(", ")}` : undefined,
+        sub: present.length > 0 ? trf`Here now: ${present.map((person) => person.username).join(", ")}` : undefined,
       })}
     >
       <span className="mb-live-dot" data-status={status} aria-hidden />
@@ -330,7 +336,7 @@ function LivePresence({ tight }: { tight: boolean }) {
             <span
               key={person.id}
               className="mb-face"
-              aria-label={person.client === "game" ? `${person.username} (in game)` : person.username}
+              aria-label={person.client === "game" ? trf`${person.username} (in game)` : person.username} data-ui-label={person.client === "game" ? `${person.username} (in game)` : person.username}
               style={{ background: person.color, color: inkOn(person.color) }}
             >
               {initialsOf(person.username)}
@@ -358,20 +364,20 @@ function helpEntries({
       ? []
       : [
           {
-            label: "Take the tour",
-            detail: "3 minutes",
+            label: tr("Take the tour"),
+            detail: tr("3 minutes"),
             onSelect: () => {
               // The tour lives in its own package; with nothing listening yet the knock goes unanswered.
               knock(OPEN_TOUR_EVENT);
             },
           },
         ]),
-    { label: "Controls and shortcuts", onSelect: openControls },
-    { label: "Welcome", ruleAbove: true, onSelect: () => HelpLinks.openWelcome() },
-    { label: unreadNotes ? "What's new *" : "What's new", detail: HelpLinks.version, onSelect: onChangelog },
-    { label: "Download the mod", detail: "GTNH 2.9", onSelect: () => HelpLinks.open(HelpLinks.mod) },
-    { label: "Source on GitHub", onSelect: () => HelpLinks.open(HelpLinks.github) },
-    { label: "Discord thread", onSelect: () => HelpLinks.open(HelpLinks.discord) },
-    { label: "Support on Ko-fi", onSelect: () => HelpLinks.open(HelpLinks.kofi) },
+    { label: tr("Controls and shortcuts"), onSelect: openControls },
+    { label: tr("Welcome"), ruleAbove: true, onSelect: () => HelpLinks.openWelcome() },
+    { label: unreadNotes ? tr("What's new *") : tr("What's new"), detail: HelpLinks.version, onSelect: onChangelog },
+    { label: tr("Download the mod"), detail: tr("GTNH 2.9"), onSelect: () => HelpLinks.open(HelpLinks.mod) },
+    { label: tr("Source on GitHub"), onSelect: () => HelpLinks.open(HelpLinks.github) },
+    { label: tr("Discord thread"), onSelect: () => HelpLinks.open(HelpLinks.discord) },
+    { label: tr("Support on Ko-fi"), onSelect: () => HelpLinks.open(HelpLinks.kofi) },
   ];
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFactoryStore } from "@/store/factory-store";
@@ -110,3 +111,7 @@ describe("the non-recipe machines picker", () => {
     expect(useFactoryStore.getState().powerMenuOpen).toBe(false);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

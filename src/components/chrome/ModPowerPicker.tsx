@@ -1,5 +1,8 @@
 "use client";
 
+import { powerLabel } from "@/lib/i18n/power-label";
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 import "./power-picker.css";
 
@@ -39,9 +42,9 @@ interface OtherCard {
   blurb: string;
 }
 const OTHERS: readonly OtherCard[] = [
-  { id: "custom-rate", name: "Custom Rate", blurb: "A rate you set: supplies or drains any resource, at a dial." },
-  { id: "fluid-tank", name: "Fluid Tank", blurb: "Empties a filled cell into its fluid and the empty cell, or fills cells. Free and instant." },
-  { id: "crop-farm", name: "Crop Farm", blurb: "Crops planted and harvested: pick the crop on the card." },
+  { id: "custom-rate", name: "Custom Rate", get blurb() { return tr("A rate you set: supplies or drains any resource, at a dial."); } },
+  { id: "fluid-tank", name: "Fluid Tank", get blurb() { return tr("Empties a filled cell into its fluid and the empty cell, or fills cells. Free and instant."); } },
+  { id: "crop-farm", name: "Crop Farm", get blurb() { return tr("Crops planted and harvested: pick the crop on the card."); } },
 ];
 
 type Entry =
@@ -60,6 +63,8 @@ const TIER_FILTERS = GT_VOLTAGE_TIERS.map((entry) => entry.tier).filter((tier) =
  * make, so "benzene" finds every machine that runs on it and places it with that fuel set.
  */
 export function ModPowerPicker() {
+  const localeRevision = useLocaleRevision();
+
   const open = useFactoryStore((state) => state.powerMenuOpen);
   const closePowerMenu = useFactoryStore((state) => state.closePowerMenu);
   const addPowerSourceNode = useFactoryStore((state) => state.addPowerSourceNode);
@@ -130,7 +135,7 @@ export function ModPowerPicker() {
     const out: Entry[] = [];
     if (tierFilter === "all" && (groupFilter === "all" || groupFilter === "other")) {
       for (const card of OTHERS) {
-        if (!needle || card.name.toLowerCase().includes(needle) || card.blurb.toLowerCase().includes(needle)) {
+        if (!needle || [card.name, powerLabel(card.name), card.blurb].some((value) => value.toLowerCase().includes(needle))) {
           out.push({ kind: "other", card });
         }
       }
@@ -142,7 +147,7 @@ export function ModPowerPicker() {
       out.push({ kind: "source", hit });
     }
     return out;
-  }, [open, query, groupFilter, tierFilter]);
+  }, [open, query, groupFilter, tierFilter, localeRevision]);
 
   const place = useCallback(
     (entry: Entry) => {
@@ -162,22 +167,22 @@ export function ModPowerPicker() {
   if (!open) return null;
 
   const searching = query.trim() !== "";
-  const groupTitle = (id: PowerGroupId) => POWER_GROUPS.find((group) => group.id === id)?.name ?? id;
+  const groupTitle = (id: PowerGroupId) => tr(POWER_GROUPS.find((group) => group.id === id)?.name ?? id);
   const inGroup = (id: PowerGroupId) =>
     entries.filter((entry) => (entry.kind === "other" ? id === "other" : entry.hit.source.group === id));
 
   const menuEntries: MenuEntry[] =
     menu?.kind === "group"
       ? [
-          { label: "All types", current: groupFilter === "all", onSelect: () => setGroupFilter("all") },
+          { label: tr("All types"), current: groupFilter === "all", onSelect: () => setGroupFilter("all") },
           ...POWER_GROUPS.map((group) => ({
-            label: group.name,
+            label: tr(group.name),
             current: groupFilter === group.id,
             onSelect: () => setGroupFilter(group.id),
           })),
         ]
       : [
-          { label: "All tiers", current: tierFilter === "all", onSelect: () => setTierFilter("all") },
+          { label: tr("All tiers"), current: tierFilter === "all", onSelect: () => setTierFilter("all") },
           ...TIER_FILTERS.map((tier) => ({ label: tier, current: tierFilter === tier, onSelect: () => setTierFilter(tier) })),
         ];
 
@@ -201,40 +206,40 @@ export function ModPowerPicker() {
         ref={sheetRef}
         className="mp mx"
         role="dialog"
-        aria-label="Non-recipe machines"
+        aria-label={tr("Non-recipe machines")} data-ui-label={"Non-recipe machines"}
         data-mod-power-picker=""
         onPointerDown={(event) => event.stopPropagation()}
         onScroll={() => setPreview(undefined)}
       >
         <div className="mp-head">
           <PixelBolt className="mp-bolt" />
-          <span className="mp-title">NON-RECIPE MACHINES</span>
+          <span className="mp-title">{"" + tr("NON-RECIPE MACHINES") + ""}</span>
           <span className="mb-grow" />
           <input
             autoFocus
             className="ml-search mp-search"
-            placeholder="Machine, fuel, or product..."
-            aria-label="Machine, fuel, or product"
+            placeholder={tr("Machine, fuel, or product...")}
+            aria-label={tr("Machine, fuel, or product")} data-ui-label={"Machine, fuel, or product"}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
           <PickerKey
-            label={groupFilter === "all" ? "All types" : groupTitle(groupFilter)}
+            label={groupFilter === "all" ? tr("All types") : groupTitle(groupFilter)}
             open={menu?.kind === "group"}
             onOpen={(anchor) => setMenu((current) => (current?.kind === "group" ? undefined : { kind: "group", anchor }))}
           />
           <PickerKey
-            label={tierFilter === "all" ? "All tiers" : tierFilter}
+            label={tierFilter === "all" ? tr("All tiers") : tierFilter}
             open={menu?.kind === "tier"}
             onOpen={(anchor) => setMenu((current) => (current?.kind === "tier" ? undefined : { kind: "tier", anchor }))}
           />
-          <div className="mb-key mp-close" role="button" aria-label="Close" onClick={closePowerMenu}>
+          <div className="mb-key mp-close" role="button" aria-label={tr("Close")} data-ui-label={"Close"} onClick={closePowerMenu}>
             x
           </div>
         </div>
         <div className="mp-body" onScroll={() => setPreview(undefined)}>
           {entries.length === 0 ? (
-            <div className="mp-none">No machine burns, makes or is named that.</div>
+            <div className="mp-none">{"" + tr("No machine burns, makes or is named that.") + ""}</div>
           ) : searching ? (
             <div className="mp-results">{entries.map(tile)}</div>
           ) : (
@@ -261,7 +266,7 @@ export function ModPowerPicker() {
         <ChromeMenu
           anchor={menu.anchor}
           entries={menuEntries}
-          label={menu.kind === "group" ? "Type" : "Tier"}
+          label={menu.kind === "group" ? tr("Type") : tr("Tier")}
           minWidth={120}
           onClose={() => setMenu(undefined)}
         />
@@ -272,6 +277,8 @@ export function ModPowerPicker() {
 }
 
 function PickerKey({ label, open, onOpen }: { label: string; open: boolean; onOpen: (anchor: ChromeAnchor) => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="mb-key ml-drop"
@@ -295,9 +302,11 @@ function PickerKey({ label, open, onOpen }: { label: string; open: boolean; onOp
 const REST_MS = 800;
 
 function Tile({ entry, onPlace, onRest }: { entry: Entry; onPlace: (entry: Entry) => void; onRest: (rect: DOMRect | undefined) => void }) {
+  const localeRevision = useLocaleRevision();
+
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const name = entry.kind === "other" ? entry.card.name : entry.hit.source.name;
+  const name = powerLabel(entry.kind === "other" ? entry.card.name : entry.hit.source.name);
   const tier = entry.kind === "other" ? undefined : entry.hit.source.unlock;
   const via = entry.kind === "source" ? entry.hit.via : undefined;
   return (
@@ -322,7 +331,7 @@ function Tile({ entry, onPlace, onRest }: { entry: Entry; onPlace: (entry: Entry
       </span>
       <NameLines name={name} tier={tier} />
       {tier ? <TierTag tier={tier} /> : null}
-      {via ? <span className="mp-via">{via.direction === "takes" ? "Takes " : "Makes "}{via.name}</span> : null}
+      {via ? <span className="mp-via">{via.direction === "takes" ? tr("Takes ") : tr("Makes ")}{powerLabel(via.name)}</span> : null}
     </div>
   );
 }
@@ -342,6 +351,8 @@ function fitText(text: string, room: number): string {
  * The name on one line beside the tier tag when both fit, else on two with the tag on the second (the mod's rows).
  */
 function NameLines({ name, tier }: { name: string; tier?: string }) {
+  const localeRevision = useLocaleRevision();
+
   const tagWidth = tier ? measureClean(tier, 8) + 6 : 0;
   if (measureClean(name, 8) + 4 + tagWidth <= NAME_ROOM) {
     return <span className="mp-line" style={{ top: 11 - 1 }}>{name}</span>;
@@ -364,6 +375,8 @@ function NameLines({ name, tier }: { name: string; tier?: string }) {
 }
 
 function TierTag({ tier }: { tier: string }) {
+  const localeRevision = useLocaleRevision();
+
   const colours = tierChipColors(tier);
   return (
     <span
@@ -380,6 +393,8 @@ function TierTag({ tier }: { tier: string }) {
 }
 
 function MachineArt({ entry, size }: { entry: Entry; size: number }) {
+  const localeRevision = useLocaleRevision();
+
   if (entry.kind === "other") {
     if (entry.card.id === "crop-farm") return <SproutArt size={size} />;
     return entry.card.id === "custom-rate" ? <Gauge scale={size >= 40 ? 4 : 2} /> : <TankArt size={size} />;
@@ -410,6 +425,8 @@ function MachineArt({ entry, size }: { entry: Entry; size: number }) {
 
 /** The custom rate card's dial (`PowerPicker.gauge`), 9 x 8. */
 function Gauge({ scale }: { scale: number }) {
+  const localeRevision = useLocaleRevision();
+
   const runs: ReadonlyArray<readonly [number, number, number]> = [
     [2, 0, 5], [1, 1, 1], [7, 1, 1], [0, 2, 1], [6, 2, 1], [8, 2, 1], [0, 3, 1], [5, 3, 1], [8, 3, 1],
     [0, 4, 1], [4, 4, 1], [8, 4, 1], [0, 5, 1], [3, 5, 2], [8, 5, 1], [1, 6, 1], [7, 6, 1],
@@ -424,6 +441,8 @@ function Gauge({ scale }: { scale: number }) {
 
 /** A sprout on farmland: the crop farm. */
 function SproutArt({ size }: { size: number }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
       <path d="M1 11h14v4H1z" fill="#5b3b22" />
@@ -436,6 +455,8 @@ function SproutArt({ size }: { size: number }) {
 
 /** A small tank: the fluid tank's picture until the card's own art lands. */
 function TankArt({ size }: { size: number }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden>
       <path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#8a93a6" />
@@ -448,8 +469,10 @@ function TankArt({ size }: { size: number }) {
 
 /** The machine under the mouse, beside its tile: its picture large, its name, kind and unlock tier, what it does. */
 function Preview({ entry, rect, scale }: { entry: Entry; rect: DOMRect; scale: number }) {
+  const localeRevision = useLocaleRevision();
+
   const source = entry.kind === "source" ? entry.hit.source : undefined;
-  const name = source?.name ?? (entry.kind === "other" ? entry.card.name : "");
+  const name = powerLabel(source?.name ?? (entry.kind === "other" ? entry.card.name : ""));
   const kind = source ? (POWER_GROUPS.find((group) => group.id === source.group)?.name ?? "") : "Other";
   const blurb = source?.blurb ?? (entry.kind === "other" ? entry.card.blurb : "");
   const width = 190;
@@ -465,14 +488,14 @@ function Preview({ entry, rect, scale }: { entry: Entry; rect: DOMRect; scale: n
       </div>
       <div className="mp-preview-name">{name}</div>
       <div className="mp-preview-kind">
-        {kind}
-        {source?.unlock ? `, unlocks at ${source.unlock}` : ""}
+        {tr(kind)}
+        {source?.unlock ? trf`, unlocks at ${source.unlock}` : ""}
       </div>
-      <div className="mp-preview-blurb">{blurb}</div>
+      <div className="mp-preview-blurb">{tr(blurb)}</div>
       {entry.kind === "source" && entry.hit.via ? (
         <div className="mp-via">
-          {entry.hit.via.direction === "takes" ? "Takes " : "Makes "}
-          {entry.hit.via.name}
+          {entry.hit.via.direction === "takes" ? tr("Takes ") : tr("Makes ")}
+          {powerLabel(entry.hit.via.name)}
         </div>
       ) : null}
     </div>

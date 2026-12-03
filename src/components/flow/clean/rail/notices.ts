@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import { formatCompact } from "@/lib/model/resources";
 import { getStorageRoles } from "@/lib/model/storage-role";
 import type { FactoryProject, ResourceKind, ThroughputResult } from "@/lib/model/types";
@@ -117,7 +118,7 @@ export function buildNotices(
         out.push({
           id: "no-pin",
           severity: "info",
-          text: "Nothing to calculate yet: set a rate on a drawer, or pin a machine count",
+          text: tr("Nothing to calculate yet: set a rate on a drawer, or pin a machine count"),
           focus: [],
         });
       }
@@ -154,15 +155,15 @@ export function buildNotices(
       const node = project.nodes.find((n) => n.id === id);
       const reason = extras.upTo?.[id]?.reason;
       const name = cardName(id);
-      if (node && pinRuleOf(node) === "exact") parts.push(`The ${name} is set exactly.`);
+      if (node && pinRuleOf(node) === "exact") parts.push(trf`The ${name} is set exactly.`);
       else if (reason && reason !== "FULL" && reason !== "BOTTLENECK")
-        parts.push(`The ${name} is ${UP_TO_WORD[reason].toLowerCase()}.`);
-      else parts.push(`The ${name} is full.`);
+        parts.push(trf`The ${name} is ${tr(UP_TO_WORD[reason]).toLowerCase()}.`);
+      else parts.push(trf`The ${name} is full.`);
     }
     for (const id of s.limitingDrawers) {
       const other = storages.find((o) => o.id === id);
       parts.push(
-        `The ${other?.displayName ?? other?.resourceId ?? "other"} drawer's rate holds it back.`,
+        trf`The ${other?.displayName ?? other?.resourceId ?? tr("other")} drawer's rate holds it back.`,
       );
     }
     return parts.length > 0 ? ` ${parts.join(" ")}` : "";
@@ -213,21 +214,21 @@ export function buildNotices(
       out.push({
         id: `overshoot:${text(note.args[4])}:${text(note.args[1])}`,
         severity: "warn",
-        text: `The ${machine} makes ${rate(num(note.args[2]), kind)} of ${text(note.args[1])}, more than its ${rate(num(note.args[3]), kind)} target, because another of its outputs needs more`,
+        text: trf`The ${machine} makes ${rate(num(note.args[2]), kind)} of ${text(note.args[1])}, more than its ${rate(num(note.args[3]), kind)} target, because another of its outputs needs more`,
         focus: idsIn(note),
       });
     } else if (note.message === "DRAWER_NOT_CONNECTED") {
       out.push({
         id: `unwired:${text(note.args[1])}`,
         severity: "warn",
-        text: `The ${text(note.args[0])} drawer has a rate, but nothing is wired to it`,
+        text: trf`The ${text(note.args[0])} drawer has a rate, but nothing is wired to it`,
         focus: idsIn(note),
       });
     } else if (note.message === "DRAWER_WIRED_IGNORED") {
       out.push({
         id: `ignored:${text(note.args[1])}`,
         severity: "warn",
-        text: `The ${text(note.args[0])} drawer's rate does nothing: the ports it's on are wired`,
+        text: trf`The ${text(note.args[0])} drawer's rate does nothing: the ports it's on are wired`,
         focus: idsIn(note),
       });
     } else if (
@@ -237,7 +238,7 @@ export function buildNotices(
       out.push({
         id: "choice",
         severity: "warn",
-        text: "Your saved choice no longer fits this plan, so the planner's own answer is shown",
+        text: tr("Your saved choice no longer fits this plan, so the planner's own answer is shown"),
         focus: [],
       });
     }
@@ -265,7 +266,7 @@ function failureNotice(note: Note, idsIn: (note: Note) => string[]): BoardNotice
     return {
       id: "pin-conflict",
       severity: "error",
-      text: `The pinned counts on ${names.join(" and ")} can't all be met at once: unpin one`,
+      text: trf`The pinned counts on ${names.join(tr(" and "))} can't all be met at once: unpin one`,
       focus: [...new Set(ids)],
     };
   }
@@ -273,7 +274,7 @@ function failureNotice(note: Note, idsIn: (note: Note) => string[]): BoardNotice
     return {
       id: "cannot-run",
       severity: "error",
-      text: "Some machines can't run with these rates and pinned counts",
+      text: tr("Some machines can't run with these rates and pinned counts"),
       focus: [],
     };
   }
@@ -283,14 +284,14 @@ function failureNotice(note: Note, idsIn: (note: Note) => string[]): BoardNotice
     return {
       id: "no-way",
       severity: "error",
-      text: "There's no way to meet all these rates and pinned counts: change a rate or unpin a count",
+      text: tr("There's no way to meet all these rates and pinned counts: change a rate or unpin a count"),
       focus: [],
     };
   }
   return {
     id: "failed",
     severity: "error",
-    text: "The planner couldn't solve this plan: please report it with Feedback in the top bar",
+    text: tr("The planner couldn't solve this plan: please report it with Feedback in the top bar"),
     focus: [],
   };
 }

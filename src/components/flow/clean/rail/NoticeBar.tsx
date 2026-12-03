@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./rail.css";
 
 import {
@@ -58,6 +60,8 @@ function subscribe(listener: () => void) {
 
 /** The notices on the board right now, flash first. */
 export function useBoardNotices(): BoardNotice[] {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const result = useFactoryStore((state) => state.lastResult);
   const conversion = useFactoryStore((state) => state.planNotice);
@@ -67,7 +71,7 @@ export function useBoardNotices(): BoardNotice[] {
     () => flashSnapshot,
     () => undefined,
   );
-  const solved = useMemo(() => buildNotices(project, result), [project, result]);
+  const solved = useMemo(() => buildNotices(project, result), [project, result, localeRevision]);
   return useMemo(() => {
     // What a conversion did to an older plan, on one line, until it is dismissed.
     const converted: BoardNotice[] = conversion
@@ -93,6 +97,8 @@ export function NoticeRow({
   notice: BoardNotice;
   onShow: (notice: BoardNotice) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const text = useRef<HTMLSpanElement>(null);
   // The sentence fades out at the end only when the room left clips it.
   useLayoutEffect(() => {
@@ -125,8 +131,7 @@ export function NoticeRow({
             if (event.key === "Enter" || event.key === " ") onShow(notice);
           }}
         >
-          Show me
-        </span>
+          {"" + tr("Show me") + " "}</span>
       ) : null}
       {notice.dismiss ? (
         <span
@@ -138,8 +143,7 @@ export function NoticeRow({
             if (event.key === "Enter" || event.key === " ") notice.dismiss?.();
           }}
         >
-          Dismiss
-        </span>
+          {"" + tr("Dismiss") + " "}</span>
       ) : null}
     </div>
   );
@@ -147,6 +151,8 @@ export function NoticeRow({
 
 /** The stack itself, for the board's notice corner. Renders nothing with no notices. */
 export function PlanNoticeStack() {
+  const localeRevision = useLocaleRevision();
+
   const notices = useBoardNotices();
   const turns = useRef(new Map<string, number>());
   const frame = useFactoryStore((state) => state.frameBoardNodes);
@@ -174,7 +180,7 @@ export function PlanNoticeStack() {
       ))}
       {more > 0 ? (
         <div className="rail-notice rail-notice-more">
-          <span className="rail-notice-text">+{more} more</span>
+          <span className="rail-notice-text">+{more}{" " + tr("more")}</span>
         </div>
       ) : null}
     </div>
@@ -187,6 +193,8 @@ export function PlanNoticeStack() {
  * row opens, and the rail's tooltip).
  */
 export function PlanBoardOverlays() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <>
       <PlanNoticeStack />
@@ -201,6 +209,8 @@ export function PlanBoardOverlays() {
  * notices bar (`plan`), every other board keeps its classic notices (children).
  */
 export function PlanNoticeSwitch({ children }: { children: ReactNode }) {
+  const localeRevision = useLocaleRevision();
+
   const planMode = useFactoryStore((state) => state.project.planMode === true);
   return planMode ? null : <>{children}</>;
 }
@@ -210,6 +220,8 @@ export function PlanNoticeSwitch({ children }: { children: ReactNode }) {
  * just below the board's toolbars so they never cover a key. Mounted once, beside the board's other overlays.
  */
 export function PlanTopNotices() {
+  const localeRevision = useLocaleRevision();
+
   const planMode = useFactoryStore((state) => state.project.planMode === true);
   if (!planMode) return null;
   return (

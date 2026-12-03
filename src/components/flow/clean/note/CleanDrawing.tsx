@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { NodeResizer, useReactFlow, useStore, type NodeProps } from "@xyflow/react";
 import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ANNOTATION_MIN_BOX, BOARD_GRID } from "@/lib/board-grid";
@@ -31,6 +33,8 @@ const HANDLE = ANNOTATION_DRAG_HANDLE_CLASS;
  * shows nothing (AnnotationSwitch).
  */
 function CleanDrawingComponent({ data, selected, width, height }: NodeProps<AnnotationFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { annotation } = data;
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const multi = useStore((s) => selected && severalSelected(s.nodeLookup.values()));
@@ -81,6 +85,8 @@ function CleanDrawingComponent({ data, selected, width, height }: NodeProps<Anno
 }
 
 function Box({ look }: { look: DrawingLook }) {
+  const localeRevision = useLocaleRevision();
+
   const line = look.border === "none" ? 0 : DRAWING.line;
   return (
     <>
@@ -117,6 +123,8 @@ function Zone({
   h: number;
   look: DrawingLook;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (points.length < 3) return null;
   const outline = `${points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ")} Z`;
   const fill = surfaceFill(look);
@@ -150,6 +158,8 @@ function Zone({
 type Pt = { x: number; y: number };
 
 function Arrow({ annotation, color }: { annotation: FactoryAnnotation; color: string }) {
+  const localeRevision = useLocaleRevision();
+
   const flow = useReactFlow();
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const { width: w, height: h } = annotation.size;
@@ -213,13 +223,13 @@ function Arrow({ annotation, color }: { annotation: FactoryAnnotation; color: st
       </svg>
       <div
         className="dw-end nodrag nopan"
-        aria-label="Arrow tail"
+        aria-label={tr("Arrow tail")} data-ui-label={"Arrow tail"}
         style={{ left: from.x, top: from.y }}
         onPointerDown={grab("from")}
       />
       <div
         className="dw-end nodrag nopan"
-        aria-label="Arrow head"
+        aria-label={tr("Arrow head")} data-ui-label={"Arrow head"}
         style={{ left: to.x, top: to.y }}
         onPointerDown={grab("to")}
       />

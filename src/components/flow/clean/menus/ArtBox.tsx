@@ -1,4 +1,5 @@
 "use client";
+import { resourceName } from "@/lib/i18n";
 
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
 
@@ -24,7 +25,7 @@ export function ArtBox({
         <img src={src} alt={alt} draggable={false} className="minecraft-pixel-art" style={{ width: "220%", height: "220%", maxWidth: "none", flex: "none", objectFit: "contain" }} />
       ) : atlas ? (
         <ResourceIcon
-          resource={{ kind: "item", amount: 1, displayName: atlas.displayName ?? atlas.id, ...(atlas as object) } as never}
+          resource={{ kind: "item", amount: 1, displayName: resourceName(atlas), ...(atlas as object) } as never}
           bare
           tooltip={false}
           showAmount={false}

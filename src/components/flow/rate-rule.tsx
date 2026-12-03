@@ -1,4 +1,6 @@
 "use client";
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { ChevronDown } from "lucide-react";
@@ -314,6 +316,8 @@ function clippingBox(element: HTMLElement): { top: number; bottom: number } {
 
 /** The rule button and, while open, its list of four. */
 export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; variant?: RateRuleVariant }) {
+  const localeRevision = useLocaleRevision();
+
   const rootRef = useRef<HTMLSpanElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
@@ -359,7 +363,7 @@ export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; va
         disabled={locked}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${rule.name ? `Rule for ${rule.name}` : "Rule"}: ${RULE_NAME[shownMode]}. Click to choose.`}
+        aria-label={trf`${rule.name ? trf`Rule for ${rule.name}` : tr("Rule")}: ${tr(RULE_NAME[shownMode])}. Click to choose.`} data-ui-label={`${rule.name ? `Rule for ${rule.name}` : "Rule"}: ${tr(RULE_NAME[shownMode])}. Click to choose.`}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
@@ -379,14 +383,14 @@ export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; va
         }}
       >
         <b className="storage-rule-mark">{RULE_MARK[shownMode]}</b>
-        {table ? <span className="storage-rule-word">{RULE_NAME[shownMode]}</span> : null}
+        {table ? <span className="storage-rule-word">{tr(RULE_NAME[shownMode])}</span> : null}
         <ChevronDown aria-hidden />
       </button>
       {open ? (
         <div
           ref={listRef}
           role="listbox"
-          aria-label="Rule"
+          aria-label={tr("Rule")} data-ui-label={"Rule"}
           data-tooltip-stop
           className={`storage-rule-list nodrag nowheel ${table ? "storage-rule-list--table" : ""} ${up ? "storage-rule-list--up" : ""}`}
           onPointerDown={(event) => event.stopPropagation()}
@@ -404,7 +408,7 @@ export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; va
               }}
             >
               <b>{RULE_MARK[step]}</b>
-              {RULE_NAME[step]}
+              {tr(RULE_NAME[step])}
             </button>
           ))}
         </div>
@@ -416,6 +420,8 @@ export function RuleButton({ rule, variant = "drawer" }: { rule: RuleControl; va
 /** Your rate in its sunken box: click to type, scroll to step, middle click
  * to clear. */
 export function RateBox({ rule }: { rule: RateRule }) {
+  const localeRevision = useLocaleRevision();
+
   const [box, setBox] = useState<HTMLButtonElement | null>(null);
   const { storage, result, kind, any, target, input, signed, ask, locked, editing } = rule;
   // Native and non-passive, so Ctrl-scroll steps the rate instead of
@@ -450,8 +456,8 @@ export function RateBox({ rule }: { rule: RateRule }) {
         onMouseDown={middleDownKeepsFocus}
         onAuxClick={rule.clear}
         inputMode={signed ? "text" : "decimal"}
-        placeholder={rule.flowing > 0 ? `${signed && input ? "-" : ""}${draftFor(rule.flowing, kind)}` : "rate"}
-        aria-label="Your rate"
+        placeholder={rule.flowing > 0 ? `${signed && input ? "-" : ""}${draftFor(rule.flowing, kind)}` : tr("rate")}
+        aria-label={tr("Your rate")} data-ui-label={"Your rate"}
         className="storage-rate-field storage-rate-field--editing nodrag"
       />
     );
@@ -475,9 +481,9 @@ export function RateBox({ rule }: { rule: RateRule }) {
         }}
         onMouseDown={middleDownKeepsFocus}
         onAuxClick={rule.clear}
-        aria-label={any ? "Your rate: none. Click to type one." : `Your rate: ${shown} ${unit}. Click to change it.`}
+        aria-label={any ? tr("Your rate: none. Click to type one.") : trf`Your rate: ${shown} ${unit}. Click to change it.`} data-ui-label={any ? "Your rate: none. Click to type one." : `Your rate: ${shown} ${unit}. Click to change it.`}
       >
-        <span className="storage-rate-field-number">{any ? "rate?" : shown}</span>
+        <span className="storage-rate-field-number">{any ? tr("rate?") : shown}</span>
         {any ? null : <span className="storage-rate-field-unit">{unit}</span>}
       </button>
     </MinecraftTooltip>

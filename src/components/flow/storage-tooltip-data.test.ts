@@ -47,24 +47,24 @@ describe("drawer tooltips are words and figures", () => {
     const input = drawer("input", chlorine, { poolSide: "drain", targetPerSecond: -150 });
     const p = plan({ poolMode: true, solveMode: true, storages: [input], edges: [] });
     const r = calculateThroughput(p);
-    expect(buildStorageTooltip(p, r, input, "product")).toMatchObject({ subtitle: "Input goal", rows: [{ label: "Consume", value: "150 L/s" }, { label: "Consumed", value: "150 L/s" }] });
-    expect(buildTargetTooltip(input, r.storages.input)).toMatchObject({ title: "Input goal", rows: [{ label: "Consume", value: "150 L/s" }] });
+    expect(buildStorageTooltip(p, r, input, "product")).toMatchObject({ subtitle: "输入目标", rows: [{ label: "消耗", value: "150 L/s" }, { label: "消耗", value: "150 L/s" }] });
+    expect(buildTargetTooltip(input, r.storages.input)).toMatchObject({ title: "输入目标", rows: [{ label: "消耗", value: "150 L/s" }] });
   });
   it("names each role and shows its one figure", () => {
     const p = plan();
-    expect(tip(p, "src")).toMatchObject({ subtitle: "Source", rows: [{ label: "Supplied", value: "200 L/s" }] });
-    expect(tip(p, "out")).toMatchObject({ subtitle: "Product", rows: [{ label: "Produced", value: "200 L/s" }] });
-    expect(tip(p, "by")).toMatchObject({ subtitle: "Byproduct", rows: [{ label: "Produced" }] });
+    expect(tip(p, "src")).toMatchObject({ subtitle: "来源", rows: [{ label: "已供给", value: "200 L/s" }] });
+    expect(tip(p, "out")).toMatchObject({ subtitle: "产物", rows: [{ label: "产出", value: "200 L/s" }] });
+    expect(tip(p, "by")).toMatchObject({ subtitle: "副产物", rows: [{ label: "产出" }] });
     const trashed = plan({ storages: [...plan().storages!.filter((s) => s.id !== "by"), drawer("by", slag, { drainMode: "trash" })] });
-    expect(tip(trashed, "by")).toMatchObject({ subtitle: "Trash", rows: [{ label: "Discarded" }] });
+    expect(tip(trashed, "by")).toMatchObject({ subtitle: "丢弃", rows: [{ label: "已销毁" }] });
   });
   it("shows a product's requirement and shortfall in solve mode, with the cause", () => {
     const met = plan({ solveMode: true, storages: [drawer("src", chlorine), drawer("out", product, { targetPerSecond: 150 }), drawer("by", slag, { drainMode: "byproduct" })] });
-    expect(labels(tip(met, "out"))).toEqual(["Required", "Produced"]);
+    expect(labels(tip(met, "out"))).toEqual(["需求", "产出"]);
     // A pinned single machine cannot reach 150 L/s.
     const short = { ...met, nodes: [{ ...machine, solvePin: 1 }] };
     const view = tip(short, "out");
-    expect(labels(view)).toEqual(["Required", "Produced", "Shortfall"]);
+    expect(labels(view)).toEqual(["需求", "产出", "缺口"]);
     expect(view.rows[2]?.value).toBe("50 L/s");
     expect(view.reason).toBeDefined();
   });
@@ -78,29 +78,29 @@ describe("drawer tooltips are words and figures", () => {
       ],
     });
     const view = tip(p, "out");
-    expect(view.subtitle).toBe("Buffer");
+    expect(view.subtitle).toBe("缓冲");
     expect(view.rows).toEqual([
-      { label: "In", value: "200 L/s" },
-      { label: "Out", value: "100 L/s" },
-      { label: "Stored", value: "+100 L/s" },
+      { label: "流入", value: "200 L/s" },
+      { label: "流出", value: "100 L/s" },
+      { label: "存入", value: "+100 L/s" },
     ]);
     const strict = { ...p, storages: p.storages!.map((s) => (s.id === "out" ? { ...s, bufferMode: "strict" as const } : s)) };
-    expect(tip(strict, "out").subtitle).toBe("Buffer · Strict");
-    expect(tip({ ...p, solveMode: true }, "out").subtitle).toBe("Buffer · Strict");
+    expect(tip(strict, "out").subtitle).toBe("缓冲 · 严格");
+    expect(tip({ ...p, solveMode: true }, "out").subtitle).toBe("缓冲 · 严格");
     const overflow = { ...p, solveMode: true, storages: p.storages!.map(s => s.id === "out" ? { ...s, bufferMode: "overflow" as const } : s) };
-    expect(tip(overflow, "out").subtitle).toBe("Buffer");
+    expect(tip(overflow, "out").subtitle).toBe("缓冲");
   });
   it("requires a wire on an idle drawer and marks inert drawers in pool mode", () => {
     const idle = plan({ edges: [] });
-    expect(tip(idle, "out")).toMatchObject({ subtitle: "Drawer", requirement: "You must connect it." });
+    expect(tip(idle, "out")).toMatchObject({ subtitle: "抽屉", requirement: "必须连接它。" });
     const pool = plan({ solveMode: true, poolMode: true, nodes: [{ ...machine, solvePin: 1 }] });
-    expect(tip(pool, "src")).toMatchObject({ subtitle: "Source", rows: [{ label: "Supplied", value: "100 L/s" }], actions: [] });
-    expect(tip(pool, "out").subtitle).toBe("Product");
+    expect(tip(pool, "src")).toMatchObject({ subtitle: "来源", rows: [{ label: "已供给", value: "100 L/s" }], actions: [] });
+    expect(tip(pool, "out").subtitle).toBe("产物");
     expect(tip(pool, "out").actions).toEqual([]);
     expect(tip(plan(), "out").actions).toEqual([
-      { gesture: "left", label: "Recipes" },
-      { gesture: "right", label: "Uses" },
-      { gesture: "drag", label: "Drag to connect" },
+      { gesture: "left", label: "配方" },
+      { gesture: "right", label: "用途" },
+      { gesture: "drag", label: "拖动连线" },
     ]);
   });
   it("keeps every drawer panel free of explanatory sentences", () => {
@@ -110,12 +110,12 @@ describe("drawer tooltips are words and figures", () => {
     }
   });
   it("describes the keys by state and next state", () => {
-    expect(buildDrainKeyTooltip("product", "byproduct")).toMatchObject({ title: "Product", actions: [{ label: "Switch to byproduct" }] });
-    expect(buildBufferKeyTooltip("strict")).toMatchObject({ title: "Strict", actions: [{ label: "Switch to ratio" }] });
-    expect(buildBufferKeyTooltip("overflow")).toMatchObject({ title: "Non-strict", actions: [{ label: "Switch to strict" }] });
-    expect(buildBufferKeyTooltip("ratio")).toMatchObject({ title: "Ratio", actions: [{ label: "Switch to overflow" }] });
+    expect(buildDrainKeyTooltip("product", "byproduct")).toMatchObject({ title: "产物", actions: [{ label: "切换为副产物" }] });
+    expect(buildBufferKeyTooltip("strict")).toMatchObject({ title: "严格", actions: [{ label: "切换为比例" }] });
+    expect(buildBufferKeyTooltip("overflow")).toMatchObject({ title: "非严格", actions: [{ label: "切换为严格" }] });
+    expect(buildBufferKeyTooltip("ratio")).toMatchObject({ title: "比例", actions: [{ label: "切换为溢出" }] });
     const field = buildTargetTooltip(drawer("out", product, { targetPerSecond: 150 }), { producedPerSecond: 100, targetUnreachable: true } as never);
-    expect(labels(field)).toEqual(["Required", "Reachable"]);
-    expect(field.actions?.[0]?.label).toBe("Edit amount");
+    expect(labels(field)).toEqual(["需求", "可达到"]);
+    expect(field.actions?.[0]?.label).toBe("编辑数量");
   });
 });

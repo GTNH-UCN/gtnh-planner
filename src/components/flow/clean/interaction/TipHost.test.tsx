@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { act } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { setHandHeld } from "./rest-tracker";
@@ -168,3 +169,7 @@ it("leaves titles alone on a classic board", () => {
   expect(key.getAttribute("title")).toBe("Classic");
   expect(shown()).toBeNull();
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

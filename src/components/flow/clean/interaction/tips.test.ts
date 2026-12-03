@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CleanCardView, CleanPortView } from "../clean-model";
 import { forcedTip, nameTip, openBoxTip, openKeyTip, portTip, tierTip } from "./tips";
 import { readTip, splitGold, tipAttrs } from "./tip-spec";
@@ -124,3 +125,7 @@ describe("the card's tip wording", () => {
     expect(tierTip({ ...view, tier: { label: "LuV", fixed: true, title: "" } } as CleanCardView).actions).toEqual([]);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

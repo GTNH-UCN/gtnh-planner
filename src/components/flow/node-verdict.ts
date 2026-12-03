@@ -1,3 +1,4 @@
+import { resourceName, displayStorageName as describeStorage, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
 import type {
   EdgeThroughput,
   FactoryProject,
@@ -7,14 +8,14 @@ import type {
   ResourceKind,
   ThroughputResult,
 } from "@/lib/model/types";
-import { isBeeSpeciesInput, isFreeRecipeInput, isOreDictionaryResource, isRecipeInputConsumed, makeResourceKey, resourceLabel } from "@/lib/model";
+import { isBeeSpeciesInput, isFreeRecipeInput, isOreDictionaryResource, isRecipeInputConsumed, makeResourceKey } from "@/lib/model";
 import { getPoolProject, isPoolStorageId } from "@/lib/solver/pool-mode";
 import { findDeathSpirals, type DeathSpiral } from "./death-spiral";
 import { findClogLocks, type ClogLock } from "./clog-lock";
 import { findBareSlots } from "./bare-slots";
 import { isCustomRateRecipe } from "@/lib/model/custom-rate";
 import { collectTrashNodeIds } from "@/lib/model/trash";
-import { describeStorage, getStorageRole, getStorageRoles } from "@/lib/model/storage-role";
+import { getStorageRole, getStorageRoles } from "@/lib/model/storage-role";
 import { makeResourceHandleId, sectionHandleId } from "./resource-handles";
 import { sectionOwnerId } from "@/lib/model/shared-machine";
 import { getInputSupplyHatch, isHatchSuppliedInput } from "@/lib/model/hatch-supply";
@@ -460,7 +461,7 @@ function findStoppedTakerClog(
     return {
       resourceKey: key,
       kind: flow.kind,
-      displayName: flow.displayName ?? flow.resourceId ?? key,
+      displayName: resourceName(flow),
       madePerSecond: made,
       takenPerSecond: 0,
       surplusPerSecond: made,
@@ -523,7 +524,7 @@ function findHeldOutputClog(
     const clog: NonNullable<NodeVerdict["clog"]> = {
       resourceKey: key,
       kind: flow.kind,
-      displayName: flow.displayName ?? flow.resourceId ?? key,
+      displayName: resourceName(flow),
       madePerSecond: made,
       takenPerSecond: taken,
       surplusPerSecond: made - taken,
@@ -625,7 +626,7 @@ function takerDisplayName(
   if (recipe?.name && sectionOwnerId(takerId) === sectionOwnerId(askerId)) {
     const colon = recipe.name.lastIndexOf(": ");
     const product = colon >= 0 ? recipe.name.slice(colon + 2) : recipe.name;
-    return `The ${product} recipe on this machine`;
+    return trf`The ${product} recipe on this machine`;
   }
   return recipe?.machineType ?? recipe?.name ?? fallback;
 }
@@ -1078,7 +1079,7 @@ function findBusySharer(
     total += share;
     if (!top || share > top.share) {
       const recipe = recipesById.get(member.recipeId);
-      top = { name: recipe?.name ?? "another recipe", share };
+      top = { name: recipe?.name ?? tr("another recipe"), share };
     }
   }
   if (total < 1 - VERDICT_EPSILON || !top) {
@@ -1181,7 +1182,7 @@ function describeClog(
   return {
     resourceKey: key,
     kind: flow.kind,
-    displayName: flow.displayName ?? flow.resourceId ?? key,
+    displayName: resourceName(flow),
     madePerSecond: flow.amountPerSecond * wanted,
     takenPerSecond: flow.amountPerSecond * disposal,
     surplusPerSecond: Math.max(0, flow.amountPerSecond * (wanted - disposal)),
@@ -1391,7 +1392,7 @@ function findWorstOutputDeficit(
   return {
     resourceKey: worst.key,
     kind: flow?.kind ?? "item",
-    displayName: flow?.displayName ?? flow?.resourceId ?? worst.key,
+    displayName: flow ? resourceName(flow) : worst.key,
     missingPerSecond: worst.missing,
     machinesToAdd,
     overAskPct,
@@ -1501,13 +1502,13 @@ function findBindingInput(
   const tiedWithNames = tiedKeys
     .map((key) => {
       const tiedFlow = nodeResult.inputs[key as keyof typeof nodeResult.inputs];
-      return tiedFlow?.displayName ?? tiedFlow?.resourceId ?? key;
+      return tiedFlow ? resourceName(tiedFlow) : key;
     })
     .filter(Boolean);
   return {
     resourceKey: binding.key,
     kind: flow?.kind ?? "item",
-    displayName: flow?.displayName ?? flow?.resourceId ?? binding.key,
+    displayName: flow ? resourceName(flow) : binding.key,
     suppliedPerSecond: binding.supplied,
     neededPerSecond: binding.need,
     shortfallPerSecond,
@@ -1550,7 +1551,7 @@ function findUpstreamCulprit(
     return undefined;
   }
   if (pick.source === nodeId) {
-    return { name: "its own loop", kind: "loop", pct: 100, atFullSpeed: false, hasHeadroom: false };
+    return { name: tr("its own loop"), kind: "loop", pct: 100, atFullSpeed: false, hasHeadroom: false };
   }
 
   const storage = (project.storages ?? []).find((entry) => entry.id === pick.source);
@@ -1805,12 +1806,12 @@ export function buildRailPorts(
   const machineNameOf = (id: string): string => {
     const node = nodesById.get(id);
     const recipe = node ? recipesById.get(node.recipeId) : undefined;
-    return recipe?.machineType ?? recipe?.name ?? "Machine";
+    return recipe?.machineType ?? recipe?.name ?? tr("Machine");
   };
   const storageRoles = getStorageRoles(project);
   const storageNameOf = (id: string): string => {
     const storage = storagesById.get(id);
-    return storage ? describeStorage(storage, storageRoles.get(id)) : "Drawer";
+    return storage ? describeStorage(storage, storageRoles.get(id)) : tr("Drawer");
   };
   const rules = getSetupRules(project);
   const buildSide = (side: "input" | "output"): RailPort[] => {
@@ -2025,7 +2026,7 @@ export function buildRailPorts(
           && isHatchSuppliedInput(hatchRecipe, hatchNode, { kind, id: resourceId })),
         displayName: isOreDictionaryResource({ id: resourceId })
           ? resourceLabel(slot ?? { id: resourceId })
-          : displayName ?? resource?.displayName ?? resourceId,
+          : resourceName({ resourceId, kind, displayName }),
         handleId: handleFor(side, { kind, id: resourceId }),
         resource,
         connected,
@@ -2153,7 +2154,7 @@ export function buildLimitLadder(
   const recipe = project.recipes.find((entry) => entry.id === node.recipeId);
   rungs.push({
     pct: 100,
-    label: isCustomRateRecipe(recipe) ? "dialed rate" : "machine count",
+    label: isCustomRateRecipe(recipe) ? tr("dialed rate") : tr("machine count"),
     now: false,
   });
 
@@ -2169,7 +2170,7 @@ export function buildLimitLadder(
     if (edges.length === 0) {
       rungs.push({
         pct: 0,
-        label: `${flow.displayName ?? flow.resourceId} has no supply`,
+        label: trf`${flow.displayName ?? flow.resourceId} has no supply`,
         now: false,
       });
       continue;
@@ -2191,7 +2192,7 @@ export function buildLimitLadder(
     }
     rungs.push({
       pct,
-      label: `${flow.displayName ?? flow.resourceId} supply`,
+      label: trf`${flow.displayName ?? flow.resourceId} supply`,
       now: false,
     });
   }
@@ -2205,7 +2206,7 @@ export function buildLimitLadder(
     if (!outgoing.some((edge) => makeResourceKey(edge.resourceKind, edge.resourceId) === key)) {
       rungs.push({
         pct: 0,
-        label: `${flow.displayName ?? flow.resourceId} has nowhere to go`,
+        label: trf`${flow.displayName ?? flow.resourceId} has nowhere to go`,
         now: false,
       });
       continue;
@@ -2228,7 +2229,7 @@ export function buildLimitLadder(
   if (demandRatio !== undefined) {
     rungs.push({
       pct: demandRatio * 100,
-      label: demandRatio > 1 + VERDICT_EPSILON ? "downstream satisfied" : "downstream demand",
+      label: demandRatio > 1 + VERDICT_EPSILON ? tr("downstream satisfied") : tr("downstream demand"),
       now: false,
     });
   }
@@ -2254,7 +2255,7 @@ export function buildLimitLadder(
   const utilizationPct = clamp01(nodeResult.utilization, 0) * 100;
   if (capped.length > 0 && utilizationPct < capped[0]!.pct - 0.5) {
     capped[0] = { ...capped[0]!, now: false };
-    capped.unshift({ pct: utilizationPct, label: "current: the plan asks for less", now: true });
+    capped.unshift({ pct: utilizationPct, label: tr("current: the plan asks for less"), now: true });
     if (capped.length > 4) {
       capped.pop();
     }

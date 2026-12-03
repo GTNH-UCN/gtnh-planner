@@ -90,7 +90,7 @@
    * stacks live in src/lib/app-font.ts; the boot script in layout.tsx
    * restores the attribute before first paint.
    */
-  --app-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-inter), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 
   /*
    * The pixel font's own dress, worn only under it (html[data-app-font="minecraft"]
@@ -408,35 +408,35 @@
 
 /* Kept in step with APP_FONTS in src/lib/app-font.ts. */
 html[data-app-font="minecraft"] {
-  --app-font: var(--font-minecraft), monospace;
+  --app-font: var(--font-minecraft), "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
   --pixel-text-shadow: 1px 1px 0 color-mix(in srgb, currentColor 25%, #000);
   --pixel-font-smoothing: none;
 }
 
 html[data-app-font="jetbrains-mono"] {
-  --app-font: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --app-font: var(--font-jetbrains-mono), ui-monospace, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
 }
 
 html[data-app-font="lexend"] {
-  --app-font: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-lexend), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 html[data-app-font="atkinson-hyperlegible"] {
-  --app-font: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-atkinson), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 html[data-app-font="open-dyslexic"] {
-  --app-font: var(--font-open-dyslexic), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-open-dyslexic), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 html[data-app-font="andika"] {
-  --app-font: var(--font-andika), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-andika), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 /* (rules above are switched by the settings dialog; see src/lib/app-font.ts) */
 
 html[data-app-font="comic-neue"] {
-  --app-font: var(--font-comic-neue), ui-sans-serif, system-ui, sans-serif;
+  --app-font: var(--font-comic-neue), ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 html[data-app-font="system"] {

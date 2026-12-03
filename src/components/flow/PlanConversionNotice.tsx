@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo } from "react";
 import { X } from "lucide-react";
 import { useFactoryStore } from "@/store/factory-store";
@@ -11,6 +13,8 @@ import { useFactoryStore } from "@/store/factory-store";
  * The plan itself is not touched until the player edits it.
  */
 export const PlanConversionNotice = memo(function PlanConversionNotice() {
+  const localeRevision = useLocaleRevision();
+
   const notice = useFactoryStore((state) => state.planNotice);
   const dismiss = useFactoryStore((state) => state.dismissPlanNotice);
   // Plan boards say it in the notices bar (clean/rail/NoticeBar); this dress is for any board that has none.
@@ -33,7 +37,7 @@ export const PlanConversionNotice = memo(function PlanConversionNotice() {
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss"
+        aria-label={tr("Dismiss")} data-ui-label={"Dismiss"}
         className="shrink-0 border border-[#6f9cff] bg-[#273957] p-0.5 text-[#dce7ff] hover:bg-[#334b70]"
       >
         <X className="h-3.5 w-3.5" />

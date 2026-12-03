@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
 import { makeResourceKey } from "@/lib/model";
 import { DEAD_RING_EPSILON, stronglyConnectedComponents } from "@/lib/solver/equilibrium";
@@ -236,7 +237,7 @@ export function findDeathSpirals(
         } else {
           const sourceNode = nodeById.get(edge.source);
           const recipe = sourceNode ? recipeById.get(sourceNode.recipeId) : undefined;
-          const feederName = recipe?.machineType ?? recipe?.name ?? "a machine";
+          const feederName = recipe?.machineType ?? recipe?.name ?? tr("a machine");
           externalSourceNames.add(feederName);
           // A supplier that could deliver NOTHING (capability, not desire -
           // an idle-but-able feeder shows available flow) and is itself at a
@@ -315,7 +316,7 @@ export function describeDeathSpiral(spiral: DeathSpiral): {
     const others =
       spiral.deadFeeders.length > 1 ? ` (and ${spiral.deadFeeders.length - 1} more like it)` : "";
     return {
-      title: "This loop is waiting on its supplier",
+      title: tr("This loop is waiting on its supplier"),
       short: `${count === 1 ? "A self-feeding machine" : `A ring of ${count} machines`} stopped because ${feeder.name} stopped sending ${feeder.resourceName}. Fix that machine and the ring restarts.`,
       what: `${machines} in a ring, passing ${goods} round it. The ring also needs ${feeder.resourceName} from outside, and none is arriving.`,
       why: `${feeder.name}${others} has stopped, so the ${feeder.resourceName} line into this ring delivers nothing. A ring only keeps itself going once material moves round it; with its top-up gone there is nothing to go round.`,
@@ -324,7 +325,7 @@ export function describeDeathSpiral(spiral: DeathSpiral): {
   }
 
   return {
-    title: count === 1 ? "This loop cannot start itself" : "These machines are stuck in a loop",
+    title: count === 1 ? tr("This loop cannot start itself") : tr("These machines are stuck in a loop"),
     // The board notice is a nudge, not a lecture: name it, size it, and give
     // the one move. Anyone who wants the reasoning hovers a card.
     short:

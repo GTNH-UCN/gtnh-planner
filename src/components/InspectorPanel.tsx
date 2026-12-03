@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   memo,
   useCallback,
@@ -16,7 +18,7 @@ import { getUiScale } from "@/lib/ui-scale";
 import "./inspector/panel.css";
 import { DrawerTargetRow } from "./inspector/DrawerTargetRow";
 import { MachineShoppingList } from "./MachineShoppingList";
-import { makeResourceKey, resourceLabel } from "@/lib/model/resources";
+import { makeResourceKey } from "@/lib/model/resources";
 import { getCategoryPresentation } from "@/lib/model/category-presentation";
 import { formatSignedRate } from "./inspector/flow-rate";
 import { getStorageRoles } from "@/lib/model/storage-role";
@@ -283,6 +285,8 @@ function useRowPresence(targetRows: FlowRow[], enabled: boolean): RowPresence {
 }
 
 export function InspectorPanel() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <aside
       data-help-anchor="inspector"
@@ -298,6 +302,8 @@ export function InspectorPanel() {
 }
 
 function FlowIOPanel() {
+  const localeRevision = useLocaleRevision();
+
   const readOnly = useFactoryStore(state => state.isReadOnly);
   const project = useFactoryStore((state) => state.project);
   const result = useFactoryStore((state) => state.lastResult);
@@ -354,13 +360,7 @@ function FlowIOPanel() {
       showHidden: !readOnly && workspace.showHiddenResources,
       favouritesOnly: !readOnly && workspace.favouritesOnly,
     }),
-    [
-      readOnly,
-      workspace.favouriteResourceKeys,
-      workspace.favouritesOnly,
-      workspace.hiddenResourceKeys,
-      workspace.showHiddenResources,
-    ],
+    [readOnly, workspace.favouriteResourceKeys, workspace.favouritesOnly, workspace.hiddenResourceKeys, workspace.showHiddenResources, ],
   );
 
   // Declared boundary: resources with a source, product or byproduct drawer.
@@ -449,7 +449,7 @@ function FlowIOPanel() {
     scope.resources,
     scope.unconsumedOutputs,
     selection,
-  ]);
+  , localeRevision]);
 
   const toggleSection = useCallback((id: FlowSectionId) => {
     setCollapsed((current) => ({ ...current, [id]: !current[id] }));
@@ -527,18 +527,18 @@ function FlowIOPanel() {
       ) : null}
 
       <div className="inspector-section-heading">
-        <h2>Resources</h2>
+        <h2>{"" + tr("Resources") + ""}</h2>
         <div hidden={readOnly} className={readOnly ? "ml-auto hidden" : "inspector-header-actions ml-auto flex items-center gap-1"}>
           <ToolbarToggle
             on={workspace.showHiddenResources}
             onClick={() =>
               writeWorkspaceView({ showHiddenResources: !workspace.showHiddenResources })
             }
-            title={`Hidden resources (${hiddenCount})`}
+            title={trf`Hidden resources (${hiddenCount})`}
             label={
               workspace.showHiddenResources
-                ? "Stop showing hidden resources"
-                : "Show hidden resources"
+                ? tr("Stop showing hidden resources")
+                : tr("Show hidden resources")
             }
             tone="cyan"
           >
@@ -550,8 +550,8 @@ function FlowIOPanel() {
             <ToolbarToggle
               on={workspace.trendsOpen}
               onClick={() => writeWorkspaceView({ trendsOpen: !workspace.trendsOpen })}
-              title="Charts"
-              label={workspace.trendsOpen ? "Hide all charts" : "Show all charts"}
+              title={tr("Charts")}
+              label={workspace.trendsOpen ? tr("Hide all charts") : tr("Show all charts")}
               tone="amber"
             >
               <ChartIcon />
@@ -561,9 +561,9 @@ function FlowIOPanel() {
           <ToolbarToggle
             on={workspace.favouritesOnly}
             onClick={() => writeWorkspaceView({ favouritesOnly: !workspace.favouritesOnly })}
-            title="Starred only"
+            title={tr("Starred only")}
             label={
-              workspace.favouritesOnly ? "List every resource again" : "List only starred resources"
+              workspace.favouritesOnly ? tr("List every resource again") : tr("List only starred resources")
             }
             tone="amber"
           >
@@ -575,8 +575,8 @@ function FlowIOPanel() {
           <button
             type="button"
             onClick={() => writeWorkspaceView({ rightPanelOpen: false })}
-            title="Hide"
-            aria-label="Hide the resources column"
+            title={tr("Hide")}
+            aria-label={tr("Hide the resources column")} data-ui-label={"Hide the resources column"}
             className={[
               "ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded border border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-neutral-100",
 
@@ -600,15 +600,15 @@ function FlowIOPanel() {
           <input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter resources…"
-            aria-label="Filter flow resources"
+            placeholder={tr("Filter resources…")}
+            aria-label={tr("Filter flow resources")} data-ui-label={"Filter flow resources"}
             className="h-7 w-full rounded-[4px] border border-neutral-700 bg-[#17191d] pl-2 pr-14 text-base shadow-[inset_1px_1px_0_rgba(255,255,255,0.08)] text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-cyan-600 focus:ring-1 focus:ring-cyan-300"
           />
           {filter ? (
             <button
               type="button"
               onClick={() => setFilter("")}
-              aria-label="Clear filter"
+              aria-label={tr("Clear filter")} data-ui-label={"Clear filter"}
               className="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 hover:bg-[#1b1d21] hover:text-neutral-100"
             >
               {matchCount} ✕
@@ -658,6 +658,8 @@ function ToolbarToggle({
   tone: "cyan" | "amber";
   children: React.ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const onStyle =
     tone === "cyan"
       ? "border-cyan-500 bg-cyan-500/20 text-cyan-200"
@@ -668,7 +670,7 @@ function ToolbarToggle({
       type="button"
       onClick={onClick}
       title={title}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       aria-pressed={on}
       className={[
         "flex h-6 w-7 shrink-0 items-center justify-center rounded border",
@@ -681,6 +683,8 @@ function ToolbarToggle({
 }
 
 function ChartIcon() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M1.5 11.5 5 7l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
@@ -689,6 +693,8 @@ function ChartIcon() {
 }
 
 function EyeIcon() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
       <path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8Z" />
@@ -698,6 +704,8 @@ function EyeIcon() {
 }
 
 function EyeOffIcon() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
       <path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8Z" />
@@ -719,6 +727,8 @@ function ScopeStrip({
   machineCount: number;
   storageCount: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const parts = [`${machineCount} ${machineCount === 1 ? "machine" : "machines"}`];
   if (storageCount > 0) {
     parts.push(`${storageCount} ${storageCount === 1 ? "drawer" : "drawers"}`);
@@ -727,8 +737,7 @@ function ScopeStrip({
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-[var(--selection-line)] bg-[var(--selection-wash)] px-2 py-1">
       <span className="text-xs font-bold uppercase tracking-wider text-[var(--selection-ink)]">
-        Selection
-      </span>
+        {"" + tr("Selection") + " "}</span>
       <span className="ml-auto truncate text-xs text-[var(--selection-ink-dim)]">
         {parts.join(", ")}
       </span>
@@ -780,6 +789,8 @@ function FlowVirtualList({
   onHover: (resourceKey?: string) => void;
   onFocusBoard: (resourceKey: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(320);
@@ -1087,7 +1098,7 @@ function FlowVirtualList({
             >
               {/* The row is one fixed-height line, so wrapping would clip. */}
               <span className="truncate">
-                {isFiltered ? "No matches." : row.section.empty}
+                {isFiltered ? tr("No matches.") : row.section.empty}
               </span>
             </p>,
           );
@@ -1228,6 +1239,8 @@ const FlowChartRow = memo(function FlowChartRow({
   onExpand: (resourceKey: string, top: number, right: number, startWidth: number) => void;
   onFocusBoard: (resourceKey: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   return (
     <div
@@ -1287,6 +1300,8 @@ function FlowSectionHeader({
   isFiltered: boolean;
   onToggle: (id: FlowSectionId) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const tone = TONE_STYLES[section.tone];
   const showRatio = isFiltered && section.items.length !== section.totalCount;
 
@@ -1305,10 +1320,10 @@ function FlowSectionHeader({
         {showRatio ? `${section.items.length} / ${section.totalCount}` : section.totalCount}
       </span>
       </button>
-      {section.id === "need" && <span className="inspector-rate-selector ml-auto flex shrink-0 justify-end gap-0.5" role="group" aria-label="Resource rate display">
+      {section.id === "need" && <span className="inspector-rate-selector ml-auto flex shrink-0 justify-end gap-0.5" role="group" aria-label={tr("Resource rate display")} data-ui-label={"Resource rate display"}>
         {(["raw", "net"] as const).map(value => <button key={value} type="button" aria-pressed={rateColumn === value}
-          onClick={() => onRateColumnChange(value)} className="px-2 py-0.5" aria-label={value === "raw" ? "Show raw rates" : "Show net rates"}>
-          {value === "raw" ? "Raw" : "Net"}
+          onClick={() => onRateColumnChange(value)} className="px-2 py-0.5" aria-label={value === "raw" ? tr("Show raw rates") : tr("Show net rates")} data-ui-label={value === "raw" ? "Show raw rates" : "Show net rates"}>
+          {value === "raw" ? tr("Raw") : tr("Net")}
         </button>)}
       </span>}
     </div>
@@ -1359,6 +1374,8 @@ const FlowResourceRow = memo(function FlowResourceRow({
   onMarkChanged?: () => void;
   onFocusBoard: (resourceKey: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Memoized rows keep the same balance when only a display dial changes.
   useRateDisplayUnits();
   const readOnly = useFactoryStore(state => state.isReadOnly);
@@ -1464,7 +1481,7 @@ const FlowResourceRow = memo(function FlowResourceRow({
             tooltip={false}
             className="!h-full !w-full"
           />
-          {productMarker ? <span className="inspector-product-marker" role="img" aria-label="Product">◆</span> : null}
+          {productMarker ? <span className="inspector-product-marker" role="img" aria-label={tr("Product")} data-ui-label={"Product"}>◆</span> : null}
         </span>
 
         {/* Truncates in the wide copy too. The extra width fits most names in
@@ -1579,7 +1596,7 @@ const FlowResourceRow = memo(function FlowResourceRow({
             toggleResourceFavourite(balance.key);
             onMarkChanged?.();
           }}
-          title={isFavourite ? "Unwatch" : "Watch"}
+          title={isFavourite ? tr("Unwatch") : tr("Watch")}
           on={isFavourite}
           onClass="text-amber-300"
         >
@@ -1593,7 +1610,7 @@ const FlowResourceRow = memo(function FlowResourceRow({
               toggleResourceHidden(balance.key);
               onMarkChanged?.();
             }}
-            title={isHidden ? "Unhide" : "Hide"}
+            title={isHidden ? tr("Unhide") : tr("Hide")}
             on={isHidden}
             onClass="text-cyan-300"
           >
@@ -1620,12 +1637,14 @@ function RowMarkButton({
   onClass: string;
   children: React.ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
-      aria-label={title}
+      aria-label={title} data-ui-label={title}
       aria-pressed={on}
       // The bar around these is pointer-events-none so it can never swallow a
       // click meant for the rate behind it; the buttons opt back in.

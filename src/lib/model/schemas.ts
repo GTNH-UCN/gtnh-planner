@@ -110,11 +110,20 @@ export const factoryNodeColorTagSchema = z.enum([
   "onyx",
 ]);
 
+/** 本地化数据由导出边界验证，语言切换不改物料身份。 */
+export const localizedNamesSchema = z.object({
+  "zh-CN": z.string().min(1).max(500).optional(),
+  "en-US": z.string().min(1).max(500).optional(),
+});
+export const searchAliasesSchema = z.array(z.string().min(1).max(500)).max(64);
+
 export const resourceAmountSchema = z.object({
   kind: resourceKindSchema,
   id: z.string().min(1, "Resource id is required"),
   amount: z.number().positive("Amount must be greater than zero"),
   displayName: z.string().min(1).optional(),
+  localizedNames: localizedNamesSchema.optional(),
+  searchAliases: searchAliasesSchema.optional(),
   iconPath: z.string().min(1).optional(),
   iconAtlas: resourceIconAtlasRefSchema.optional(),
   dominantColor: dominantColorSchema,
@@ -132,6 +141,8 @@ export const resourceAmountSchema = z.object({
         kind: resourceKindSchema,
         id: z.string().min(1),
         displayName: z.string().min(1).optional(),
+        localizedNames: localizedNamesSchema.optional(),
+        searchAliases: searchAliasesSchema.optional(),
         iconPath: z.string().min(1).optional(),
         iconAtlas: resourceIconAtlasRefSchema.optional(),
         dominantColor: dominantColorSchema,
@@ -243,6 +254,7 @@ export const machineConfigControlSchema = z.object({
 
 export const machineHandlerSchema = machineProfileSchema.extend({
   id: z.string().min(1),
+  legacyIds: z.array(z.string().min(1)).optional(),
   label: z.string().min(1),
   kind: z.enum(["single", "multiblock", "crafting", "automation"]).optional(),
   machineConfigControls: z.array(machineConfigControlSchema).optional(),
@@ -265,6 +277,7 @@ export const recipeSchema = z.object({
     ])
     .optional(),
   category: z.string().min(1).optional(),
+  machineDisplayName: z.string().min(1).optional(),
   machineType: z.string().min(1, "Machine type is required"),
   minimumTier: z.string().min(1, "Minimum tier is required"),
   maximumTier: z.string().min(1).optional(),

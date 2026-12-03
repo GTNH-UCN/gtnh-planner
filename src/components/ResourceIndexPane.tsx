@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { DragEvent, PointerEvent, ReactNode, RefObject, WheelEvent } from "react";
@@ -11,14 +13,15 @@ import {
   type RecipeDatasetResourceQueryResult,
 } from "@/lib/datasets/browser-loader";
 import type { ResourceAmount } from "@/lib/model/types";
-import { resourceLabel } from "@/lib/model";
+
 import { applyRecipeInputOverrides } from "@/lib/model/recipe-input-overrides";
 import {
   buildSearchVocabulary,
   matchSearchEntry,
   parseSearchQuery,
   resolveSearchPhases,
-  splitSearchTokens,
+  buildNameSearchFields,
+  searchVocabularyNames,
   type SearchCorrection,
   type SearchPhase,
 } from "@/lib/search";
@@ -67,6 +70,8 @@ export function ResourceIndexPane({
   /** Keys at the start of the page row (the column's fold key). */
   leading?: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const datasetManifestUrl = useFactoryStore((state) => state.datasetManifestUrl);
   const selectedDatasetVersion = useFactoryStore((state) =>
     state.datasetManifest?.versions.find((entry) => entry.id === state.selectedDatasetVersionId),
@@ -163,14 +168,7 @@ export function ResourceIndexPane({
             sort: resourceSort,
           })
         : "",
-    [
-      debouncedRecipeSearch,
-      resourceFilter,
-      resourceMod,
-      resourcePageSize,
-      resourceSort,
-      selectedDatasetVersion,
-    ],
+    [debouncedRecipeSearch, resourceFilter, resourceMod, resourcePageSize, resourceSort, selectedDatasetVersion, ],
   );
   useEffect(() => {
     return deferStateUpdate(() => setResourcePage(0));
@@ -320,7 +318,7 @@ export function ResourceIndexPane({
             <span className="nei-pager-count nei-text"> </span>
           </div>
           <div className="nei-empty">
-            {isDatasetLoading ? "Loading recipe index..." : "Recipe index is not loaded yet."}
+            {isDatasetLoading ? tr("Loading recipe index...") : tr("Recipe index is not loaded yet.")}
           </div>
           <div className="min-h-0 flex-1" />
         </>
@@ -355,10 +353,10 @@ export function ResourceIndexPane({
       {displayedOutcome.phase !== "exact" ? (
         <p className="nei-note">
           {displayedOutcome.phase === "corrected"
-            ? `Showing results for ${displayedOutcome.corrections
+            ? trf`Showing results for ${displayedOutcome.corrections
                 .map((correction) => correction.to)
                 .join(", ")}`
-            : "No item has all those words. Showing the closest."}
+            : tr("No item has all those words. Showing the closest.")}
         </p>
       ) : null}
 
@@ -403,12 +401,12 @@ const RESOURCE_WHEEL_PAGE_DELTA = 80;
 type ResourceSortMode = "relevance" | "popular" | "name" | "mod" | "made" | "uses";
 
 const RESOURCE_SORT_CHOICES: ReadonlyArray<{ value: ResourceSortMode; label: string }> = [
-  { value: "popular", label: "Most popular" },
-  { value: "relevance", label: "Best match" },
-  { value: "name", label: "Name A–Z" },
-  { value: "mod", label: "By mod" },
-  { value: "made", label: "Most ways to make" },
-  { value: "uses", label: "Most used" },
+  { value: "popular", get label() { return tr("Most popular"); } },
+  { value: "relevance", get label() { return tr("Best match"); } },
+  { value: "name", get label() { return tr("Name A–Z"); } },
+  { value: "mod", get label() { return tr("By mod"); } },
+  { value: "made", get label() { return tr("Most ways to make"); } },
+  { value: "uses", get label() { return tr("Most used"); } },
 ];
 
 /**
@@ -425,12 +423,12 @@ const RESOURCE_FILTER_CHOICES: Array<{
   /** The row in the list menu. */
   menu: string;
 }> = [
-  { mode: "all", label: "All", title: "Everything", menu: "Everything" },
-  { mode: "item", label: "Items", title: "Items", menu: "Items only" },
-  { mode: "fluid", label: "Fluids", title: "Fluids", menu: "Fluids only" },
-  { mode: "board", label: "Placed", title: "On this board", menu: "On this board" },
-  { mode: "plants", label: "CropsNH", title: "Grown", menu: "Grown by crops" },
-  { mode: "bees", label: "Bees", title: "From bees", menu: "Made by bees" },
+  { mode: "all", get label() { return tr("All"); }, get title() { return tr("Everything"); }, menu: "Everything" },
+  { mode: "item", get label() { return tr("Items"); }, get title() { return tr("Items"); }, menu: "Items only" },
+  { mode: "fluid", get label() { return tr("Fluids"); }, get title() { return tr("Fluids"); }, menu: "Fluids only" },
+  { mode: "board", get label() { return tr("Placed"); }, get title() { return tr("On this board"); }, menu: "On this board" },
+  { mode: "plants", get label() { return tr("CropsNH"); }, get title() { return tr("Grown"); }, menu: "Grown by crops" },
+  { mode: "bees", get label() { return tr("Bees"); }, get title() { return tr("From bees"); }, menu: "Made by bees" },
 ];
 
 /** The dataset query only knows kinds and sources; this splits the choice up. */
@@ -450,7 +448,7 @@ function resourceFilterSource(filter: ResourceFilterMode): "plants" | "bees" | u
 function resourceTooltipLines(resource: IndexedResource): McTipLine[] {
   const power = resource.id === POWER_EU_CLAUSE_ID;
   return itemTipLines({
-    name: power ? "Power (EU/t)" : resourceLabel(resource),
+    name: power ? tr("Power (EU/t)") : resourceLabel(resource),
     id: power ? "" : resource.id,
     tooltip: resource.tooltip,
     extra: resource.recipeCount > 0 ? [`${resource.recipeCount} recipes`] : undefined,
@@ -530,9 +528,10 @@ function useResourcePageSize(
 
 export interface IndexedResource extends Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "localizedNames" | "searchAliases"
 > {
   recipeCount: number;
+  oreDictionary?: string[];
 }
 
 /** What the search had to do to answer, for the line under the box. */
@@ -622,20 +621,14 @@ function useBoardResourceResults(
   },
 ) {
   const resources = useBoardResources(enabled);
+  const fields = useMemo(() => resources.map(buildNameSearchFields), [resources]);
+  const vocabulary = useMemo(() => buildSearchVocabulary(resources.flatMap(searchVocabularyNames)), [resources]);
 
   return useMemo(() => {
     if (!enabled) {
       return { resources: [], total: 0, mods: [], outcome: EXACT_SEARCH };
     }
 
-    const fields = resources.map((resource) => ({
-      nameText: (resource.displayName ?? resource.id).toLowerCase(),
-      name: splitSearchTokens(resource.displayName ?? ""),
-      id: splitSearchTokens(resource.id),
-    }));
-    const vocabulary = buildSearchVocabulary(
-      resources.map((resource) => resource.displayName ?? ""),
-    );
     const modCounts = new Map<string, number>();
 
     const resolved = resolveSearchPhases(
@@ -698,6 +691,8 @@ function useBoardResourceResults(
     request.query,
     request.sort,
     resources,
+    fields,
+    vocabulary,
   ]);
 }
 
@@ -722,6 +717,8 @@ function RecentResourceStrip({
 }: {
   onBrowse: (resource: IndexedResource, mode: "recipes" | "uses") => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const history = useFactoryStore((state) => state.recipeResourceHistory);
   const activeResource = useFactoryStore((state) => state.recipeBrowserResource);
   const recent = useMemo(
@@ -734,12 +731,12 @@ function RecentResourceStrip({
   }
 
   return (
-    <div className="nei-recent" aria-label="Recently viewed" role="listbox">
+    <div className="nei-recent" aria-label={tr("Recently viewed")} data-ui-label={"Recently viewed"} role="listbox">
       <NeiSlots
         resources={recent}
         activeResource={activeResource}
         onBrowse={onBrowse}
-        hint="Recently viewed"
+        hint={tr("Recently viewed")}
       />
     </div>
   );
@@ -773,6 +770,8 @@ function VirtualResourceResultList({
   leading?: ReactNode;
   trailing?: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { pageSize, gridColumns } = useResourcePageSize(containerRef, onPageSizeChange);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -793,7 +792,7 @@ function VirtualResourceResultList({
           className="nei-btn"
           onClick={handlePreviousPage}
           disabled={pageCount <= 1}
-          aria-label="Previous resource page"
+          aria-label={tr("Previous resource page")} data-ui-label={"Previous resource page"}
         >
           <NeiArrow direction="left" />
         </button>
@@ -806,18 +805,18 @@ function VirtualResourceResultList({
           className="nei-btn"
           onClick={handleNextPage}
           disabled={pageCount <= 1}
-          aria-label="Next resource page"
+          aria-label={tr("Next resource page")} data-ui-label={"Next resource page"}
         >
           <NeiArrow direction="right" />
         </button>
       </div>
       <div ref={containerRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {error ? (
-          <div className="nei-empty">{error}</div>
+          <div className="nei-empty">{tr(error)}</div>
         ) : isLoading && resources.length === 0 ? (
           <ResourceResultSkeleton pageSize={pageSize} gridColumns={gridColumns} />
         ) : resources.length === 0 ? (
-          <div className="nei-empty">{emptyLabel ?? "No matching resource."}</div>
+          <div className="nei-empty">{emptyLabel ?? tr("No matching resource.")}</div>
         ) : (
           <ResourceResultPage
             resources={resources}
@@ -834,6 +833,8 @@ function VirtualResourceResultList({
 
 /** The vanilla button's pixel chevron, 4 x 7 GUI px. */
 function NeiArrow({ direction }: { direction: "left" | "right" }) {
+  const localeRevision = useLocaleRevision();
+
   const d = "M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z";
   return (
     <svg
@@ -858,12 +859,14 @@ function ResourceResultSkeleton({
   pageSize: number;
   gridColumns: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const count = Math.max(3, Math.min(pageSize, 200));
   return (
     <div
       className="nei-grid"
       style={{ gridTemplateColumns: `repeat(${gridColumns}, var(--nei-cell, ${NEI_SLOT}px))` }}
-      aria-label="Loading resources"
+      aria-label={tr("Loading resources")} data-ui-label={"Loading resources"}
     >
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="nei-skel" />
@@ -889,6 +892,8 @@ function NeiSearchField({
   flashing: boolean;
   none: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [focused, setFocused] = useState(false);
   return (
     <label
@@ -915,8 +920,8 @@ function NeiSearchField({
             event.currentTarget.blur();
           }
         }}
-        placeholder="Search..."
-        aria-label="Search items and fluids"
+        placeholder={tr("Search...")}
+        aria-label={tr("Search items and fluids")} data-ui-label={"Search items and fluids"}
         spellCheck={false}
         autoComplete="off"
         className="compact:!text-base"
@@ -937,6 +942,8 @@ function NeiListMenu({
   onFilter: (filter: ResourceFilterMode) => void;
   onSort: (sort: ResourceSortMode) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [anchor, setAnchor] = useState<ChromeAnchor>();
   const close = useCallback(() => setAnchor(undefined), []);
   const changed = filter !== "all" || sort !== "popular";
@@ -947,10 +954,10 @@ function NeiListMenu({
       <button
         type="button"
         className="nei-btn"
-        aria-label="Show and sort"
+        aria-label={tr("Show and sort")} data-ui-label={"Show and sort"}
         aria-haspopup="menu"
         aria-expanded={anchor !== undefined}
-        title={`Showing ${filterLabel.toLowerCase()}, ${sortLabel.toLowerCase()}`}
+        title={trf`Showing ${filterLabel.toLowerCase()}, ${sortLabel.toLowerCase()}`}
         data-on={changed ? "" : undefined}
         {...{ [MENU_ANCHOR_ATTR]: "" }}
         onClick={(event) => {
@@ -965,20 +972,20 @@ function NeiListMenu({
       {anchor ? (
         <ChromeMenu
           anchor={anchor}
-          label="Show and sort"
+          label={tr("Show and sort")}
           align="right"
           zIndex={80}
           minWidth={170}
           entries={[
             ...RESOURCE_FILTER_CHOICES.map((choice, index) => ({
               label: choice.menu,
-              detail: index === 0 ? "Show" : undefined,
+              detail: index === 0 ? tr("Show") : undefined,
               current: filter === choice.mode,
               onSelect: () => onFilter(choice.mode),
             })),
             ...RESOURCE_SORT_CHOICES.map((choice, index) => ({
               label: choice.label,
-              detail: index === 0 ? "Sort" : undefined,
+              detail: index === 0 ? tr("Sort") : undefined,
               ruleAbove: index === 0,
               current: sort === choice.value,
               onSelect: () => onSort(choice.value),
@@ -1066,6 +1073,8 @@ function ResourceResultPage({
   isRefreshing: boolean;
   onBrowseResource: (resource: IndexedResource, mode: "recipes" | "uses") => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [, startBrowseTransition] = useTransition();
 
   const browse = useCallback(
@@ -1082,7 +1091,7 @@ function ResourceResultPage({
         gridTemplateColumns: `repeat(${gridColumns}, var(--nei-cell, ${NEI_SLOT}px))`,
         opacity: isRefreshing ? 0.6 : undefined,
       }}
-      aria-label="Resource results"
+      aria-label={tr("Resource results")} data-ui-label={"Resource results"}
       role="listbox"
     >
       <NeiSlots resources={resources} activeResource={activeResource} onBrowse={browse} />
@@ -1108,6 +1117,8 @@ function NeiSlots({
   /** A dim line under the tooltip's name (the recent row says what it is). */
   hint?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const rowBrowse = useResourceBrowseMenu(onBrowse);
   // The hovered slot by its place and item: a page that changes under a still
   // pointer (typing, paging with the wheel) leaves no tooltip, and no R or U,
@@ -1147,7 +1158,7 @@ function NeiSlots({
     const lines = resourceTooltipLines(hovered);
     if (hint) lines.splice(1, 0, { text: hint, tone: "hint" });
     return lines;
-  }, [hovered, hint]);
+  }, [hovered, hint, localeRevision]);
 
   return (
     <>
@@ -1187,8 +1198,9 @@ function NeiSlots({
             onDragEnd={() => {
               dragging.current = false;
             }}
-            aria-label={resource.id === POWER_EU_CLAUSE_ID ? "Power (EU/t)" : resourceLabel(resource)}
+            aria-label={resource.id === POWER_EU_CLAUSE_ID ? tr("Power (EU/t)") : resourceLabel(resource)} data-ui-label={resource.id === POWER_EU_CLAUSE_ID ? "Power (EU/t)" : resourceLabel(resource)}
             role="option"
+            data-resource-id={resource.id}
             aria-selected={active}
           >
             <span className="nei-art minecraft-pixel-art">

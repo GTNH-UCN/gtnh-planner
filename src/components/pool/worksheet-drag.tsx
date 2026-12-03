@@ -1,5 +1,7 @@
 "use client";
 
+import { trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { createContext, useContext } from "react";
 import { GripVertical } from "lucide-react";
 import { useWorksheetPointerDrag } from "./worksheet-pointer-drag";
@@ -40,6 +42,8 @@ export function moveWorksheetEntry(
 }
 
 export function OrderHandle({ kind, id, label }: { kind: ListKind; id: string; label: string }) {
+  const localeRevision = useLocaleRevision();
+
   const { readOnly, ids, move } = useContext(WorksheetOrderContext);
   const { begin } = useWorksheetPointerDrag();
   if (readOnly) return null;
@@ -48,7 +52,7 @@ export function OrderHandle({ kind, id, label }: { kind: ListKind; id: string; l
       type="button"
       draggable={false}
       className="pool-order-handle"
-      aria-label={`Reorder ${label}`}
+      aria-label={trf`Reorder ${label}`} data-ui-label={`Reorder ${label}`}
 
       onPointerDown={(event) => begin(event, { kind, id, label })}
       onDragStart={(event) => event.preventDefault()}

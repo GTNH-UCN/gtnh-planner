@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Bug, Lightbulb, CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { OPEN_FEEDBACK_EVENT } from "@/components/chrome/chrome-events";
@@ -34,6 +36,8 @@ import { playSfx, sfxToggle } from "@/lib/sound/sfx";
  */
 
 function Face({ mood, picked, hot, size }: { mood: number; picked: boolean; hot: boolean; size: number }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg
       width={size}
@@ -55,6 +59,8 @@ const KIND_ICONS = { bug: Bug, idea: Lightbulb, help: CircleHelp } as const;
 type Sent = { number: number; url: string };
 
 export function FeedbackPanel({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const [kind, setKind] = useState<FeedbackKind>("bug");
   const [mood, setMood] = useState<FeedbackMood | undefined>(undefined);
   const [text, setText] = useState("");
@@ -92,7 +98,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
         kind,
         mood,
         text,
-        plan: hasPlan ? { name: project.name || "Plan", plan: withoutRuntimeTables(project) } : undefined,
+        plan: hasPlan ? { name: project.name || tr("Plan"), plan: withoutRuntimeTables(project) } : undefined,
         picture,
       });
       const response = await fetch("/api/feedback", {
@@ -115,10 +121,10 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fb-backdrop" data-feedback-backdrop="">
-      <div ref={dialogRef} className="fb" role="dialog" aria-modal="true" aria-label="Send feedback">
+      <div ref={dialogRef} className="fb" role="dialog" aria-modal="true" aria-label={tr("Send feedback")} data-ui-label={"Send feedback"}>
         <div className="fb-title">
-          <span>Send feedback</span>
-          <div role="button" tabIndex={0} aria-label="Close" className="fb-x" data-sfx-own="" onClick={() => {
+          <span>{"" + tr("Send feedback") + ""}</span>
+          <div role="button" tabIndex={0} aria-label={tr("Close")} data-ui-label={"Close"} className="fb-x" data-sfx-own="" onClick={() => {
             playSfx("ui.close");
             onClose();
           }} onKeyDown={activateOnKey} />
@@ -126,12 +132,11 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
         {sent ? (
           <div className="fb-sent">
             <Face mood={0} picked hot={false} size={50} />
-            <div className="fb-sent-line">Thanks! It&apos;s sent.</div>
-            <div className="fb-sent-sub">Issue #{sent.number} on GitHub</div>
+            <div className="fb-sent-line">{tr("Thanks! It's sent.")}</div>
+            <div className="fb-sent-sub">{"" + tr("Issue #") + ""}{sent.number} {"" + tr("on GitHub") + ""}</div>
             <div className="fb-keys">
               <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="fb-key fb-key-primary" onClick={() => window.open(sent.url, "_blank", "noopener")}>
-                Open it
-              </div>
+                {"" + tr("Open it") + " "}</div>
               <div
                 role="button"
                 tabIndex={0}
@@ -139,11 +144,9 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
                 className="fb-key"
                 onClick={() => void navigator.clipboard?.writeText(sent.url).catch(() => undefined)}
               >
-                Copy link
-              </div>
+                {"" + tr("Copy link") + " "}</div>
               <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="fb-key" onClick={onClose}>
-                Done
-              </div>
+                {"" + tr("Done") + " "}</div>
             </div>
           </div>
         ) : (
@@ -153,7 +156,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
                 <div
                   key={m}
                   role="button"
-                  aria-label={m === "happy" ? "Happy" : m === "okay" ? "Okay" : "Unhappy"}
+                  aria-label={m === "happy" ? tr("Happy") : m === "okay" ? tr("Okay") : tr("Unhappy")} data-ui-label={m === "happy" ? "Happy" : m === "okay" ? "Okay" : "Unhappy"}
                   aria-pressed={mood === m}
                   tabIndex={0}
                   onKeyDown={activateOnKey}
@@ -171,7 +174,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
                 </div>
               ))}
             </div>
-            <div className="fb-kinds" role="radiogroup" aria-label="What it is">
+            <div className="fb-kinds" role="radiogroup" aria-label={tr("What it is")} data-ui-label={"What it is"}>
               {KINDS.map((k) => {
                 const Icon = KIND_ICONS[k.id];
                 return (
@@ -201,8 +204,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
               <span>{promptFor(kind)}</span>
               {kind === "help" ? (
                 <a className="fb-discord" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
-                  Open Discord
-                </a>
+                  {"" + tr("Open Discord") + " "}</a>
               ) : null}
             </div>
             <textarea
@@ -212,12 +214,12 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
               disabled={sending}
               maxLength={8000}
               onChange={(e) => setText(e.target.value)}
-              aria-label="Your feedback"
+              aria-label={tr("Your feedback")} data-ui-label={"Your feedback"}
             />
             <div className="fb-sends">{sendsLine(hasPlan ? planName || "Plan" : undefined, pictureAvailable)}</div>
             <div className="fb-foot">
               <span className="fb-where" data-error={error ? "" : undefined}>
-                {error ?? "It becomes a public issue on GitHub."}
+                {error ?? tr("It becomes a public issue on GitHub.")}
               </span>
               <div
                 role="button"
@@ -228,7 +230,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
                 data-sending={sending ? "" : undefined}
                 onClick={() => !sending && void send()}
               >
-                {sending ? "Sending..." : "Send"}
+                {sending ? tr("Sending...") : tr("Send")}
               </div>
             </div>
           </div>
@@ -240,6 +242,8 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
 
 /** Mount once near the app root: shows the box while openFeedback() has been called. */
 export function FeedbackHost() {
+  const localeRevision = useLocaleRevision();
+
   const open = useFeedbackOpen();
   useEffect(() => {
     // The top bar's red key knocks on this door; taking the knock keeps its GitHub fallback unused.

@@ -1,4 +1,7 @@
 .git
+.agents
+.aws
+.codex
 .github
 .gh-artifacts-*
 .next
@@ -11,3 +14,4 @@ coverage
 .env*
 dev-server*.log
 public/datasets/gtnh
+scratch

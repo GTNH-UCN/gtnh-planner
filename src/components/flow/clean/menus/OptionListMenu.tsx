@@ -1,5 +1,9 @@
 "use client";
 
+import { powerLabel } from "@/lib/i18n/power-label";
+
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useState } from "react";
 import { ArtBox } from "./ArtBox";
 import { MenuPortal, type MenuAnchor } from "./MenuPortal";
@@ -21,17 +25,19 @@ export function OptionListMenu({
   onPick: (optionKey: string) => void;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const shown = control.options.filter((option) => option.label.toLowerCase().includes(needle));
+  const shown = control.options.filter((option) => [option.label, powerLabel(option.label)].some((label) => label.toLowerCase().includes(needle)));
   return (
-    <MenuPortal anchor={anchor} width={292} maxHeight={457} label={control.label} onClose={onClose}>
+    <MenuPortal anchor={anchor} width={292} maxHeight={457} label={powerLabel(control.label)} onClose={onClose}>
       <input
         autoFocus
         className="cm-filter nodrag"
-        placeholder="Filter..."
+        placeholder={tr("Filter...")}
         value={query}
-        aria-label={`Filter ${control.label}`}
+        aria-label={trf`Filter ${powerLabel(control.label)}`} data-ui-label={`Filter ${powerLabel(control.label)}`}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
           event.stopPropagation();
@@ -40,7 +46,7 @@ export function OptionListMenu({
         }}
       />
       <div className="cm-scroll">
-        {shown.length === 0 ? <div className="cm-empty">Nothing matches.</div> : null}
+        {shown.length === 0 ? <div className="cm-empty">{"" + tr("Nothing matches.") + ""}</div> : null}
         {shown.map((option) => (
           <div
             key={option.key}
@@ -50,7 +56,7 @@ export function OptionListMenu({
             onClick={() => onPick(option.key)}
           >
             <ArtBox src={option.icon} size={18} />
-            <span className="cm-name">{option.label}</span>
+            <span className="cm-name">{powerLabel(option.label)}</span>
           </div>
         ))}
       </div>

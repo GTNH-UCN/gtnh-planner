@@ -113,11 +113,11 @@ describe("buildUsageLimitChain", () => {
     );
 
     expect(chain[0].kind).toBe("supply");
-    expect(chain[0].label).toBe("Iron Ore supply");
+    expect(chain[0].label).toBe("Iron Ore供给");
     expect(chain[0].active).toBe(true);
     expect(chain[0].fraction).toBeCloseTo(0.5);
     expect(chain[1].kind).toBe("demand");
-    expect(chain[1].label).toBe("Iron Ingot demand");
+    expect(chain[1].label).toBe("Iron Ingot需求");
     expect(chain[1].fraction).toBeCloseTo(0.8);
   });
 
@@ -179,7 +179,7 @@ describe("buildUsageLimitChain", () => {
     expect(chain[0].kind).toBe("machines");
     expect(chain[0].active).toBe(true);
     // 2 machines at 250% demand: 5 machines cover it, so 3 more.
-    expect(chain[0].detail).toContain("Add 3 more machines");
+    expect(chain[0].detail).toContain("还需添加 3 台机器");
   });
 
   it("reports no takers when nothing is connected downstream", () => {
@@ -235,9 +235,9 @@ describe("buildUsageLimitChain", () => {
       "smelter",
     );
 
-    const storageEntry = chain.find((entry) => entry.label === "Iron Ore supply");
+    const storageEntry = chain.find((entry) => entry.label === "Iron Ore供给");
     expect(storageEntry?.fraction).toBe(Number.POSITIVE_INFINITY);
-    expect(storageEntry?.detail).toContain("storage");
+    expect(storageEntry?.detail).toContain("存储");
     // The infinite entry sorts last, after real limits.
     expect(chain[chain.length - 1]).toBe(storageEntry);
   });
@@ -272,7 +272,7 @@ describe("buildUsageLimitChain", () => {
     );
 
     expect(chain[0].kind).toBe("no-demand");
-    expect(chain[0].detail).toContain("storage");
+    expect(chain[0].detail).toContain("存储");
     expect(chain[0].active).toBe(true);
   });
 
@@ -324,7 +324,7 @@ describe("buildUsageLimitChain", () => {
     );
 
     expect(chain[0].kind).toBe("supply");
-    expect(chain[0].label).toBe("Hot Titanium Ingot supply");
+    expect(chain[0].label).toBe("Hot Titanium Ingot供给");
     // Available = the 0.2/s it gets + nothing left over at the producer.
     expect(chain[0].fraction).toBeCloseTo(0.02);
     expect(chain[0].active).toBe(true);
@@ -372,11 +372,11 @@ describe("buildUsageLimitChain", () => {
     );
 
     expect(chain[0].kind).toBe("supply");
-    expect(chain[0].label).toBe("Hot Titanium Ingot supply");
+    expect(chain[0].label).toBe("Hot Titanium Ingot供给");
     expect(chain[0].fraction).toBeCloseTo(0.02);
     expect(chain[0].active).toBe(true);
-    expect(chain[0].detail).toContain("running slow");
-    expect(chain[1].label).toBe("upstream supply");
+    expect(chain[0].detail).toContain("制作它的机器也运行缓慢。");
+    expect(chain[1].label).toBe("上游供给");
     expect(chain[1].fraction).toBeCloseTo(0.18);
   });
 

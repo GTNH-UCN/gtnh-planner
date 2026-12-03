@@ -1,0 +1,578 @@
+[
+  {
+    "id": "gt.recipe.metalbender",
+    "name": "卷板机",
+    "catalysts": [
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10800",
+          "displayName": "精英卷板机",
+          "tooltip": [
+            "电压输入：32,768 (LuV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10801",
+          "displayName": "精英卷板机 II",
+          "tooltip": [
+            "电压输入：131,072 (ZPM)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10802",
+          "displayName": "终极应力施加者",
+          "tooltip": [
+            "电压输入：524,288 (UV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10803",
+          "displayName": "史诗应力施加者",
+          "tooltip": [
+            "电压输入：2,097,152 (UHV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10804",
+          "displayName": "史诗应力施加者 II",
+          "tooltip": [
+            "电压输入：8,388,608 (UEV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10805",
+          "displayName": "史诗应力施加者 III",
+          "tooltip": [
+            "电压输入：33,554,432 (UIV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10806",
+          "displayName": "史诗应力施加者 IV",
+          "tooltip": [
+            "电压输入：134,217,728 (UMV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@221",
+          "displayName": "基础卷板机",
+          "tooltip": [
+            "电压输入：32 (LV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@222",
+          "displayName": "进阶卷板机",
+          "tooltip": [
+            "电压输入：128 (MV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@223",
+          "displayName": "进阶卷板机 II",
+          "tooltip": [
+            "电压输入：512 (HV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@224",
+          "displayName": "进阶卷板机 III",
+          "tooltip": [
+            "电压输入：2,048 (EV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@225",
+          "displayName": "进阶卷板机 IV",
+          "tooltip": [
+            "电压输入：8,192 (IV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.MTEIndustrialBendingMachine",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@15553",
+          "displayName": "工业卷板机",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "com.Nxer.TwistSpaceTechnology.common.machine.GT_TileEntity_MagneticDrivePressureFormer",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@19004",
+          "displayName": "磁驱压力成型机",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gtPlusPlus.xmod.gregtech.common.tileentities.machines.multi.processing.MTEIndustrialPlatePressLegacy",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@792",
+          "displayName": "工业辊压机",
+          "tooltip": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "gt.recipe.fusionreactor",
+    "name": "核聚变反应堆",
+    "catalysts": [
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.MTEFusionComputer1",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@1193",
+          "displayName": "核聚变反应堆控制电脑 Mk-I",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.MTEFusionComputer2",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@1194",
+          "displayName": "核聚变反应堆控制电脑 Mk-II",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.MTEFusionComputer3",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@1195",
+          "displayName": "核聚变反应堆控制电脑 Mk-III",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "com.Nxer.TwistSpaceTechnology.common.machine.TST_BallLightning",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@19046",
+          "displayName": "球状闪电",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gtPlusPlus.xmod.gregtech.common.tileentities.machines.multi.processing.advanced.MTEAdvFusionMk4",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@965",
+          "displayName": "核聚变反应堆控制电脑 Mk-IV",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gtPlusPlus.xmod.gregtech.common.tileentities.machines.multi.processing.advanced.MTEAdvFusionMk5",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@975",
+          "displayName": "核聚变反应堆控制电脑 Mk-V",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "goodgenerator.blocks.tileEntity.MTELargeFusionComputer1",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@32019",
+          "displayName": "压缩核聚变反应堆控制电脑 Mk-I",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "goodgenerator.blocks.tileEntity.MTELargeFusionComputer2",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@32020",
+          "displayName": "压缩核聚变反应堆控制电脑 Mk-II",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "goodgenerator.blocks.tileEntity.MTELargeFusionComputer3",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@32021",
+          "displayName": "压缩核聚变反应堆控制电脑 Mk-III",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "goodgenerator.blocks.tileEntity.MTELargeFusionComputer4",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@32022",
+          "displayName": "压缩核聚变反应堆控制电脑 Mk-IV",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "goodgenerator.blocks.tileEntity.MTELargeFusionComputer5",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@32023",
+          "displayName": "压缩核聚变反应堆控制电脑 Mk-V",
+          "tooltip": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "gt.recipe.furnace",
+    "name": "熔炉",
+    "catalysts": [
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.MTEMultiFurnace",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@1003",
+          "displayName": "工业熔炉",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.steam.MTESteamFurnaceBronze",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@103",
+          "displayName": "蒸汽熔炉",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.steam.MTESteamFurnaceSteel",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@104",
+          "displayName": "高压蒸汽熔炉",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10840",
+          "displayName": "精英电炉",
+          "tooltip": [
+            "电压输入：32,768 (LuV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10841",
+          "displayName": "精英电炉 II",
+          "tooltip": [
+            "电压输入：131,072 (ZPM)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10842",
+          "displayName": "终极原子激发器",
+          "tooltip": [
+            "电压输入：524,288 (UV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10843",
+          "displayName": "史诗原子激发器",
+          "tooltip": [
+            "电压输入：2,097,152 (UHV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10844",
+          "displayName": "史诗原子激发器 II",
+          "tooltip": [
+            "电压输入：8,388,608 (UEV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10845",
+          "displayName": "史诗原子激发器 III",
+          "tooltip": [
+            "电压输入：33,554,432 (UIV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@10846",
+          "displayName": "史诗原子激发器 IV",
+          "tooltip": [
+            "电压输入：134,217,728 (UMV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "kubatech.tileentity.gregtech.multiblock.MTEIndustrialArcFurnace",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@15548",
+          "displayName": "工业电弧炉",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@261",
+          "displayName": "基础电炉",
+          "tooltip": [
+            "电压输入：32 (LV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@262",
+          "displayName": "进阶电炉",
+          "tooltip": [
+            "电压输入：128 (MV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@263",
+          "displayName": "进阶电炉 II",
+          "tooltip": [
+            "电压输入：512 (HV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@264",
+          "displayName": "进阶电炉 III",
+          "tooltip": [
+            "电压输入：2,048 (EV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@265",
+          "displayName": "电子激发处理器",
+          "tooltip": [
+            "电压输入：8,192 (IV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.common.tileentities.machines.multi.steam.MTESteamFurnaceMulti",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@31087",
+          "displayName": "蒸汽壁炉",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@671",
+          "displayName": "基础电烤炉",
+          "tooltip": [
+            "电压输入：32 (LV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@672",
+          "displayName": "进阶电烤炉",
+          "tooltip": [
+            "电压输入：128 (MV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@673",
+          "displayName": "进阶电烤炉 II",
+          "tooltip": [
+            "电压输入：512 (HV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@674",
+          "displayName": "进阶电烤炉 III",
+          "tooltip": [
+            "电压输入：2,048 (EV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "gregtech.api.metatileentity.implementations.MTEBasicMachineWithRecipe",
+        "multiblock": false,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@675",
+          "displayName": "进阶电烤炉 IV",
+          "tooltip": [
+            "电压输入：8,192 (IV)"
+          ]
+        }
+      },
+      {
+        "sourceClass": "com.Nxer.TwistSpaceTechnology.common.machine.TST_HephaestusAtelier",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@19037",
+          "displayName": "赫菲斯托斯的工坊",
+          "tooltip": []
+        }
+      },
+      {
+        "sourceClass": "tectech.thing.metaTileEntity.multi.godforge.MTESmeltingModule",
+        "multiblock": true,
+        "resource": {
+          "kind": "item",
+          "id": "gregtech:gt.blockmachines@15412",
+          "displayName": "太阳烈焰能量锻炉",
+          "tooltip": []
+        }
+      }
+    ]
+  }
+]

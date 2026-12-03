@@ -85,11 +85,11 @@ describe("mode-aware resource tooltips", () => {
     const p = pool();
     const { result, verdict, rails } = calculated(p);
     const view = buildPortTooltip(p, result, "n", rails.inputs[0]!, verdict);
-    expect(view.subtitle).toBe("Imported input");
-    expect(view.rows[0]?.label).toBe("Imported");
+    expect(view.subtitle).toBe("外部输入");
+    expect(view.rows[0]?.label).toBe("外部输入");
     expect(view.requirement).toBeUndefined();
-    expect(view.actions?.map((a) => a.label)).toEqual(["Recipes", "Uses"]);
-    expect(JSON.stringify(view)).not.toMatch(/source drawer|pool:|pool-edge:/);
+    expect(view.actions?.map((a) => a.label)).toEqual(["配方", "用途"]);
+    expect(JSON.stringify(view)).not.toMatch(/source drawer|来源抽屉|pool:|pool-edge:/);
   });
   it("does not label locally produced pool resources as automatic imports", () => {
     const p = pool();
@@ -100,15 +100,15 @@ describe("mode-aware resource tooltips", () => {
     p.nodes = [...p.nodes, { ...node, id: "producer", recipeId: "producer", solvePin: 1 }];
     const { result, verdict, rails } = calculated(p);
     const view = buildPortTooltip(p, result, "n", rails.inputs[0]!, verdict);
-    expect(view.subtitle).toBe("Input");
-    expect(view.rows.some((r) => r.label === "Imported")).toBe(false);
+    expect(view.subtitle).toBe("输入");
+    expect(view.rows.some((r) => r.label === "外部输入")).toBe(false);
   });
   it.each([false, true])("requires a connection in closed mode (solve=%s)", (solveMode) => {
     const p = project({ solveMode, nodes: [{ ...node, solvePin: 2 }] });
     const { result, verdict } = calculated(p);
     const view = buildPortTooltip(p, result, "n", { ...port(), connected: false }, verdict);
-    expect(view.requirement).toBe("You must connect this input.");
-    expect(view.actions?.map((a) => a.label)).toContain("Drag to connect");
+    expect(view.requirement).toBe("请连接此输入端。");
+    expect(view.actions?.map((a) => a.label)).toContain("拖动连线");
   });
   it("omits Pool product drawer creation when the resource already has one", () => {
     const p = pool();
@@ -133,7 +133,7 @@ describe("mode-aware resource tooltips", () => {
     const { result, verdict } = calculated(p);
     expect(buildPortTooltip(p, result, "n", port(), verdict).rows).toEqual([]);
     expect(buildPortTooltip(project(), undefined, "n", port(), verdict).reason).toBe(
-      "Calculation unavailable.",
+      "计算不可用。",
     );
   });
   it("labels partial consumption separately from full-rate capacity", () => {
@@ -143,7 +143,7 @@ describe("mode-aware resource tooltips", () => {
       kind: "demand-set",
       pct: 50,
     } as ReturnType<typeof deriveNodeVerdict>);
-    expect(view.rows.map((r) => r.label)).toEqual(["Consumed", "At full capacity"]);
+    expect(view.rows.map((r) => r.label)).toEqual(["消耗", "满负荷时"]);
   });
   it("preserves concrete identity and cell item units", () => {
     const p = project();
@@ -163,8 +163,8 @@ describe("mode-aware resource tooltips", () => {
     const { result, verdict } = calculated(p);
     const chancePort = port({ ...output, chance: 0.5 } as ResourceAmount, "output");
     const view = buildPortTooltip(p, result, "n", chancePort, verdict);
-    expect(view.rows.map((r) => r.label)).toEqual(["Average output"]);
-    expect(view.reason).toContain("shared resource pool");
+    expect(view.rows.map((r) => r.label)).toEqual(["平均产出"]);
+    expect(view.reason).toContain("共享资源池");
   });
   it("does not recommend scaling a machine with a blocked output", () => {
     const view = buildStatusTooltip(
@@ -175,16 +175,16 @@ describe("mode-aware resource tooltips", () => {
       } as ReturnType<typeof deriveNodeVerdict>,
       "solve",
     );
-    expect(view.reason).toBe("Consumer has stopped.");
-    expect(JSON.stringify(view)).not.toMatch(/more machines|add machines/i);
+    expect(view.reason).toBe("Consumer已停止运行。");
+    expect(JSON.stringify(view)).not.toMatch(/more machines|add machines|增加机器/i);
   });
 });
 
 describe("machine tooltip counts and effective statistics", () => {
   it("distinguishes calculated, pinned, and unavailable counts", () => {
-    expect(buildCountTooltip(2.5).rows).toContainEqual({ label: "Whole machines", value: "3" });
-    expect(buildCountTooltip(2.5, 4).rows[0]).toEqual({ label: "Fixed count", value: "4" });
-    expect(buildCountTooltip(undefined).reason).toBe("Calculation unavailable.");
+    expect(buildCountTooltip(2.5).rows).toContainEqual({ label: "整台机器数量", value: "3" });
+    expect(buildCountTooltip(2.5, 4).rows[0]).toEqual({ label: "固定数量", value: "4" });
+    expect(buildCountTooltip(undefined).reason).toBe("计算不可用。");
     expect(buildCountTooltip(0.0001).rows[0]?.value).toBe("<0.001");
   });
   it.each(["build", "solve", "pool"] as const)(
@@ -200,11 +200,11 @@ describe("machine tooltip counts and effective statistics", () => {
       };
       const view = buildMachineTooltip(recipe, handler, node, mode, result.nodes.n);
       expect(view.rows[0]?.label).toBe(
-        mode === "build" ? "Installed machines" : "Required machines",
+        mode === "build" ? "已安装机器" : "所需机器数量",
       );
       const stats = getOverclockedRecipeStats(recipe, { ...node, machineHandlerId: handler.id });
       expect(view.rows).toContainEqual({
-        label: "Time per operation",
+        label: "单次操作时间",
         value: `${stats.durationTicks / 20} s`,
       });
     },
@@ -228,8 +228,8 @@ describe("machine tooltip counts and effective statistics", () => {
       undefined,
       upTo,
     );
-    expect(view.rows[0]).toEqual({ label: "Machines running", value: "1.5" });
-    expect(view.rows[1]).toEqual({ label: "Up to", value: "2" });
+    expect(view.rows[0]).toEqual({ label: "运行机器", value: "1.5" });
+    expect(view.rows[1]).toEqual({ label: "最多", value: "2" });
     const exact = buildMachineTooltip(
       recipe,
       handler,
@@ -237,7 +237,7 @@ describe("machine tooltip counts and effective statistics", () => {
       "solve",
       result.nodes.n,
     );
-    expect(exact.rows[0]).toEqual({ label: "Exact machines", value: "2" });
+    expect(exact.rows[0]).toEqual({ label: "精确机器数", value: "2" });
   });
   it("uses curated multiblock stats even when exported handler values disagree", () => {
     const multi: Recipe = {
@@ -265,10 +265,10 @@ describe("machine tooltip counts and effective statistics", () => {
       "build",
     );
     const power = getNodePowerReport(multi, { ...node, machineHandlerId: handler.id });
-    expect(view.subtitle).toBe("Multiblock");
-    expect(view.rows.find((r) => r.label === "Draw per machine")?.value).toContain(
+    expect(view.subtitle).toBe("多方块机器");
+    expect(view.rows.find((r) => r.label === "每台机器功耗")?.value).toContain(
       String(power.drawEuT),
     );
-    expect(JSON.stringify(view)).not.toMatch(/Exact|Estimated|9999/);
+    expect(JSON.stringify(view)).not.toMatch(/Exact|Estimated|精确|估算|9999/);
   });
 });

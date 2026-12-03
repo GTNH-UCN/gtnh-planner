@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { LivePerson } from "@/lib/live/protocol";
 import { useLiveSession, type LiveStatus } from "@/store/live-session";
 
@@ -40,10 +42,12 @@ export function Face({
   size?: number;
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span
       title={title ?? username}
-      aria-label={title ?? username}
+      aria-label={title ?? username} data-ui-label={title ?? username}
       className="inline-flex shrink-0 select-none items-center justify-center rounded-full font-bold ring-2 ring-surface"
       style={{
         width: size,
@@ -61,6 +65,8 @@ export function Face({
 
 /** Faces of whoever else has the open live plan open: one per account. */
 export function LiveFaces({ max = 5 }: { max?: number }) {
+  const localeRevision = useLocaleRevision();
+
   const present = useLiveSession((state) => state.present);
   const status = useLiveSession((state) => state.status);
   if (status === "off" || present.length === 0) {
@@ -72,14 +78,14 @@ export function LiveFaces({ max = 5 }: { max?: number }) {
     <div
       data-live-faces
       className="flex shrink-0 items-center -space-x-1.5"
-      aria-label={`Here now: ${present.map((person) => person.username).join(", ")}`}
+      aria-label={trf`Here now: ${present.map((person) => person.username).join(", ")}`} data-ui-label={`Here now: ${present.map((person) => person.username).join(", ")}`}
     >
       {shown.map((person: LivePerson) => (
         <Face
           key={person.id}
           username={person.username}
           color={person.color}
-          title={person.client === "game" ? `${person.username} (in game)` : person.username}
+          title={person.client === "game" ? trf`${person.username} (in game)` : person.username}
         />
       ))}
       {more > 0 ? (
@@ -111,6 +117,8 @@ const STATUS_DOT: Record<Exclude<LiveStatus, "off">, string> = {
 
 /** Whether the open plan is live: edits saved as you make them, or waiting for the connection. */
 export function LiveStatusChip() {
+  const localeRevision = useLocaleRevision();
+
   const status = useLiveSession((state) => state.status);
   const pending = useLiveSession((state) => state.pending);
   if (status === "off") {
@@ -119,10 +127,10 @@ export function LiveStatusChip() {
   const waiting = status !== "live" && pending > 0;
   const title =
     status === "live"
-      ? "Live: every edit is saved as you make it."
+      ? tr("Live: every edit is saved as you make it.")
       : status === "connecting"
-        ? "Connecting to the live plan."
-        : "Offline: your edits are kept here and go when the connection is back.";
+        ? tr("Connecting to the live plan.")
+        : tr("Offline: your edits are kept here and go when the connection is back.");
   return (
     <span
       data-live-status={status}
@@ -132,7 +140,7 @@ export function LiveStatusChip() {
       <span aria-hidden className={`h-2 w-2 rounded-full ${STATUS_DOT[status]}`} />
       <span>
         {STATUS_LABEL[status]}
-        {waiting ? ` (${pending} waiting)` : ""}
+        {waiting ? trf` (${pending} waiting)` : ""}
       </span>
     </span>
   );

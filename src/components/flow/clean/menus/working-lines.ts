@@ -1,3 +1,4 @@
+import { trf } from "@/lib/i18n";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
   applyMachineHandlerToRecipe,
@@ -33,7 +34,7 @@ const n = formulaNumber;
 
 /** Ticks as the website writes them: whole, or 1/n under one. */
 function ticks(t: number): string {
-  return t >= 1 ? `${n(t)} t` : `1/${Math.round(1 / t)} t`;
+  return t >= 1 ? trf`${n(t)} t` : trf`1/${Math.round(1 / t)} t`;
 }
 
 function sup(power: number): FormulaTerm {

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./tasks.css";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -41,6 +43,8 @@ import { useTaskAuthor } from "./task-people";
  * board's name, Board / Chain, New task) is the board toolbar's (BoardToolbar).
  */
 export function TaskBoard() {
+  const localeRevision = useLocaleRevision();
+
   const designId = useDesignStore((state) => state.activeDesignId);
   const view = useTaskView(designId);
   const tasks = useFactoryStore((state) => state.project.tasks);
@@ -101,6 +105,8 @@ interface Carry {
 }
 
 function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
+  const localeRevision = useLocaleRevision();
+
   const tasks = useFactoryStore((state) => state.project.tasks);
   const items = useFactoryStore((state) => state.project.taskItems);
   const comments = useFactoryStore((state) => state.project.taskComments);
@@ -235,14 +241,14 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
   const carried = carry ? (tasks ?? []).find((task) => task.id === carry.id) : undefined;
 
   const menuEntries = (task: PlanTask): MenuEntry[] => [
-    { label: "Open", onSelect: () => selectTask(task.id) },
+    { label: tr("Open"), onSelect: () => selectTask(task.id) },
     ...TASK_STATUSES.filter((status) => status !== task.status).map((status) => ({
-      label: `Move to ${TASK_STATUS_LABEL[status]}`,
+      label: trf`Move to ${TASK_STATUS_LABEL[status]}`,
       disabled: isReadOnly,
       onSelect: () => editTasks((project) => moveTaskTo(project, task.id, status)),
     })),
     {
-      label: "Delete task",
+      label: tr("Delete task"),
       tone: "red" as const,
       ruleAbove: true,
       disabled: isReadOnly,
@@ -267,9 +273,9 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
                 <button
                   type="button"
                   className="tb-add"
-                  aria-label={`Add a task to ${label}`}
+                  aria-label={trf`Add a task to ${label}`} data-ui-label={`Add a task to ${label}`}
                   data-task-add={status}
-                  {...tipAttrs({ id: `task-add|${status}`, title: `Add a task to ${label}` })}
+                  {...tipAttrs({ id: `task-add|${status}`, title: trf`Add a task to ${label}` })}
                   onClick={() => onMake(status)}
                 />
               )}
@@ -304,9 +310,9 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
               ) : null}
               {empty && status === TASK_STATUSES[0] ? (
                 <div className="tb-empty" data-task-empty="">
-                  <p>No tasks yet.</p>
-                  <p>Press + to add one.</p>
-                  <p>Or add a card from its menu.</p>
+                  <p>{"" + tr("No tasks yet.") + ""}</p>
+                  <p>{"" + tr("Press + to add one.") + ""}</p>
+                  <p>{"" + tr("Or add a card from its menu.") + ""}</p>
                 </div>
               ) : null}
             </div>
@@ -328,7 +334,7 @@ function Columns({ onMake }: { onMake: (status: PlanTaskStatus) => void }) {
         <ChromeMenu
           anchor={menu.anchor}
           entries={menuEntries(menu.task)}
-          label="Task"
+          label={tr("Task")}
           minWidth={120}
           onClose={() => setMenu(undefined)}
         />
@@ -344,6 +350,8 @@ function FragmentWithGap({
   gap: number | undefined;
   children: React.ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <>
       {gap !== undefined ? <div className="tb-gap" style={{ height: gap }} /> : null}
@@ -371,6 +379,8 @@ const TaskCard = memo(function TaskCard({
   onOpen: () => void;
   onMenu: (anchor: ChromeAnchor) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const assignees = task.assignees ?? [];
   const counts = facts?.counts;
   const priority = shownPriority(task);
@@ -399,11 +409,11 @@ const TaskCard = memo(function TaskCard({
             id: `task|${task.id}`,
             title: task.title,
             sub: inColumnText(task),
-            rows: [{ label: "Priority", value: TASK_PRIORITY_LABEL[priority] }],
+            rows: [{ label: tr("Priority"), value: TASK_PRIORITY_LABEL[priority] }],
             actions: [
-              { input: "left", label: "Open it" },
-              { input: "drag", label: "Move it" },
-              { input: "right", label: "More" },
+              { input: "left", label: tr("Open it") },
+              { input: "drag", label: tr("Move it") },
+              { input: "right", label: tr("More") },
             ],
           }))}
       onPointerDown={onPress}

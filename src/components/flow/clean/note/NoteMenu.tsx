@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { FactoryNodeColorTag } from "@/lib/model/types";
 import { BoardMenu, MenuLine, MenuRow } from "../menus/BoardMenu";
 import { NOTE, NOTE_COLOR_MENU, notePalette } from "./note-model";
@@ -32,6 +34,8 @@ export function NoteMenu({
   onFont: (steps: number) => void;
   onDelete: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const run = (action: () => void) => () => {
     action();
     onClose();
@@ -39,7 +43,7 @@ export function NoteMenu({
   if (state.view === "colour") {
     const current = colorTag ?? NOTE.defaultColor;
     return (
-      <BoardMenu x={state.x} y={state.y} label="Note colour" title="Colour" onClose={onClose}>
+      <BoardMenu x={state.x} y={state.y} label={tr("Note colour")} title={tr("Colour")} onClose={onClose}>
         {NOTE_COLOR_MENU.map(([tag, name]) => (
           <MenuRow
             key={tag}
@@ -53,13 +57,13 @@ export function NoteMenu({
     );
   }
   return (
-    <BoardMenu x={state.x} y={state.y} label="Sticky note" onClose={onClose}>
-      <MenuRow label="Write on it" onClick={run(onWrite)} />
-      <MenuRow label="Colour..." onClick={() => onView("colour")} />
-      <MenuRow label="Bigger text" detail={`${font} px`} onClick={run(() => onFont(1))} />
-      <MenuRow label="Smaller text" onClick={run(() => onFont(-1))} />
+    <BoardMenu x={state.x} y={state.y} label={tr("Sticky note")} onClose={onClose}>
+      <MenuRow label={tr("Write on it")} onClick={run(onWrite)} />
+      <MenuRow label={tr("Colour...")} onClick={() => onView("colour")} />
+      <MenuRow label={tr("Bigger text")} detail={`${font} px`} onClick={run(() => onFont(1))} />
+      <MenuRow label={tr("Smaller text")} onClick={run(() => onFont(-1))} />
       <MenuLine />
-      <MenuRow label="Delete note" danger onClick={run(onDelete)} />
+      <MenuRow label={tr("Delete note")} danger onClick={run(onDelete)} />
     </BoardMenu>
   );
 }

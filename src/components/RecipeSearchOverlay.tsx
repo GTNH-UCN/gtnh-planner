@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 import { wheelChangesValues } from "@/lib/device-settings";
 
@@ -25,7 +27,7 @@ import type { RecipeQueryRole, RecipeQuerySideOp } from "@/lib/datasets/recipe-q
 import { GT_VOLTAGE_TIERS, getRecipeMachineHandlers } from "@/lib/model";
 import type { MachineTier, ResourceAmount } from "@/lib/model/types";
 import { getVoltageTierIndex } from "@/lib/model/tiers";
-import { resourceLabel } from "@/lib/model/resources";
+
 import { playBoardSound } from "@/lib/board-sounds";
 import type { RecipeBrowserMachinePin, TierFilter } from "@/store/factory-store";
 import {
@@ -73,20 +75,20 @@ export interface StencilClause extends Pick<
 }
 
 const RATE_VIEW_CHOICES: Array<{ view: RateView; label: string; title: string }> = [
-  { view: "recipe", label: "Recipe", title: "Amounts per craft, as the recipe is written" },
-  { view: "tick", label: "/t", title: "Rates per tick, one machine at full speed" },
-  { view: "second", label: "/s", title: "Rates per second, one machine at full speed" },
-  { view: "minute", label: "/min", title: "Rates per minute, one machine at full speed" },
-  { view: "hour", label: "/hr", title: "Rates per hour, one machine at full speed" },
+  { view: "recipe", get label() { return tr("Recipe"); }, get title() { return tr("Amounts per craft, as the recipe is written"); } },
+  { view: "tick", label: "/t", get title() { return tr("Rates per tick, one machine at full speed"); } },
+  { view: "second", label: "/s", get title() { return tr("Rates per second, one machine at full speed"); } },
+  { view: "minute", label: "/min", get title() { return tr("Rates per minute, one machine at full speed"); } },
+  { view: "hour", label: "/hr", get title() { return tr("Rates per hour, one machine at full speed"); } },
   {
     view: "ratio",
-    label: "Ratio",
-    title: "Amounts reduced to lowest terms; time plays no part",
+    get label() { return tr("Ratio"); },
+    get title() { return tr("Amounts reduced to lowest terms; time plays no part"); },
   },
   {
     view: "eu",
-    label: "EU",
-    title: "EU spent per unit of each output, one machine at the recipe's own tier",
+    get label() { return tr("EU"); },
+    get title() { return tr("EU spent per unit of each output, one machine at the recipe's own tier"); },
   },
 ];
 
@@ -235,6 +237,8 @@ export function RecipeSearchOverlay({
   /** The pin card's unpin key: every machine's recipes show and a pick makes a new card. */
   onClearPin?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const machineIconEntries = useMachineHandlerIconEntries();
   const recipeMapIcons = useRecipeMapIcons();
   const machinePinIcon = machinePin
@@ -667,7 +671,7 @@ export function RecipeSearchOverlay({
           ]
         : [
             ...(powerHits.length > 0
-              ? [{ id: GENERATORS_TAB, label: "Generators", count: powerHits.length, generators: true }]
+              ? [{ id: GENERATORS_TAB, label: tr("Generators"), count: powerHits.length, generators: true }]
               : []),
             ...recipeMapChips.map((chip) => ({
               id: chip.id,
@@ -676,7 +680,7 @@ export function RecipeSearchOverlay({
               icon: chip.icon,
             })),
           ],
-    [machinePin, machinePinIcon, pinnedIdle, powerHits.length, recipeMapChips],
+    [machinePin, machinePinIcon, pinnedIdle, powerHits.length, recipeMapChips, localeRevision],
   );
   const activeTabId =
     activeTab && tabs.some((tab) => tab.id === activeTab) ? activeTab : tabs[0]?.id;
@@ -1001,7 +1005,7 @@ export function RecipeSearchOverlay({
   const closeButton = (
     <button
       type="button"
-      aria-label="Close recipe search"
+      aria-label={tr("Close recipe search")} data-ui-label={"Close recipe search"}
       onClick={closeSearch}
       className="nei-btn nrw-close"
     >
@@ -1015,13 +1019,13 @@ export function RecipeSearchOverlay({
     : clauses.length === 0 && !query.trim()
       ? machinePin
         ? `Add an item to Takes or Makes. Only recipes the ${machinePin.label} runs will show.`
-        : "Add an item to either side of the card below."
+        : tr("Add an item to either side of the card below.")
       : tabs.length === 0 && !isLoading
         ? asksWhatTakesPower
-          ? "Nearly every machine takes power, so that list would be the whole pack. Search for what makes power instead."
+          ? tr("Nearly every machine takes power, so that list would be the whole pack. Search for what makes power instead.")
           : machinePin
             ? `Nothing the ${machinePin.label} runs matches.`
-            : "No matching recipes."
+            : tr("No matching recipes.")
         : undefined;
 
   const pageLabel = `Page ${tabs.length > 0 ? page + 1 : 0}/${tabs.length > 0 ? pageCount : 0}`;
@@ -1055,7 +1059,7 @@ export function RecipeSearchOverlay({
       <section
         ref={panelRef}
         className="nrw pointer-events-auto relative flex flex-col"
-        aria-label="Recipe search"
+        aria-label={tr("Recipe search")} data-ui-label={"Recipe search"}
         style={{
           width: sheet ? "100%" : `min(${layout.width}px, 100%)`,
           height: sheet ? "100%" : `min(${layout.height}px, 100%)`,
@@ -1068,13 +1072,13 @@ export function RecipeSearchOverlay({
             <button
               type="button"
               className="nei-btn nrw-tab-step"
-              aria-label="Previous machines"
+              aria-label={tr("Previous machines")} data-ui-label={"Previous machines"}
               onClick={() => stepTabPage(-1)}
             >
               &lt;
             </button>
           ) : null}
-          <div className="nrw-tab-run" ref={setTabRun} role="tablist" aria-label="Machines">
+          <div className="nrw-tab-run" ref={setTabRun} role="tablist" aria-label={tr("Machines")} data-ui-label={"Machines"}>
             {visibleTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -1084,6 +1088,7 @@ export function RecipeSearchOverlay({
                 aria-selected={tab.id === activeTabId}
                 aria-label={tab.label}
                 data-machine-tab=""
+                data-ui-label={tab.id}
                 onClick={() => selectTab(tab.id)}
                 onMouseEnter={() => {
                   if (!tab.generators && !tab.pinned) onRecipeMapHover(tab.id);
@@ -1117,7 +1122,7 @@ export function RecipeSearchOverlay({
             <button
               type="button"
               className="nei-btn nrw-tab-step"
-              aria-label="Next machines"
+              aria-label={tr("Next machines")} data-ui-label={"Next machines"}
               onClick={() => stepTabPage(1)}
             >
               &gt;
@@ -1134,22 +1139,22 @@ export function RecipeSearchOverlay({
               <button
                 type="button"
                 className="nei-btn"
-                aria-label="Previous machine"
+                aria-label={tr("Previous machine")} data-ui-label={"Previous machine"}
                 onClick={() => stepTab(-1)}
               >
                 &lt;
               </button>
             ) : null}
             <div className="nrw-band">
-              <span className="nrw-text nrw-title" data-recipe-tab-title="">
-                {active?.label ?? machinePin?.label ?? (isLoading ? "" : "No recipes")}
+              <span className="nrw-text nrw-title" data-recipe-tab-title="" data-machine-name={active?.id}>
+                {active?.label ?? machinePin?.label ?? (isLoading ? "" : tr("No recipes"))}
               </span>
             </div>
             {tabs.length > 1 ? (
               <button
                 type="button"
                 className="nei-btn"
-                aria-label="Next machine"
+                aria-label={tr("Next machine")} data-ui-label={"Next machine"}
                 onClick={() => stepTab(1)}
               >
                 &gt;
@@ -1162,7 +1167,7 @@ export function RecipeSearchOverlay({
             <button
               type="button"
               className="nei-btn"
-              aria-label="Previous page"
+              aria-label={tr("Previous page")} data-ui-label={"Previous page"}
               disabled={pageCount < 2}
               onClick={() => turnPage(-1, true)}
             >
@@ -1171,7 +1176,7 @@ export function RecipeSearchOverlay({
             <button
               type="button"
               className="nei-btn"
-              aria-label="Filter recipes by name"
+              aria-label={tr("Filter recipes by name")} data-ui-label={"Filter recipes by name"}
               aria-pressed={showFind}
               data-on={showFind ? "" : undefined}
               style={{ marginLeft: 2 }}
@@ -1200,8 +1205,8 @@ export function RecipeSearchOverlay({
                         onQueryChange("");
                       }
                     }}
-                    placeholder="Filter by name..."
-                    aria-label="Filter recipes by name"
+                    placeholder={tr("Filter by name...")}
+                    aria-label={tr("Filter recipes by name")} data-ui-label={"Filter recipes by name"}
                   />
                 </label>
                 <span className="nrw-text nrw-find-page">
@@ -1216,7 +1221,7 @@ export function RecipeSearchOverlay({
             <button
               type="button"
               className="nei-btn"
-              aria-label="Next page"
+              aria-label={tr("Next page")} data-ui-label={"Next page"}
               disabled={pageCount < 2}
               onClick={() => turnPage(1, true)}
             >
@@ -1229,14 +1234,14 @@ export function RecipeSearchOverlay({
             {!sheet ? (
               <div
                 className="nrw-machines recipe-search-scroll"
-                aria-label="Machines that run these recipes"
+                aria-label={tr("Machines that run these recipes")} data-ui-label={"Machines that run these recipes"}
               >
                 {catalysts.map((resource, index) => (
                   <button
                     key={`${resource.kind}:${resource.id}`}
                     type="button"
                     className="nrw-catalyst"
-                    aria-label={resource.displayName ?? resource.id}
+                    aria-label={resourceName(resource)} data-ui-label={resourceName(resource)}
                     onClick={() =>
                       onBrowseResource({ ...resource, amount: 1 } as ResourceAmount, "recipes")
                     }
@@ -1288,7 +1293,7 @@ export function RecipeSearchOverlay({
                   className="nrw-grid"
                   style={gridStyle}
                   role="status"
-                  aria-label="Loading recipes"
+                  aria-label={tr("Loading recipes")} data-ui-label={"Loading recipes"}
                 >
                   {Array.from({ length: Math.min(perPage, 12) }, (_, index) => (
                     <LookupSkeletonCard key={index} delay={index * 110} />
@@ -1336,7 +1341,7 @@ export function RecipeSearchOverlay({
                     <div
                       className="contents"
                       role="status"
-                      aria-label={`Loading ${active?.label ?? ""} recipes`}
+                      aria-label={trf`Loading ${active?.label ?? ""} recipes`} data-ui-label={`Loading ${active?.label ?? ""} recipes`}
                     >
                       {Array.from({ length: awaited }, (_, index) => (
                         <LookupSkeletonCard key={index} delay={index * 110} />
@@ -1355,7 +1360,7 @@ export function RecipeSearchOverlay({
               className="nei-btn"
               onClick={onBack}
               disabled={!canGoBack}
-              aria-label="Back to the previous search"
+              aria-label={tr("Back to the previous search")} data-ui-label={"Back to the previous search"}
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
             </button>
@@ -1364,11 +1369,11 @@ export function RecipeSearchOverlay({
               className="nei-btn"
               onClick={onForward}
               disabled={!canGoForward}
-              aria-label="Forward to the next search"
+              aria-label={tr("Forward to the next search")} data-ui-label={"Forward to the next search"}
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </button>
-            <div ref={ratePillsRef} className="nrw-seg" role="group" aria-label="How amounts read">
+            <div ref={ratePillsRef} className="nrw-seg" role="group" aria-label={tr("How amounts read")} data-ui-label={"How amounts read"}>
               {RATE_VIEW_CHOICES.map((choice) => (
                 <button
                   key={choice.view}
@@ -1397,9 +1402,9 @@ export function RecipeSearchOverlay({
                   playBoardSound("tick");
                   onMaxTierChange(tier);
                 }}
-                label="Maximum machine tier"
+                label={tr("Maximum machine tier")}
                 options={[
-                  { value: "all" as TierFilter, label: "All tiers" },
+                  { value: "all" as TierFilter, label: tr("All tiers") },
                   ...GT_VOLTAGE_TIERS.map((entry) => ({
                     value: entry.tier as TierFilter,
                     label: `≤ ${entry.tier}`,
@@ -1431,8 +1436,8 @@ export function RecipeSearchOverlay({
                         playBoardSound("stencilRemove");
                         onClearPin();
                       }}
-                      aria-label={`Unpin the ${machinePin.label}`}
-                      title="Unpin: every machine's recipes show and a pick makes a new card"
+                      aria-label={trf`Unpin the ${machinePin.label}`} data-ui-label={`Unpin the ${machinePin.label}`}
+                      title={tr("Unpin: every machine's recipes show and a pick makes a new card")}
                     >
                       <X className="h-3 w-3" aria-hidden />
                     </button>
@@ -1451,11 +1456,11 @@ export function RecipeSearchOverlay({
                     ) : null}
                   </span>
                   <span className="nrw-text w-full truncate text-[13px]">{machinePin.label}</span>
-                  <span className="text-[11px] uppercase text-[#9a9ca4]">Pinned</span>
+                  <span className="text-[11px] uppercase text-[#9a9ca4]">{"" + tr("Pinned") + ""}</span>
                 </div>
               ) : null}
               <StencilSide
-                label="Takes"
+                label={tr("Takes")}
                 role="takes"
                 sideClauses={takesClauses}
                 clauses={clauses}
@@ -1473,14 +1478,14 @@ export function RecipeSearchOverlay({
                   playBoardSound("tick");
                   onSwapSides();
                 }}
-                aria-label="Swap the takes and makes sides"
+                aria-label={tr("Swap the takes and makes sides")} data-ui-label={"Swap the takes and makes sides"}
                 className="nrw-swap compact:!w-9"
               >
                 <ProgressArrow className="nrw-swap-rest" />
                 <ArrowLeftRight aria-hidden className="nrw-swap-hover h-6 w-6" />
               </button>
               <StencilSide
-                label="Makes"
+                label={tr("Makes")}
                 role="makes"
                 sideClauses={makesClauses}
                 clauses={clauses}
@@ -1522,7 +1527,7 @@ export function RecipeSearchOverlay({
             <span className="nrw-cond" data-lifted="">
               <ConditionSlot clause={liftedClause} />
               <span className="nrw-text nrw-cond-name">
-                {liftedClause.displayName ?? liftedClause.id}
+                {resourceName(liftedClause)}
               </span>
             </span>
           </div>
@@ -1546,10 +1551,10 @@ export function RecipeSearchOverlay({
                   setCardMenu(undefined);
                 }}
               >
-                {machinePin ? "Add to the card" : "Add to board"}
+                {machinePin ? tr("Add to the card") : tr("Add to board")}
               </button>
             ) : (
-              <div className="nrw-menu-head">Open a copy to add recipes</div>
+              <div className="nrw-menu-head">{"" + tr("Open a copy to add recipes") + ""}</div>
             )}
           </div>
         ) : null}
@@ -1565,19 +1570,19 @@ export function RecipeSearchOverlay({
             {(
               [
                 {
-                  label: "Find what makes it",
+                  label: tr("Find what makes it"),
                   act: () => onBrowseResource({ ...chipMenu.resource, amount: 1 }, "recipes"),
                 },
                 {
-                  label: "Find what uses it",
+                  label: tr("Find what uses it"),
                   act: () => onBrowseResource({ ...chipMenu.resource, amount: 1 }, "uses"),
                 },
                 {
-                  label: "Add to takes",
+                  label: tr("Add to takes"),
                   act: () => addResourceClause(chipMenu.resource, "takes"),
                 },
                 {
-                  label: "Add to makes",
+                  label: tr("Add to makes"),
                   act: () => addResourceClause(chipMenu.resource, "makes"),
                 },
               ] as const
@@ -1597,7 +1602,7 @@ export function RecipeSearchOverlay({
             {chipMenu.picker ? (
               <>
                 <div className="nrw-menu-rule" />
-                <div className="nrw-menu-head">This slot also takes</div>
+                <div className="nrw-menu-head">{"" + tr("This slot also takes") + ""}</div>
                 <div className="recipe-search-scroll max-h-[180px] overflow-y-auto">
                   {chipMenu.picker.faces.map((face) => (
                     <button
@@ -1621,7 +1626,7 @@ export function RecipeSearchOverlay({
                           iconPixelSize={machineArtPixels(24)}
                         />
                       </span>
-                      <span className="min-w-0 flex-1 truncate">{face.displayName ?? face.id}</span>
+                      <span className="min-w-0 flex-1 truncate">{resourceName(face)}</span>
                       {/* Three faces all called "Iron Nugget" are three
                           mods' nuggets: say which, or the list is useless. */}
                       {face.modId ? (
@@ -1656,7 +1661,7 @@ export function RecipeSearchOverlay({
             x={catTip.x}
             y={catTip.y}
             lines={itemTipLines({
-              name: catalysts[catTip.index]!.displayName ?? catalysts[catTip.index]!.id,
+              name: resourceName(catalysts[catTip.index]!),
               id: catalysts[catTip.index]!.id,
             })}
           />
@@ -1696,6 +1701,8 @@ function useElementSize(element: HTMLElement | null): { width: number; height: n
 
 /** NEI's progress arrow, in the window's grey. */
 function ProgressArrow({ className }: { className?: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg
       aria-hidden
@@ -1742,6 +1749,8 @@ function StencilSide({
   registerListRef: (role: RecipeQueryRole, element: HTMLDivElement | null) => void;
   onOpenPicker: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const dragActive = drag?.active ?? false;
   const layoutClauses = dragActive
     ? sideClauses.filter((clause) => clauses.indexOf(clause) !== drag?.index)
@@ -1761,7 +1770,7 @@ function StencilSide({
         <div className="nrw-band">
           <span className="nrw-text">{label}</span>
         </div>
-        <div className="nrw-seg" role="group" aria-label={`${label}: how its items combine`}>
+        <div className="nrw-seg" role="group" aria-label={trf`${label}: how its items combine`} data-ui-label={`${label}: how its items combine`}>
           {(
             [
               ["any", "Any"],
@@ -1798,14 +1807,14 @@ function StencilSide({
             >
               <ConditionSlot clause={clause} />
               <span className="nrw-text nrw-cond-name compact:whitespace-normal compact:text-[12px] compact:leading-tight">
-                {clause.displayName ?? clause.id}
+                {resourceName(clause)}
               </span>
               <button
                 type="button"
                 className="nei-btn"
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onRemove(index)}
-                aria-label={`Remove ${clause.displayName ?? clause.id} from the search`}
+                aria-label={trf`Remove ${resourceName(clause)} from the search`} data-ui-label={`Remove ${resourceName(clause)} from the search`}
               >
                 <X className="h-3 w-3" aria-hidden />
               </button>
@@ -1816,6 +1825,8 @@ function StencilSide({
           type="button"
           onClick={onOpenPicker}
           aria-label={
+            role === "takes" ? tr("Add an input to the search") : tr("Add an output to the search")
+          } data-ui-label={
             role === "takes" ? "Add an input to the search" : "Add an output to the search"
           }
           style={{ transform: gapAt !== undefined ? `translateY(${pitch}px)` : undefined }}
@@ -1825,7 +1836,7 @@ function StencilSide({
             <Plus className="h-4 w-4" aria-hidden />
           </span>
           <span className="nrw-text text-[13px] !text-inherit" style={{ textShadow: "none" }}>
-            {role === "takes" ? "Input" : "Output"}
+            {role === "takes" ? tr("Input") : tr("Output")}
           </span>
         </button>
       </div>
@@ -1835,6 +1846,8 @@ function StencilSide({
 
 /** A condition's item in its slot. */
 function ConditionSlot({ clause }: { clause: StencilClause }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span className="nrw-slot" data-empty="">
       <span className="nrw-art">
@@ -1850,6 +1863,8 @@ function ConditionSlot({ clause }: { clause: StencilClause }) {
 
 /** An item's or fluid's art at a slot's size, sized as the items column sizes it. */
 function SlotArt({ resource }: { resource: ResourceAmount }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <ResourceIcon
       itemZoom={1.5}

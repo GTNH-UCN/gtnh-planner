@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { nextFasterAmps, MAX_AMPS, type PowerRun } from "./power-facts";
 import { isPinned, steppedOption, toggledPins, type SettingControl } from "./settings-model";
 import { rememberSetting } from "@/lib/model/setting-memory";
@@ -234,3 +235,7 @@ it("strip chip tip: Set to, coil need, pinned note, gestures", () => {
   expect(tip.notes?.at(-1)?.text).toBe("Pinned to the card: unpin it in the settings.");
   expect(tip.actions?.map((a) => a.label)).toEqual(["Choose", "Step back", "Step"]);
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

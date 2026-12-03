@@ -1,3 +1,5 @@
+import { verifiedMachineNames } from "./machine-identities.mjs";
+
 // Machine config controls and machine handler templates for the oracle
 // normalizer. Everything here is pure data-in/data-out so it can be unit
 // tested without running the full normalize script.
@@ -265,7 +267,7 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
     if (!rawLabel) {
       continue;
     }
-    const tooltip = (catalyst?.resource?.tooltip ?? [])
+    const tooltip = (catalyst.canonicalTooltip ?? catalyst?.resource?.tooltip ?? [])
       .map((line) => cleanTooltipText(line))
       .filter(Boolean);
     // Deprecated controllers are still registered in the game but slated for
@@ -276,18 +278,21 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
     const multiblock = isMultiblockCatalyst(catalyst, tooltip);
 
     const tierSuffix = TIER_SUFFIX_PATTERN.exec(rawLabel)?.[1];
-    let label = rawLabel.replace(TIER_SUFFIX_PATTERN, "").trim();
+    const stableMapId = catalyst.recipeMapId;
+    const canonicalName = catalyst.canonicalName ?? (/^[\x00-\x7f]+$/.test(rawLabel) ? rawLabel : undefined);
+    let label = (canonicalName ?? rawLabel).replace(TIER_SUFFIX_PATTERN, "").trim();
+    let displayLabel = rawLabel.replace(TIER_SUFFIX_PATTERN, "").trim();
     if (!multiblock) {
       // Fold tiered singleblock variants (Basic/Advanced/roman numerals)
       // into one machine family, mirroring the app's family folding.
       label = label.replace(ROMAN_SUFFIX_PATTERN, "").replace(GRADE_PREFIX_PATTERN, "").trim();
     }
-    if (!normalizeLabel(label)) {
-      continue;
-    }
+    if (!label) continue;
+    if (!stableMapId) displayLabel = label;
 
     const minimumTier =
-      normalizeVoltageTierName(tierSuffix) ?? voltageTierFromTooltip(tooltip) ?? undefined;
+      normalizeVoltageTierName(tierSuffix) ?? voltageTierFromTooltip(catalyst?.resource?.tooltip ?? []) ??
+      normalizeVoltageTierName(catalyst.voltageTier) ?? voltageTierFromTooltip(tooltip) ?? undefined;
 
     // Electric singleblocks rename themselves at high tiers (Chemical
     // Reactor -> Chemical Performer). Their exported class and explicit
@@ -300,10 +305,16 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
       .find(Boolean);
     const runtimeFamily =
       !multiblock && minimumTier && catalyst.sourceClass &&
-      tooltip.some((line) => /^Voltage IN:/i.test(line));
+      (stableMapId || tooltip.some((line) => /^Voltage IN:/i.test(line)));
+    // 身份来自本次导出的实现类和注册 ID；本地化名称仅参与显示。
     const familyKey = runtimeFamily
-      ? `${catalyst.sourceClass}:${normalizeLabel(declaredType ?? machineType)}`
-      : normalizeLabel(label);
+      ? `${catalyst.sourceClass}:${stableMapId ?? normalizeLabel(declaredType ?? machineType)}`
+      : stableMapId ? `resource:${catalyst.resource.id}` : normalizeLabel(label);
+    const stableId = stableMapId
+      ? runtimeFamily ? `single:${stableMapId}:${catalyst.sourceClass}` : `machine:${catalyst.resource.id}`
+      : undefined;
+    const oldSlugs = [slug(label), slug(rawLabel), slug(canonicalName ?? "")].filter(Boolean);
+    const legacyIds = [...new Set([...oldSlugs, ...(multiblock ? oldSlugs.map((id) => `${id}-multiblock`) : [])])];
 
     const existing = families.get(familyKey);
     if (existing) {
@@ -313,12 +324,14 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
           voltageTierIndex(minimumTier) < voltageTierIndex(existing.minimumTier))
       ) {
         existing.minimumTier = minimumTier;
-        existing.id = slug(label);
-        existing.label = label;
+        existing.id = stableId ?? slug(label);
+        existing.label = displayLabel;
+        existing.machineType = canonicalName ? label : stableId ?? label;
         // The family's face is its lowest-tier variant (Basic Electric
         // Furnace, not Epic Atom Stimulator IV).
         existing.catalystResource = catalyst.resource;
       }
+      existing.legacyIds = [...new Set([...(existing.legacyIds ?? []), ...legacyIds])];
       // Every tiered variant keeps its own art: the card wears the machine
       // of the tier it is set to (an LV and an HV Chemical Reactor are
       // different blocks). First variant seen for a tier wins.
@@ -333,8 +346,11 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
     // machines the class-name heuristic misjudged (Precise Auto-Assembler).
     const hasWikiStats = applyWikiStats(stats, label, machineType);
     families.set(familyKey, {
-      id: slug(label),
-      label,
+      id: stableId ?? slug(label),
+      label: displayLabel,
+      machineType: canonicalName ? label : stableId ?? label,
+      ...(stableId ? { legacyIds } : {}),
+      ...(multiblock && !hasWikiStats && !verifiedMachineNames.has(label.toLowerCase().replace(/[^a-z0-9]+/g, "")) ? { notes: "Machine-specific modifiers are not verified for this export." } : {}),
       kind: multiblock || hasWikiStats ? "multiblock" : "single",
       minimumTier,
       catalystResource: catalyst.resource,
@@ -378,7 +394,7 @@ export function buildMachineHandlerTemplates(machineType, catalysts, singleblock
 
   const primaryKey = normalizeLabel(machineType);
   const primary =
-    templates.find((template) => normalizeLabel(template.label) === primaryKey) ?? templates[0];
+    templates.find((template) => normalizeLabel(template.machineType ?? template.label) === primaryKey) ?? templates[0];
   primary.isPrimary = true;
 
   templates.sort((left, right) => {
@@ -1061,7 +1077,7 @@ export function instantiateRecipeMachineHandlers(templates, recipe) {
   // maximum tier disappears and the app invents an uncapped placeholder.
   if (
     !Array.isArray(templates) || templates.length === 0 ||
-    (templates.length === 1 && !templates[0].maximumTier)
+    (templates.length === 1 && !templates[0].maximumTier && !/^(?:single|machine):/.test(templates[0].id))
   ) {
     return undefined;
   }
@@ -1077,7 +1093,9 @@ export function instantiateRecipeMachineHandlers(templates, recipe) {
       id: template.id,
       label: template.label,
       kind: template.kind,
-      machineType: template.label,
+      machineType: template.machineType ?? template.label,
+      ...(template.legacyIds ? { legacyIds: template.legacyIds } : {}),
+      ...(template.notes ? { notes: template.notes } : {}),
       minimumTier: VOLTAGE_TIER_NAMES[tierIndex] ?? recipe.minimumTier,
       ...(template.maximumTier ? { maximumTier: template.maximumTier } : {}),
       ...(template.availableTiers ? { availableTiers: template.availableTiers } : {}),
@@ -1396,7 +1414,7 @@ function normalizeVoltageTierName(value) {
 
 function voltageTierFromTooltip(tooltip) {
   for (const line of tooltip) {
-    if (!/voltage/i.test(line)) {
+    if (!/voltage|电压输入/i.test(line)) {
       continue;
     }
     const match =

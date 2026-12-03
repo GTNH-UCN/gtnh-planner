@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 
 import { Position, type Node, type NodeProps, useReactFlow } from "@xyflow/react";
@@ -398,6 +400,8 @@ function BoardNodeComponent({
   height,
   selected,
 }: NodeProps<BoardWindowFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { pocket, memberCount } = data;
   const minimizePocket = useFactoryStore((state) => state.minimizePocket);
   const renamePocket = useFactoryStore((state) => state.renamePocket);
@@ -494,8 +498,8 @@ function BoardNodeComponent({
                 : "border-[var(--mc-47)]",
             ].join(" ")}
             style={{ backgroundColor: ownPaper.base, backgroundImage: ownPaper.texture }}
-            title="Its own colour"
-            aria-label={`Clear the paper on board ${pocket.name}`}
+            title={tr("Its own colour")}
+            aria-label={trf`Clear the paper on board ${pocket.name}`} data-ui-label={`Clear the paper on board ${pocket.name}`}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -515,7 +519,7 @@ function BoardNodeComponent({
               ].join(" ")}
               style={{ backgroundColor: theme.base, backgroundImage: theme.texture }}
               title={theme.name}
-              aria-label={`Paper board ${pocket.name} in ${theme.name}`}
+              aria-label={trf`Paper board ${pocket.name} in ${theme.name}`} data-ui-label={`Paper board ${pocket.name} in ${theme.name}`}
             >
               {[0, 1, 2].map((dot) => (
                 <span
@@ -550,13 +554,12 @@ function BoardNodeComponent({
                 // beats a four-letter abbreviation of its name.
                 ...boardRuling(pattern, chrome.dotColor, undefined, 7),
               }}
-              title={`Rule this board's paper: ${pattern}`}
-              aria-label={`Rule board ${pocket.name} with ${pattern}`}
+              title={trf`Rule this board's paper: ${pattern}`}
+              aria-label={trf`Rule board ${pocket.name} with ${pattern}`} data-ui-label={`Rule board ${pocket.name} with ${pattern}`}
             >
               {pattern === "none" ? (
                 <span aria-hidden className="text-[9px] uppercase" style={{ color: chrome.inkMuted }}>
-                  off
-                </span>
+                  {tr("off")}</span>
               ) : null}
             </button>
           ))}
@@ -598,8 +601,8 @@ function BoardNodeComponent({
         }}
         title={
           calmMode
-            ? `${pocket.name} (drag to move the board and everything on it)`
-            : `${pocket.name} (drag to move the board and everything on it, double-click the name to rename)`
+            ? trf`${pocket.name} (drag to move the board and everything on it)`
+            : trf`${pocket.name} (drag to move the board and everything on it, double-click the name to rename)`
         }
       >
         {!calmMode && !isRenaming ? (
@@ -612,8 +615,8 @@ function BoardNodeComponent({
               }}
               className="nodrag flex h-6 w-6 shrink-0 items-center justify-center border-2 hover:!bg-red-700 hover:!text-white"
               style={buttonStyle}
-              title="Delete board"
-              aria-label={`Delete board ${pocket.name}`}
+              title={tr("Delete board")}
+              aria-label={trf`Delete board ${pocket.name}`} data-ui-label={`Delete board ${pocket.name}`}
             >
               {/* Drawn rather than a "-" glyph: at this size Monocraft's
                   metrics baseline-align the hyphen low instead of centring. */}
@@ -627,8 +630,8 @@ function BoardNodeComponent({
               }}
               className="nodrag flex h-6 w-6 shrink-0 items-center justify-center border-2 hover:brightness-125"
               style={buttonStyle}
-              title="Clone board"
-              aria-label={`Clone board ${pocket.name}`}
+              title={tr("Clone board")}
+              aria-label={trf`Clone board ${pocket.name}`} data-ui-label={`Clone board ${pocket.name}`}
             >
               <Copy aria-hidden className="h-3.5 w-3.5" />
             </button>
@@ -653,7 +656,7 @@ function BoardNodeComponent({
           >
             <span className="min-w-0 truncate">✦ {pocket.name}</span>
             <span className="ml-auto shrink-0 pl-2 text-[11px]" style={{ color: chrome.inkMuted }}>
-              {memberCount} {memberCount === 1 ? "card" : "cards"}
+              {memberCount} {memberCount === 1 ? tr("card") : tr("cards")}
             </span>
           </div>
         ) : (
@@ -691,8 +694,8 @@ function BoardNodeComponent({
               data-board-palette-toggle=""
               className="nodrag flex h-6 w-6 shrink-0 items-center justify-center border-2 hover:brightness-125"
               style={buttonStyle}
-              title="Paper"
-              aria-label={`Choose paper for board ${pocket.name}`}
+              title={tr("Paper")}
+              aria-label={trf`Choose paper for board ${pocket.name}`} data-ui-label={`Choose paper for board ${pocket.name}`}
             >
               <span
                 aria-hidden
@@ -712,8 +715,8 @@ function BoardNodeComponent({
               }}
               className="nodrag flex h-6 w-6 shrink-0 items-center justify-center border-2 hover:brightness-125"
               style={buttonStyle}
-              title="Remove board, keep its cards"
-              aria-label={`Remove board ${pocket.name}, keep its cards`}
+              title={tr("Remove board, keep its cards")}
+              aria-label={trf`Remove board ${pocket.name}, keep its cards`} data-ui-label={`Remove board ${pocket.name}, keep its cards`}
             >
               <PackageOpen aria-hidden className="h-3.5 w-3.5" />
             </button>
@@ -725,8 +728,8 @@ function BoardNodeComponent({
               }}
               className="nodrag flex h-6 w-6 shrink-0 items-center justify-center border-2 hover:brightness-125"
               style={buttonStyle}
-              title="Fold board"
-              aria-label={`Fold board ${pocket.name} into a pocket card`}
+              title={tr("Fold board")}
+              aria-label={trf`Fold board ${pocket.name} into a pocket card`} data-ui-label={`Fold board ${pocket.name} into a pocket card`}
             >
               <Minimize2 aria-hidden className="h-3.5 w-3.5" />
             </button>
@@ -743,8 +746,8 @@ function BoardNodeComponent({
           onPointerDown={(event) => beginResize(grip.side, event)}
           className={`nodrag absolute ${grip.cursor}`}
           style={{ ...grip.hitBox, pointerEvents: "all" }}
-          title="Resize board"
-          aria-label={`Resize board ${pocket.name}`}
+          title={tr("Resize board")}
+          aria-label={trf`Resize board ${pocket.name}`} data-ui-label={`Resize board ${pocket.name}`}
         />
       ))}
       {RESIZE_CORNERS.map((corner) => (
@@ -836,6 +839,8 @@ export function BoardFloor({
   width: number;
   height: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const chrome = boardChrome(pocket.id, pocket.theme, pocket.colorTag);
   return (
     <div

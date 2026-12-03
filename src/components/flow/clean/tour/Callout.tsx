@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { getUiScale } from "@/lib/ui-scale";
 import { getTourCursor } from "./tour-controller";
@@ -25,6 +27,8 @@ const KEY_GLYPH =
   "<svg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'><rect x='1.5' y='2.5' width='13' height='11' fill='#26282d' stroke='#e8e9ee'/><path d='M4 6h2M7 6h2M10 6h2M4 9h8' stroke='#ffd257' fill='none'/></svg>";
 
 function Words({ spans }: { spans: Span[] }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <>
       {spans.map((s, i) => (
@@ -62,9 +66,11 @@ export function Callout({
   onBack: () => void;
   onLeave: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const boxRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
-  const lines: Line[] = useMemo(() => parseLines(note.text), [note.text]);
+  const lines: Line[] = useMemo(() => parseLines(tr(note.text)), [note.text, localeRevision]);
   const withGlyphs = lines.some((l) => l.glyph);
 
   // Placed every frame from where the thing is now (cards move, the board pans); written straight to the DOM.
@@ -160,20 +166,20 @@ export function Callout({
           ))}
         </div>
         <div className="tour-keys">
-          <div role="button" aria-label="Leave the tour" title="Leave the tour (Esc)" className="tour-key tour-key-x" onClick={onLeave} />
+          <div role="button" aria-label={tr("Leave the tour")} data-ui-label={"Leave the tour"} title={tr("Leave the tour (Esc)")} className="tour-key tour-key-x" onClick={onLeave} />
           <span className="tour-keys-gap" />
           <div
             role="button"
-            aria-label="Back"
-            title="Back (left arrow)"
+            aria-label={tr("Back")} data-ui-label={"Back"}
+            title={tr("Back (left arrow)")}
             className="tour-key tour-key-back"
             data-off={canBack ? undefined : ""}
             onClick={canBack ? onBack : undefined}
           />
           <div
             role="button"
-            aria-label={last ? "Finish" : "Next"}
-            title={last ? "Finish (Enter)" : "Next (right arrow, Space or Enter)"}
+            aria-label={last ? tr("Finish") : tr("Next")} data-ui-label={last ? "Finish" : "Next"}
+            title={last ? tr("Finish (Enter)") : tr("Next (right arrow, Space or Enter)")}
             className="tour-key tour-key-next"
             data-done={done ? "" : undefined}
             data-last={last ? "" : undefined}

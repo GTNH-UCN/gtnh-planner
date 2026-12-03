@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LocateFixed } from "lucide-react";
 import type { FactoryStorage } from "@/lib/model/types";
 import { useFactoryStore, useRateDisplayUnits } from "@/store/factory-store";
@@ -11,6 +13,8 @@ import { RateBox, RuleButton, useRateRule } from "../flow/rate-rule";
  * the same hook as on the drawer card so they behave identically.
  */
 export function DrawerTargetRow({ storage, input, isLast }: { storage: FactoryStorage; input: boolean; isLast: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const locked = useFactoryStore((s) => s.isReadOnly || !(s.project.solveMode || s.project.poolMode));
   const result = useFactoryStore((s) => s.lastResult.storages[storage.id]);
@@ -33,14 +37,14 @@ export function DrawerTargetRow({ storage, input, isLast }: { storage: FactorySt
       <button
         type="button"
         className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-500 hover:text-neutral-100"
-        title="Locate this drawer on the board"
-        aria-label={input ? "Locate source drawer" : "Locate product drawer"}
+        title={tr("Locate this drawer on the board")}
+        aria-label={input ? tr("Locate source drawer") : tr("Locate product drawer")} data-ui-label={input ? "Locate source drawer" : "Locate product drawer"}
         onClick={() => useFactoryStore.getState().focusBoardNode(storage.id)}
       >
         <LocateFixed className="h-3 w-3" />
       </button>
       <span className="inspector-drawer-rate ml-auto">
-        <RuleButton rule={{ ...rule, name: storage.displayName ?? storage.resourceId }} variant="table" />
+        <RuleButton rule={{ ...rule, name: resourceName(storage) }} variant="table" />
         <RateBox rule={rule} />
       </span>
     </div>

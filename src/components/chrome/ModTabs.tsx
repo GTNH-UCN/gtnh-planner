@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -72,6 +74,8 @@ type TabMenu =
 
 /** The plan tabs of the top bar (the mod's PlanTabs): one per open plan, then "+". */
 export function ModTabs({ onPaste, onShare }: ModTabsActions) {
+  const localeRevision = useLocaleRevision();
+
   const allDesigns = useDesignStore((state) => state.designs);
   const publicViews = useDesignStore((state) => state.publicViews);
   const publicView = useDesignStore((state) => state.publicView);
@@ -326,7 +330,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
     if (m.kind === "plus") {
       return [
         {
-          label: "New plan",
+          label: tr("New plan"),
           onSelect: () => {
             playSfx("ui.page");
             leaveWelcomeTab();
@@ -338,8 +342,8 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
         ...(isLiveConfigured()
           ? [
               {
-                label: "New task board",
-                detail: "a plan of tasks",
+                label: tr("New task board"),
+                detail: tr("a plan of tasks"),
                 onSelect: () => {
                   playSfx("ui.page");
                   leaveWelcomeTab();
@@ -349,21 +353,21 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
               },
             ]
           : []),
-        { label: "Open a plan...", detail: "My plans", onSelect: () => openLibrary({ kind: "all" }) },
-        { label: "Open plan file...", detail: ".json", onSelect: () => document.querySelector<HTMLInputElement>("[data-plan-file-input]")?.click() },
-        { label: "Paste plan", detail: "a plan link, code or file", onSelect: onPaste },
-        { label: "Browse Community", detail: "public plans", onSelect: () => openLibrary({ kind: "public" }) },
+        { label: tr("Open a plan..."), detail: tr("My plans"), onSelect: () => openLibrary({ kind: "all" }) },
+        { label: tr("Open plan file..."), detail: ".json", onSelect: () => document.querySelector<HTMLInputElement>("[data-plan-file-input]")?.click() },
+        { label: tr("Paste plan"), detail: tr("a plan link, code or file"), onSelect: onPaste },
+        { label: tr("Browse Community"), detail: tr("public plans"), onSelect: () => openLibrary({ kind: "public" }) },
       ];
     }
     if (m.kind === "delete") {
       return [
-        { label: "Delete it", tone: "red", onSelect: () => void removeDesign(m.id) },
-        { label: "Keep it", onSelect: () => undefined },
+        { label: tr("Delete it"), tone: "red", onSelect: () => void removeDesign(m.id) },
+        { label: tr("Keep it"), onSelect: () => undefined },
       ];
     }
     const rows: MenuEntry[] = [
-      { label: "Rename", onSelect: () => setRenaming(m.id) },
-      { label: "Copy plan code", detail: "to paste or share", onSelect: () => void copyCode(m.id) },
+      { label: tr("Rename"), onSelect: () => setRenaming(m.id) },
+      { label: tr("Copy plan code"), detail: tr("to paste or share"), onSelect: () => void copyCode(m.id) },
       ...libraryRows(
         Boolean(m.id === activeDesignId ? linkedPostId : designs.find((design) => design.id === m.id)?.communityPlanId),
         (mode) => {
@@ -377,10 +381,10 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
     ];
     if (canClose) {
       rows.push(
-        { label: "Close tab", detail: "kept in My plans", onSelect: () => void close(m.id) },
+        { label: tr("Close tab"), detail: tr("kept in My plans"), onSelect: () => void close(m.id) },
         {
-          label: "Close other tabs",
-          detail: "kept in My plans",
+          label: tr("Close other tabs"),
+          detail: tr("kept in My plans"),
           onSelect: () =>
             void closeDesigns(
               designs.filter((design) => design.id !== m.id).map((design) => design.id),
@@ -390,7 +394,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
       );
     }
     rows.push({
-      label: "Delete plan",
+      label: tr("Delete plan"),
       tone: "red",
       onSelect: () => setMenu({ kind: "delete", id: m.id, name: m.name, anchor: m.anchor }),
     });
@@ -405,7 +409,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
           className="mt-strip"
           onScroll={syncFade}
           role="tablist"
-          aria-label="Open plans"
+          aria-label={tr("Open plans")} data-ui-label={"Open plans"}
           onKeyDown={(event) => {
             if (event.target instanceof HTMLInputElement) return;
             const tabs = [...event.currentTarget.querySelectorAll<HTMLElement>(".mt-tab")];
@@ -464,19 +468,19 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
                 {...tipAttrs({
                   id: `tab|public:${view.id}`,
                   title: view.name,
-                  sub: "Shared plan: view only. Middle-click to close",
+                  sub: tr("Shared plan: view only. Middle-click to close"),
                 })}
               >
                 <span className="mt-name">{view.name}</span>
                 <span
                   className="mt-close"
                   role="button"
-                  aria-label="Close public setup view"
+                  aria-label={tr("Close public setup view")} data-ui-label={"Close public setup view"}
                   onClick={(event) => {
                     event.stopPropagation();
                     void useDesignStore.getState().closePublicView(view.id);
                   }}
-                  {...tipAttrs({ id: `tab|public-close:${view.id}`, title: "Close tab" })}
+                  {...tipAttrs({ id: `tab|public-close:${view.id}`, title: tr("Close tab") })}
                 >
                   <CloseGlyph />
                 </span>
@@ -528,7 +532,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
                   : tipAttrs({
                       id: `tab|${design.id}`,
                       title: design.name,
-                      sub: "Middle-click to close, right-click for more",
+                      sub: tr("Middle-click to close, right-click for more"),
                     }))}
               >
                 {isRenaming ? (
@@ -545,17 +549,17 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
                     <span className="mt-name">{design.name}</span>
                   </>
                 )}
-                {active && solving ? <span className="mt-solving" aria-label="Still working out this plan's numbers" /> : null}
+                {active && solving ? <span className="mt-solving" aria-label={tr("Still working out this plan's numbers")} data-ui-label={"Still working out this plan's numbers"} /> : null}
                 {canClose && !isRenaming ? (
                   <span
                     className="mt-close"
                     role="button"
-                    aria-label={`Close ${design.name}`}
+                    aria-label={trf`Close ${design.name}`} data-ui-label={`Close ${design.name}`}
                     onClick={(event) => {
                       event.stopPropagation();
                       void close(design.id);
                     }}
-                    {...tipAttrs({ id: `tab|close:${design.id}`, title: "Close tab (the plan is kept in My plans)" })}
+                    {...tipAttrs({ id: `tab|close:${design.id}`, title: tr("Close tab (the plan is kept in My plans)") })}
                   >
                     <CloseGlyph />
                   </span>
@@ -570,7 +574,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
       <div
         className="mt-plus"
         role="button"
-        aria-label="New plan"
+        aria-label={tr("New plan")} data-ui-label={"New plan"}
         aria-haspopup="menu"
         aria-expanded={menu?.kind === "plus"}
         tabIndex={0}
@@ -582,7 +586,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
           const anchor = chromeAnchorOf(event.currentTarget);
           setMenu((current) => (current?.kind === "plus" ? undefined : { kind: "plus", anchor }));
         }}
-        {...tipAttrs({ id: "tab|plus", title: "New plan, or open an existing one" })}
+        {...tipAttrs({ id: "tab|plus", title: tr("New plan, or open an existing one") })}
       >
         +
       </div>
@@ -591,7 +595,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
         accept="application/json,.json"
         className="hidden"
         data-plan-file-input=""
-        aria-label="Open plan file"
+        aria-label={tr("Open plan file")} data-ui-label={"Open plan file"}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
@@ -607,8 +611,8 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
         <ChromeMenu
           anchor={menu.anchor}
           entries={entries(menu)}
-          label={menu.kind === "plus" ? "New plan" : `Plan options for ${menu.name}`}
-          title={menu.kind === "delete" ? `Delete '${menu.name}' for good?` : undefined}
+          label={menu.kind === "plus" ? tr("New plan") : trf`Plan options for ${menu.name}`}
+          title={menu.kind === "delete" ? trf`Delete '${menu.name}' for good?` : undefined}
           minWidth={menu.kind === "plus" ? 190 : menu.kind === "delete" ? 150 : 170}
           onClose={closeMenu}
         />
@@ -619,6 +623,8 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
 
 /** The pixel cross of the close key: two five-pixel diagonals. */
 function CloseGlyph() {
+  const localeRevision = useLocaleRevision();
+
   const d: string[] = [];
   for (let k = 0; k < 5; k++) {
     d.push(`M${2 + k} ${2 + k}h1v1h-1z`, `M${6 - k} ${2 + k}h1v1h-1z`);
@@ -631,6 +637,8 @@ function CloseGlyph() {
 }
 
 function RenameField({ initial, onDone }: { initial: string; onDone: (name: string) => void }) {
+  const localeRevision = useLocaleRevision();
+
   const [value, setValue] = useState(initial);
   const doneRef = useRef(false);
   const finish = (commit: boolean) => {
@@ -642,7 +650,7 @@ function RenameField({ initial, onDone }: { initial: string; onDone: (name: stri
     <input
       autoFocus
       className="mt-rename"
-      aria-label="Plan name"
+      aria-label={tr("Plan name")} data-ui-label={"Plan name"}
       value={value}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setValue(event.target.value)}

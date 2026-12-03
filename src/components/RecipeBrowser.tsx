@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { RailKey } from "@/components/flow/clean/rail/rail-controls";
 import "@/components/flow/clean/rail/rail.css";
 import { useIsCompactViewport } from "@/lib/compact-view";
@@ -64,6 +66,8 @@ interface RecipeBrowserProps {
 }
 
 export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
+  const localeRevision = useLocaleRevision();
+
   // Plan boards seat the items on the right: its edge, fold key and arrow face the other way.
   const itemsOnRight = useItemsOnRight();
   const isCompact = useIsCompactViewport();
@@ -329,16 +333,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
     });
     setRecipePage(0);
     clearMachinePin();
-  }, [
-    browserMode,
-    browserResource,
-    clearMachinePin,
-    makesOp,
-    refactorNodeId,
-    seedNonce,
-    stencilClauses,
-    takesOp,
-  ]);
+  }, [browserMode, browserResource, clearMachinePin, makesOp, refactorNodeId, seedNonce, stencilClauses, takesOp, ]);
 
   const activeRecipeQuery = activeResource
     ? debouncedRecipeBookSearch.trim()
@@ -372,16 +367,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
             limit: RECIPE_QUERY_LIMIT,
           })
         : "",
-    [
-      activeRecipeQuery,
-      activeResource,
-      browserMode,
-      makesOp,
-      maxTier,
-      queryClauses,
-      selectedDatasetVersion,
-      takesOp,
-    ],
+    [activeRecipeQuery, activeResource, browserMode, makesOp, maxTier, queryClauses, selectedDatasetVersion, takesOp, ],
   );
 
   // The open tab: NEI's one machine at a time, held per browse so a new item
@@ -460,20 +446,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
           pendingRecipePrefetchesRef.current.delete(cacheKey);
         });
     },
-    [
-      activeResource,
-      activeRecipeQuery,
-      browserMode,
-      datasetManifestUrl,
-      getRecipeQueryKey,
-      makesOp,
-      maxTier,
-      pinnedIdle,
-      queryClauses,
-      selectedDatasetVersion,
-      selectionForTab,
-      takesOp,
-    ],
+    [activeResource, activeRecipeQuery, browserMode, datasetManifestUrl, getRecipeQueryKey, makesOp, maxTier, pinnedIdle, queryClauses, selectedDatasetVersion, selectionForTab, takesOp, ],
   );
 
   const searchPickerResources = useCallback(
@@ -595,19 +568,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
         );
       }
     },
-    [
-      activeResource,
-      addConnectedNodeForRecipe,
-      addNodeForRecipe,
-      addRecipeToNode,
-      beginRecipeAdd,
-      browserMode,
-      clearResourceBrowser,
-      failRecipeAdd,
-      getFullRecipe,
-      refactorNodeWithRecipe,
-      resolveRecipeAdd,
-    ],
+    [activeResource, addConnectedNodeForRecipe, addNodeForRecipe, addRecipeToNode, beginRecipeAdd, browserMode, clearResourceBrowser, failRecipeAdd, getFullRecipe, refactorNodeWithRecipe, resolveRecipeAdd, ],
   );
 
   const prefetchRecipeAdd = useCallback(
@@ -826,10 +787,10 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
               leading={
                 /* Folds this column away (the overview's fold key, facing the board); on a phone it closes the drawer. */
                 <RailKey
-                  label="Hide the items column"
+                  label={tr("Hide the items column")}
                   className="rail-key-fold"
                   onClick={() => writeWorkspaceView({ leftPanelOpen: false })}
-                  tip={() => ({ title: "Fold the items" })}
+                  tip={() => ({ title: tr("Fold the items") })}
                 >
                   <FoldGlyph direction={itemsOnRight ? "right" : "left"} />
                 </RailKey>

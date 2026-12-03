@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FactoryNode } from "@/lib/model/types";
 import type { RailPort } from "../node-verdict";
 import type { PlanSolveExtras, PlanUpTo } from "@/lib/solver/plan/types";
@@ -602,3 +603,7 @@ describe("the card's picture", () => {
     expect(cardPicture(recipe, beeNode, face("mixer"), none, icons).machineIcon?.displayName).toBe("Basic Mixer");
   });
 });
+
+// 英文文案断言显式选择英文；默认中文另有覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

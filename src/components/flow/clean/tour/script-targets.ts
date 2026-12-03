@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesSourcePhrase, sourcePhrase } from "@/lib/i18n";
+import { canonicalTourMachine, canonicalTourText, tourResourceIds } from "./resource-targets";
 import { useFactoryStore } from "@/store/factory-store";
 import { useDesignStore } from "@/store/design-store";
 import type { Pt } from "./director";
@@ -30,14 +32,17 @@ const q = (selector: string): Element | null => {
 
 // region The items column and the recipe search
 
-export const itemsSearch: Target = () => q('input[aria-label="Search items and fluids"]');
+export const itemsSearch: Target = () => q('input[data-ui-label="Search items and fluids"]');
 
-export const itemTile =
-  (name: string): Target =>
-  () =>
-    q(`[role="option"][aria-label="${name.replace(/"/g, '\\"')}"]`);
+export const itemTile = (name: string): Target => () => {
+  const ids = tourResourceIds(name);
+  for (const tile of document.querySelectorAll('[role="option"][data-resource-id]')) {
+    if (ids.has(tile.getAttribute("data-resource-id") ?? "") && visible(tile)) return tile;
+  }
+  return null;
+};
 
-export const recipeOverlay: Target = closestOf(css('button[aria-label="Close recipe search"]'), ".fixed");
+export const recipeOverlay: Target = closestOf(css('button[data-ui-label="Close recipe search"]'), ".fixed");
 
 /** A machine's tab on the recipe search's top edge, when its page of tabs is showing. */
 export const machineTab = (re: RegExp): Target => textOf("[data-machine-tab]", re, recipeOverlay);
@@ -45,14 +50,14 @@ export const machineTab = (re: RegExp): Target => textOf("[data-machine-tab]", r
 /** Whether the recipe search shows this machine's tab open. */
 export function machineTabOpen(re: RegExp): boolean {
   const title = recipeOverlay()?.querySelector("[data-recipe-tab-title]");
-  return title !== null && title !== undefined && re.test(title.textContent ?? "");
+  return title !== null && title !== undefined && re.test(canonicalTourMachine(title.getAttribute("data-machine-name") ?? title.textContent ?? ""));
 }
 
 /** One of the recipe search's own keys by its name (Next machines, Next page). */
 export const overlayKey =
   (name: string): Target =>
   () => {
-    const key = recipeOverlay()?.querySelector(`button[aria-label="${name}"]`) ?? null;
+    const key = recipeOverlay()?.querySelector(`button[data-ui-label="${name}"]`) ?? null;
     return key && visible(key) && !(key as HTMLButtonElement).disabled ? key : null;
   };
 
@@ -74,12 +79,12 @@ export const addRecipe =
     const overlay = recipeOverlay();
     if (!overlay || !machineTabOpen(machine)) return null;
     for (const key of overlay.querySelectorAll(
-      '[data-recipe-page] [aria-label="Add recipe node"]',
+      '[data-recipe-page] [data-ui-label="Add recipe node"]',
     )) {
       if (!visible(key)) continue;
       if (!has) return key;
       const recipe = key.closest("[data-recipe]");
-      if (recipe && has.test(recipe.textContent ?? "")) return key;
+      if (recipe && has.test(canonicalTourText(recipe.textContent ?? ""))) return key;
     }
     return null;
   };
@@ -217,10 +222,10 @@ export const cardPart =
     if (!root) return null;
     const sel = {
       name: ".cc-name",
-      tier: '.cc-chip[aria-label^="Tier"]',
+      tier: '.cc-chip[data-ui-label^="Tier"]',
       count: ".cc-count",
-      gear: '[aria-label="Machine settings"]',
-      menu: '[aria-label="Card actions"]',
+      gear: '[data-ui-label="Machine settings"]',
+      menu: '[data-ui-label="Card actions"]',
       picture: ".cc-pic",
       head: ".cc-head",
       power: ".cc-bolt",
@@ -239,13 +244,8 @@ export const portKey = (cardIndex: number, side: "Input" | "Output", name: strin
 export const portHandle =
   (cardIndex: number, side: "Input" | "Output", name: string): Target =>
   () => {
-    const root = card(cardIndex)();
-    if (!root) return null;
-    const re = new RegExp(`^${side}: ${escapeRe(name)}\\.`);
-    for (const h of root.querySelectorAll(".react-flow__handle[aria-label]")) {
-      if (re.test(h.getAttribute("aria-label") ?? "") && visible(h)) return h;
-    }
-    return null;
+    const row = portRow(cardIndex, side, name)();
+    return row?.querySelector(".react-flow__handle") ?? null;
   };
 
 export const storageEl =
@@ -260,7 +260,7 @@ export const drawerOf =
   (name: string): Target =>
   () => {
     for (const el of document.querySelectorAll("[data-storage-node-id]")) {
-      if (visible(el) && new RegExp(escapeRe(name), "i").test(el.textContent ?? "")) {
+      if (visible(el) && tourResourceIds(name).has(el.getAttribute("data-storage-resource-id") ?? "")) {
         return el.closest(".react-flow__node") ?? el;
       }
     }
@@ -290,7 +290,7 @@ export const topKey = (re: RegExp): Target => () => {
   for (const el of document.querySelectorAll("button, [role=button]")) {
     if (!visible(el)) continue;
     if (el.closest("[data-tour]")) continue;
-    if (re.test(el.getAttribute("aria-label") ?? "") || re.test(el.getAttribute("title") ?? "")) return el;
+    if (re.test(el.getAttribute("data-ui-label") ?? "") || re.test(el.getAttribute("title") ?? "")) return el;
   }
   return null;
 };
@@ -317,28 +317,15 @@ export const railLine = (name: RegExp): Target => textOf(".rail-line", name, () 
 export const openMenu: Target = () => q('[role="menu"]');
 
 /** The card's settings sheet: the smallest box holding both the Settings and the Formulas columns. */
-export const settingsSheet: Target = () => {
-  let best: Element | null = null;
-  let area = Infinity;
-  for (const el of document.querySelectorAll("div")) {
-    if (!visible(el) || el.closest("[data-tour]")) continue;
-    const text = el.textContent ?? "";
-    if (!/^Settings/.test(text) || !/Formulas/.test(text)) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width * r.height < area) {
-      area = r.width * r.height;
-      best = el;
-    }
-  }
-  return best;
-};
+export const settingsSheet: Target = () => q("[data-cc-sheet]");
+
 export const menuRow = (re: RegExp): Target => () => {
   const menu = openMenu();
   const pool = menu ? [...menu.querySelectorAll("*")] : [...document.querySelectorAll('[role="menuitem"]')];
   for (const el of pool) {
     if (!visible(el)) continue;
     if (el.children.length > 2) continue;
-    if (re.test(el.textContent ?? "")) return el;
+    if (matchesSourcePhrase((el.textContent ?? "").trim(), re) || re.test(canonicalTourText(sourcePhrase((el.textContent ?? "").trim())))) return el;
   }
   return null;
 };

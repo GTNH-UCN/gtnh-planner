@@ -1,5 +1,7 @@
 "use client";
 
+import { machineName, resourceName as localizedResourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import type { FactoryNode, MachineConfigTierOption, Recipe } from "@/lib/model/types";
 import {
@@ -392,7 +394,7 @@ export function buildPortView(
     unit,
     name: port.displayName,
     title: chanceText
-      ? `${port.displayName} (${chanceText} chance)`
+      ? trf`${port.displayName} (${chanceText} chance)`
       : consumeText
         ? `${port.displayName} (${consumeText})`
         : port.displayName,
@@ -571,10 +573,10 @@ export function buildCountView(
     title:
       opts.title ??
       (rule === "upTo"
-        ? "Runs as many as the plan lets it. Never more than you set."
+        ? tr("Runs as many as the plan lets it. Never more than you set.")
         : rule === "exact"
-          ? "Runs exactly this many. A gap shows as a forced flow."
-          : "How many of this machine the plan needs."),
+          ? tr("Runs exactly this many. A gap shows as a forced flow.")
+          : tr("How many of this machine the plan needs.")),
   };
 }
 
@@ -744,7 +746,7 @@ export function buildFootView(
       })
       .filter((name): name is string => name !== undefined);
     const upstream = (upTo.upstream ?? []).map((id) => cardName(id) ?? "a card");
-    const word = loop ? LOOP_WORD[loop] : (reason ?? "");
+    const word = loop ? tr(LOOP_WORD[loop]) : (reason ?? "");
     const room =
       FOOT_TEXT -
       (word ? measureClean(word, FOOT_SIZE) + FOOT_GAP : 0) -
@@ -913,11 +915,12 @@ export function cardNameIn(
   if (!node) return undefined;
   const recipe = project.recipes.find((entry) => entry.id === node.recipeId);
   if (!recipe) return undefined;
-  if (recipe.power) return recipe.machineType;
+  if (recipe.power) return machineName(recipe);
   try {
-    return getSelectedMachineHandler(recipe, node).label;
+    const handler = getSelectedMachineHandler(recipe, node);
+    return machineName({ machineType: handler.machineType, machineDisplayName: handler.label });
   } catch {
-    return recipe.machineType;
+    return machineName(recipe);
   }
 }
 
@@ -926,6 +929,8 @@ export function useCleanCardModel(
   data: RecipeNodeData,
   selected: boolean,
 ): { view: CleanCardView; actions: CleanCardActions; context: CleanCardContext } {
+  const localeRevision = useLocaleRevision();
+
   const { projectNode, recipe, result } = data;
   useFontEpoch();
   const updateNode = useFactoryStore((state) => state.updateNode);
@@ -1005,7 +1010,7 @@ export function useCleanCardModel(
   const { selectedMachineHandler, machineHandlers, tierControl, powerReport, steamReport } =
     derived;
   const { machineIcon, art } = cardPicture(recipe, projectNode, derived, machineIcons, mapIcons);
-  const name = machineIcon?.displayName ?? selectedMachineHandler.label;
+  const name = machineIcon ? localizedResourceName({ ...machineIcon, kind: "item" }) : machineName({ machineType: selectedMachineHandler.machineType, machineDisplayName: selectedMachineHandler.label });
 
   const hasPicker = machineHandlers.length > 1;
   const tierLabel = powerReport?.isMultiblock ? powerReport.tier : tierControl?.current;
@@ -1049,19 +1054,19 @@ export function useCleanCardModel(
             powerDisplayFromEuT(powerReport.drawEuT * machines * drawScale, powerReport.tier),
           ),
       unit: stalled ? "" : powerDisplaySuffix(powerReport.tier),
-      name: "Power",
+      name: tr("Power"),
       stalled,
       title: stalled
-        ? (powerReport.recipeGateReason ?? "This machine's tier is too low to run the recipe.")
-        : `${powerReport.tier} machine, ${formatCompact(powerReport.amps)}A`,
+        ? (powerReport.recipeGateReason ?? tr("This machine's tier is too low to run the recipe."))
+        : trf`${powerReport.tier} machine, ${formatCompact(powerReport.amps)}A`,
     };
   } else if (steamReport) {
     power = {
       number: formatCompact(steamReport.drawSteamPerTick * 20 * machines * drawScale),
       unit: "L/s",
-      name: steamReport.highPressure ? "HP steam" : "Steam",
+      name: steamReport.highPressure ? tr("HP steam") : tr("Steam"),
       stalled: false,
-      title: "Steam this machine burns",
+      title: tr("Steam this machine burns"),
     };
   }
 
@@ -1090,10 +1095,10 @@ export function useCleanCardModel(
   if (parallels > 1) {
     rawChips.push({
       id: "parallel",
-      label: "Parallel",
+      label: tr("Parallel"),
       value: `×${formatCompact(parallels)}`,
       reading: true,
-      title: "Operations at once. Set by the machine and its configuration.",
+      title: tr("Operations at once. Set by the machine and its configuration."),
     });
   }
   const strip = layoutStrip(rawChips);
@@ -1126,8 +1131,8 @@ export function useCleanCardModel(
           label: tierLabel,
           fixed: tierControl?.fixed === true,
           title: tierControl?.fixed
-            ? "Fixed by the reactor mark"
-            : `Tier ${tierLabel}. Click up, right click down.`,
+            ? tr("Fixed by the reactor mark")
+            : trf`Tier ${tierLabel}. Click up, right click down.`,
         }
       : undefined,
     amps:

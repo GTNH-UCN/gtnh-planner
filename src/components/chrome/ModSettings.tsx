@@ -1,5 +1,7 @@
 "use client";
 
+import { getLocale, tr, setLocale } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 import "./settings.css";
 
@@ -62,6 +64,8 @@ interface Section {
  * changes beside them, and the section left open remembered. A change saves at once.
  */
 export function ModSettings({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const settings = useDeviceSettings();
   const uiPercent = useUiScalePercent();
   const [font, setFont] = useState<AppFontId>(() => getStoredAppFont());
@@ -99,59 +103,66 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
       name: "Board",
       rows: [
         {
-          label: "Size",
-          about: "Sets how big the planner is.",
-          hint: "of the planner",
+          label: tr("Language"),
           kind: "choice",
-          names: SIZE_NAMES,
+          names: ["简体中文", "English"],
+          at: getLocale() === "zh-CN" ? 0 : 1,
+          to: (index) => setLocale(index === 0 ? "zh-CN" : "en-US"),
+        },
+        {
+          label: tr("Size"),
+          about: tr("Sets how big the planner is."),
+          hint: tr("of the planner"),
+          kind: "choice",
+          names: SIZE_NAMES.map(tr),
           at: sizeIndexOf(uiPercent),
           to: (index) => setUiScalePercent(sizePercentOf(index)),
         },
         {
-          label: "Names when zoomed out",
-          about: "Names each card when you zoom far out.",
+          label: tr("Names when zoomed out"),
+          about: tr("Names each card when you zoom far out."),
           kind: "switch",
-          names: ["Off", "On"],
+          names: [tr("Off"), tr("On")],
           at: settings.zoomedOutNames ? 1 : 0,
           to: (index) => writeDeviceSettings({ zoomedOutNames: index === 1 }),
         },
         {
-          label: "Zoomed-out view",
-          about: "Cards turn simple below this zoom.",
+          label: tr("Zoomed-out view"),
+          about: tr("Cards turn simple below this zoom."),
           kind: "slider",
           names: ZOOMED_OUT_NAMES,
           at: zoomedOutIndexOf(settings.zoomedOutAt),
           to: (index) => writeDeviceSettings({ zoomedOutAt: ZOOMED_OUT_STEPS[index] }),
         },
         {
-          label: "Problem outlines",
-          about: "Draws a card's edge in its bar's colour.",
+          label: tr("Problem outlines"),
+          about: tr("Draws a card's edge in its bar's colour."),
           kind: "switch",
-          names: ["Off", "On"],
+          names: [tr("Off"), tr("On")],
           at: settings.problemOutlines ? 1 : 0,
           to: (index) => writeDeviceSettings({ problemOutlines: index === 1 }),
         },
         {
-          label: "Scroll changes values",
-          about: "Scroll over a number or chip to change it.",
+          label: tr("Scroll changes values"),
+          about: tr("Scroll over a number or chip to change it."),
           kind: "switch",
-          names: ["Off", "On"],
+          names: [tr("Off"), tr("On")],
           at: settings.scrollChangesValues ? 1 : 0,
           to: (index) => writeDeviceSettings({ scrollChangesValues: index === 1 }),
         },
         {
-          label: "Item browser",
-          about: "The side it sits on.",
+          label: tr("Item browser"),
+          about: tr("The side it sits on."),
           kind: "choice",
-          names: ["Left", "Right"],
+          names: [tr("Left"), tr("Right")],
           at: settings.itemsLeft ? 0 : 1,
           to: (index) => writeDeviceSettings({ itemsLeft: index === 0 }),
         },
         {
-          label: "Font",
-          about: "Sets the font of the planner.",
+          label: tr("Font"),
+          about: tr("Sets the font of the planner."),
           kind: "button",
-          names: [APP_FONTS.find((option) => option.id === font)?.label ?? "Inter"],
+          names: [APP_FONTS.find((option) => option.id === font)?.label ?? tr("Inter")],
           at: 0,
           to: (_, anchor) => anchor && setMenu({ anchor: chromeAnchorOf(anchor) }),
         },
@@ -162,10 +173,10 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
       name: "Sound",
       rows: [
         {
-          label: "Sounds",
-          about: "Sets how loud the clicks are.",
+          label: tr("Sounds"),
+          about: tr("Sets how loud the clicks are."),
           kind: "choice",
-          names: SOUND_NAMES,
+          names: SOUND_NAMES.map(tr),
           at: soundIndex,
           to: setSound,
         },
@@ -175,10 +186,10 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
       name: "Controls",
       rows: [
         {
-          label: "Controls and shortcuts",
-          about: "Opens the list of keys.",
+          label: tr("Controls and shortcuts"),
+          about: tr("Opens the list of keys."),
           kind: "button",
-          names: ["Open"],
+          names: [tr("Open")],
           at: 0,
           to: () => {
             onClose();
@@ -186,10 +197,10 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
           },
         },
         {
-          label: "The tour",
-          about: "Walks you through the planner.",
+          label: tr("The tour"),
+          about: tr("Walks you through the planner."),
           kind: "button",
-          names: ["Take it"],
+          names: [tr("Take it")],
           at: 0,
           to: () => {
             onClose();
@@ -221,7 +232,7 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
     if (row.kind === "switch") sfxToggle(index === 1);
     else if (row.kind === "slider")
       playSfx("ui.tick", 1, 0.85 + (0.4 * index) / Math.max(1, row.names.length - 1));
-    else if (row.kind === "button" || row.label === "Sounds") sfxClick();
+    else if (row.kind === "button" || row.to === setSound) sfxClick();
     else sfxTick(up);
   };
 
@@ -236,7 +247,7 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
         className="ms mx"
         role="dialog"
         aria-modal="true"
-        aria-label="Settings"
+        aria-label={tr("Settings")} data-ui-label={"Settings"}
         data-mod-settings=""
         data-section={section.name}
         onWheel={(event) => {
@@ -251,8 +262,8 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
         }}
       >
         <div className="ms-title">
-          <span>Settings</span>
-          <div className="ms-close" role="button" aria-label="Close" onClick={close}>
+          <span>{"" + tr("Settings") + ""}</span>
+          <div className="ms-close" role="button" aria-label={tr("Close")} data-ui-label={"Close"} onClick={close}>
             <svg
               width="14"
               height="14"
@@ -266,7 +277,7 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="ms-body">
-          <nav className="ms-side" aria-label="Settings sections" data-sfx-own="">
+          <nav className="ms-side" aria-label={tr("Settings sections")} data-ui-label={"Settings sections"} data-sfx-own="">
             {sections.map((entry, index) => (
               <div
                 key={entry.name}
@@ -276,7 +287,7 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
                 data-picked={index === sectionIndex ? "" : undefined}
                 onClick={() => pick(index)}
               >
-                {entry.name}
+                {tr(entry.name)}
               </div>
             ))}
           </nav>
@@ -300,11 +311,11 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
       {menu ? (
         <ChromeMenu
           anchor={menu.anchor}
-          label="Font"
+          label={tr("Font")}
           align="right"
           minWidth={150}
           entries={APP_FONTS.map((option) => ({
-            label: option.label,
+            label: tr(option.label),
             labelFont: option.stack,
             current: option.id === font,
             onSelect: () => {
@@ -339,6 +350,8 @@ function SettingRow({
   onSet: (row: Row, index: number, anchor?: HTMLElement) => void;
   dragRef: React.MutableRefObject<string | undefined>;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const last = row.names.length - 1;
   let control: ReactNode;
   if (row.kind === "switch") {
@@ -347,7 +360,7 @@ function SettingRow({
         className="ms-switch"
         role="switch"
         aria-checked={row.at === 1}
-        aria-label={row.label}
+        aria-label={row.label} data-ui-label={row.label}
         data-on={row.at === 1 ? "" : undefined}
       >
         <span className="ms-knob" />
@@ -363,7 +376,7 @@ function SettingRow({
           max={last}
           step={1}
           value={Math.max(0, row.at)}
-          aria-label={row.label}
+          aria-label={row.label} data-ui-label={row.label}
           onPointerDown={() => (dragRef.current = row.label)}
           onPointerUp={() => (dragRef.current = undefined)}
           onChange={(event) => {
@@ -379,7 +392,7 @@ function SettingRow({
       <span
         className="ms-choices"
         role={row.kind === "choice" ? "radiogroup" : "group"}
-        aria-label={row.label}
+        aria-label={row.label} data-ui-label={row.label}
       >
         {row.names.map((name, index) => (
           <span
@@ -388,7 +401,7 @@ function SettingRow({
             aria-checked={row.kind === "choice" ? row.at === index : undefined}
             className="ms-choice"
             data-picked={row.kind === "choice" && row.at === index ? "" : undefined}
-            {...(row.kind === "button" && row.label === "Font" ? { [MENU_ANCHOR_ATTR]: "" } : {})}
+            {...(row.kind === "button" && row.label === tr("Font") ? { [MENU_ANCHOR_ATTR]: "" } : {})}
             onClick={(event) => {
               event.stopPropagation();
               onSet(row, index, event.currentTarget);

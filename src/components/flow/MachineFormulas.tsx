@@ -1,5 +1,7 @@
 "use client";
 
+import { getLocale, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { FormulaLine, FormulaTerm } from "@/lib/machines/formula-lines";
@@ -41,8 +43,26 @@ const KNOB_COLORS: Record<string, string> = {
   bioVatShutter: "#e0a060",
 };
 
+/** 只处理机器公式的固定说明，数值与数学表达式保持原样。 */
+function formulaLabel(source: string): string {
+  if (getLocale() === "en-US") return source;
+  let match = /^(.+) logs$/.exec(source);
+  if (match) return trf`${match[1]} logs`;
+  match = /^(.+) tools?, 1 use ÷ (.+)s$/.exec(source);
+  if (match) return trf`${match[1]} tools, 1 use ÷ ${match[2]}s`;
+  match = /^(.+) uses\/h$/.exec(source);
+  if (match) return trf`${match[1]} uses/h`;
+  match = /^(.+)\/h; electric (.+) EU\/s$/.exec(source);
+  if (match) return trf`${match[1]}/h; electric ${match[2]} EU/s`;
+  match = /^voids (.+) L$/.exec(source);
+  if (match) return trf`voids ${match[1]} L`;
+  return tr(source);
+}
+
 function Term({ term }: { term: FormulaTerm }) {
-  if (typeof term === "string") return <>{term}</>;
+  const localeRevision = useLocaleRevision();
+
+  if (typeof term === "string") return <>{formulaLabel(term)}</>;
   if ("sup" in term) {
     return <sup style={term.knob ? { color: KNOB_COLORS[term.knob] } : undefined}>{term.sup}</sup>;
   }
@@ -56,6 +76,8 @@ function Term({ term }: { term: FormulaTerm }) {
  * its head; the choice is a browser preference shared by every machine card.
  */
 export function MachineFormulas({ lines }: { lines: FormulaLine[] }) {
+  const localeRevision = useLocaleRevision();
+
   const [open, setOpen] = useState(readOpen);
   if (lines.length === 0) return null;
   const head = (
@@ -70,13 +92,13 @@ export function MachineFormulas({ lines }: { lines: FormulaLine[] }) {
         });
       }}
       aria-expanded={open}
-      title={open ? "Hide the worked formulas" : "Show the worked formulas"}
+      title={open ? tr("Hide the worked formulas") : tr("Show the worked formulas")}
     >
       <ChevronDown
         aria-hidden
         className={["h-2.5 w-2.5 shrink-0 transition-transform duration-100", open ? "" : "-rotate-90"].join(" ")}
       />
-      <span className="text-[9px] leading-[11px]">Formulas</span>
+      <span className="text-[9px] leading-[11px]">{"" + tr("Formulas") + ""}</span>
     </button>
   );
   const line = (entry: FormulaLine, index: number): ReactNode => (
@@ -84,7 +106,7 @@ export function MachineFormulas({ lines }: { lines: FormulaLine[] }) {
       key={`${index}:${entry.label}`}
       className="grid min-w-0 grid-cols-[50px_minmax(0,1fr)_auto] items-baseline gap-x-1 whitespace-nowrap"
     >
-      <span className="uppercase tracking-wide">{entry.label}</span>
+      <span className="uppercase tracking-wide">{tr(entry.label)}</span>
       <span className="min-w-0 overflow-hidden text-ellipsis text-right tabular-nums">
         {entry.math.map((term, index) => (
           <Term key={index} term={term} />
@@ -93,7 +115,7 @@ export function MachineFormulas({ lines }: { lines: FormulaLine[] }) {
       <span className="min-w-0 overflow-hidden text-ellipsis text-[10px] font-semibold tabular-nums text-[var(--mc-ink)]">
         {" "}={" "}
         <span style={entry.tone ? { color: entry.tone === "good" ? "#7fd94a" : "#e06060" } : undefined}>
-          {entry.result}
+          {formulaLabel(entry.result)}
         </span>
       </span>
     </div>

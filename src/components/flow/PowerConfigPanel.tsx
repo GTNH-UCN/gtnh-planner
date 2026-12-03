@@ -1,5 +1,9 @@
 "use client";
 
+import { powerLabel, powerText } from "@/lib/i18n/power-label";
+
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useState } from "react";
 import { getPowerSource } from "@/lib/power/registry";
 import {
@@ -33,6 +37,8 @@ export function PowerConfigPanel({
   stats: Array<{ label: string; value: string }>;
   warnings?: string[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setPowerSetting = useFactoryStore((state) => state.setPowerSetting);
   const source = getPowerSource(sourceId);
   if (!source) {
@@ -58,8 +64,8 @@ export function PowerConfigPanel({
             return (
               <PowerSelectTile
                 key={setting.id}
-                caption={setting.label}
-                options={setting.options}
+                caption={powerLabel(setting.label)}
+                options={setting.options.map((option) => ({ ...option, label: powerLabel(option.label) }))}
                 value={value}
                 enabled={enabled}
                 onPick={(key) => setPowerSetting(nodeId, setting.id, key)}
@@ -81,25 +87,25 @@ export function PowerConfigPanel({
           return (
             <SettingTile
               key={setting.id}
-              caption={setting.label}
-              value={on ? "On" : "Off"}
+              caption={powerLabel(setting.label)}
+              value={tr(on ? "On" : "Off")}
               canStepDown={on}
               canStepUp={!on}
               onStep={(direction) => setPowerSetting(nodeId, setting.id, direction > 0 ? "1" : "0")}
               disabled={!enabled}
-              help={() => <RecipeTooltip view={{ title: setting.label, rows: [{ label: "State", value: on ? "On" : "Off" }] }} />}
+              help={() => <RecipeTooltip view={{ title: powerLabel(setting.label), rows: [{ label: tr("State"), value: tr(on ? "On" : "Off") }] }} />}
             />
           );
         })}
         {/* The model's readings (efficiency, optimal flow, lifespans) as fact
             tiles after the settings, in the same grid. */}
         {stats.map((line) => (
-          <FactTile key={line.label} caption={line.label} value={line.value} />
+          <FactTile key={powerLabel(line.label)} caption={powerLabel(line.label)} value={powerText(line.value)} />
         ))}
       </div>
       {warnings?.map((warning) => (
-        <p key={warning} className="mt-1 text-[11px] leading-tight text-amber-300">
-          {warning}
+        <p key={powerText(warning)} className="mt-1 text-[11px] leading-tight text-amber-300">
+          {powerText(warning)}
         </p>
       ))}
     </div>
@@ -120,6 +126,8 @@ function PowerSelectTile({
   enabled: boolean;
   onPick: (key: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [listAt, setListAt] = useState<DOMRect | undefined>();
   const index = Math.max(0, options.findIndex((option) => option.key === value));
   const current = options[index];
@@ -131,7 +139,7 @@ function PowerSelectTile({
         currentKey={value}
         onPick={onPick}
         disabled={!enabled}
-        help={() => <RecipeTooltip view={{ title: caption, rows: [{ label: "Selected", value: current?.label ?? value }] }} />}
+        help={() => <RecipeTooltip view={{ title: caption, rows: [{ label: tr("Selected"), value: current?.label ?? value }] }} />}
       />
     );
   }
@@ -148,7 +156,7 @@ function PowerSelectTile({
         }}
         onList={options.length > 2 ? setListAt : undefined}
         disabled={!enabled || options.length <= 1}
-        help={() => <RecipeTooltip view={{ title: caption, rows: [{ label: "Selected", value: current?.label ?? value }] }} />}
+        help={() => <RecipeTooltip view={{ title: caption, rows: [{ label: tr("Selected"), value: current?.label ?? value }] }} />}
       />
       {listAt ? (
         <SettingListMenu
@@ -202,6 +210,8 @@ function PowerNumberTile({
   enabled: boolean;
   onCommit: (next: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const shown = Number.parseFloat(value ?? String(setting.defaultValue));
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const clamp = (n: number) => Math.min(setting.max, Math.max(setting.min, n));
@@ -214,7 +224,7 @@ function PowerNumberTile({
     return (
       <div className="nodrag nowheel min-w-0 border border-[var(--mc-47)] bg-[var(--mc-71)] px-1 pb-0.5 shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
         <div className="truncate text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">
-          {setting.label}
+          {powerLabel(setting.label)}
           {setting.unit ? ` (${setting.unit})` : ""}
         </div>
         <input
@@ -229,7 +239,7 @@ function PowerNumberTile({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           inputMode="decimal"
-          aria-label={setting.label}
+          aria-label={powerLabel(setting.label)} data-ui-label={powerLabel(setting.label)}
           className="h-5 w-full min-w-0 border border-[var(--mc-47)] bg-[var(--mc-93)] px-1 text-center text-[11px] leading-[18px] text-[var(--mc-ink)] outline-none"
         />
       </div>
@@ -238,7 +248,7 @@ function PowerNumberTile({
   const unit = setting.unit ? ` ${setting.unit}` : "";
   return (
     <SettingTile
-      caption={setting.label}
+      caption={powerLabel(setting.label)}
       value={`${shown.toLocaleString("en-US", { maximumFractionDigits: 2 })}${unit}`}
       canStepDown={shown > setting.min}
       canStepUp={shown < setting.max}
@@ -248,12 +258,12 @@ function PowerNumberTile({
       help={() => (
         <RecipeTooltip
           view={{
-            title: setting.label,
+            title: powerLabel(setting.label),
             rows: [
-              { label: "Value", value: `${shown.toLocaleString("en-US")}${unit}` },
-              { label: "Range", value: `${setting.min.toLocaleString("en-US")} to ${setting.max.toLocaleString("en-US")}${unit}` },
+              { label: tr("Value"), value: `${shown.toLocaleString("en-US")}${unit}` },
+              { label: tr("Range"), value: `${setting.min.toLocaleString("en-US")} to ${setting.max.toLocaleString("en-US")}${unit}` },
             ],
-            actions: [{ gesture: "left", label: "Type a value" }, { gesture: "wheel", label: "Step" }],
+            actions: [{ gesture: "left", label: tr("Type a value") }, { gesture: "wheel", label: tr("Step") }],
           }}
         />
       )}

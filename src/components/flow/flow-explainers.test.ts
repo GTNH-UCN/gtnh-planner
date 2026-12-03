@@ -175,10 +175,10 @@ describe("explainPort — outputs", () => {
 
     // The machine is doing everything it can — its story is a good one.
     // The hunger (and the +N fix) belongs to the plug's hover.
-    expect(story.stateWord).toBe("DONE");
+    expect(story.stateWord).toBe("满速");
     expect(story.tone).toBe("green");
-    expect(story.lines[0]).toContain("Full speed");
-    expect(story.lines[0]).toContain("×6.2 more");
+    expect(story.lines[0]).toContain("已满速");
+    expect(story.lines[0]).toContain("端口还需要 ×6.2");
   });
 });
 
@@ -233,12 +233,12 @@ describe("explainPort — inputs", () => {
     );
     const story = explainPort(proj, result, "LCR", rails.inputs[0]!, verdict);
 
-    expect(story.stateWord).toBe("STARVED");
+    expect(story.stateWord).toBe("供应不足");
     expect(story.tone).toBe("gold");
     // No fix line here: the hover names the state and the reason, and the
     // wire's own action line (+N) says where to act.
     expect(story.lines[0]).toBe(
-      "Gets 5.14 L/s of the 32 L/s it wants from Distillation Tower. This is what holds the machine at 16%.",
+      "需要 32 L/s，得到 5.14 L/s，来自 Distillation Tower。这将机器限制在 16%。",
     );
   });
 
@@ -273,9 +273,9 @@ describe("explainPort — inputs", () => {
     );
     const story = explainPort(proj, result, "N", rails.inputs[0]!, verdict);
 
-    expect(story.stateWord).toBe("STARVED");
+    expect(story.stateWord).toBe("供应不足");
     expect(story.lines[0]).toBe(
-      "Gets 3/s of the 10/s it wants from Cracker. This is what holds the machine at 30%.",
+      "需要 10/s，得到 3/s，来自 Cracker。这将机器限制在 30%。",
     );
   });
 
@@ -327,9 +327,9 @@ describe("explainPort — inputs", () => {
     );
     const story = explainPort(proj, result, "LCR", rails.inputs[1]!, verdict);
 
-    expect(story.stateWord).toBe("NOT THE LIMIT");
-    expect(story.lines[0]).toContain("sulfuricgas is what holds this machine back");
-    expect(story.lines[0]).toContain("is what holds this machine back");
+    expect(story.stateWord).toBe("非限制因素");
+    expect(story.lines[0]).toContain("限制此机器的是 sulfuricgas");
+    expect(story.lines[0]).toContain("限制此机器的是");
   });
 
   it("explains an input with no supply without riddles", () => {
@@ -365,9 +365,9 @@ describe("explainPort — inputs", () => {
     // the ethylene in. A closed plan makes no such assumption: nothing feeds
     // this, so the machine does not run, and the fix names both honest ways
     // to say where it comes from.
-    expect(story.stateWord).toBe("NO SUPPLY");
-    expect(story.lines[0]).toContain("It needs");
-    expect(story.lines[0]).toContain("Nothing is wired here");
+    expect(story.stateWord).toBe("无供应");
+    expect(story.lines[0]).toContain("需要 10/s 才能运行");
+    expect(story.lines[0]).toContain("此处未连接供应");
   });
 });
 
@@ -386,8 +386,8 @@ describe("explainPlug — the asker's side", () => {
 
     expect(rails.outputs[0]!.plug?.state).toBe("hungry");
     expect(rails.outputs[0]!.plug?.askerName).toBe("LCR");
-    expect(story.stateWord).toBe("HUNGRY");
-    expect(story.lines[0]).toBe("Asked 32 L/s, gets 5.14 L/s (LCR).");
+    expect(story.stateWord).toBe("供应不足");
+    expect(story.lines[0]).toBe("需要 32 L/s，得到 5.14 L/s (LCR)。");
   });
 
   it("reads blocked-upstream when the machine is starving itself", () => {
@@ -430,8 +430,8 @@ describe("explainPlug — the asker's side", () => {
     const story = explainPlug(proj, result, "N", rails.outputs[0]!)!;
 
     expect(rails.outputs[0]!.plug?.state).toBe("blocked");
-    expect(story.stateWord).toBe("BLOCKED UPSTREAM");
-    expect(story.lines[0]).toContain("short itself");
+    expect(story.stateWord).toBe("上游受限");
+    expect(story.lines[0]).toContain("机器自身供应不足");
   });
 
   it("keeps buffer-only plugs calm", () => {
@@ -458,13 +458,13 @@ describe("explainPlug — the asker's side", () => {
     const story = explainPlug(proj, result, "N", rails.outputs[0]!)!;
 
     expect(rails.outputs[0]!.plug?.state).toBe("dump");
-    expect(rails.outputs[0]!.plug?.askerName).toBe("PE Drawer (product)");
+    expect(rails.outputs[0]!.plug?.askerName).toBe("PE Drawer（产品）");
     // An item buffer STORES what arrives — only the trash can destroys it.
     // The word on the plug is the drawer's own role: nothing draws from this
     // one, so it is a DRAIN, and the plug must not call it something else.
     expect(rails.outputs[0]!.plug?.dumpKind).toBe("store");
-    expect(story.stateWord).toBe("DRAIN");
-    expect(story.lines[0]).toContain("Nothing draws from it");
+    expect(story.stateWord).toBe("流出");
+    expect(story.lines[0]).toContain("没有消耗端");
   });
 
   it("names a fluid dead end after the tank it fills", () => {
@@ -492,7 +492,7 @@ describe("explainPlug — the asker's side", () => {
     // Still a tank internally (fluid, not item), but a dead-end drawer wears
     // one word on the board whatever it holds: DRAIN.
     expect(rails.outputs[0]!.plug?.dumpKind).toBe("tank");
-    expect(explainPlug(proj, result, "N", rails.outputs[0]!)!.stateWord).toBe("DRAIN");
+    expect(explainPlug(proj, result, "N", rails.outputs[0]!)!.stateWord).toBe("流出");
   });
 
   it("calls a trash can what it is, and never a fed asker", () => {
@@ -523,8 +523,8 @@ describe("explainPlug — the asker's side", () => {
     expect(rails.outputs[0]!.plug?.state).toBe("dump");
     expect(rails.outputs[0]!.plug?.dumpKind).toBe("trash");
     expect(rails.outputs[0]!.plug?.askerName).toBe("Trash Can");
-    expect(story.stateWord).toBe("TRASH");
-    expect(story.lines[0]).toContain("destroyed");
+    expect(story.stateWord).toBe("销毁");
+    expect(story.lines[0]).toContain("被销毁");
   });
 });
 
@@ -579,7 +579,7 @@ describe("per-port coupling (no worst-only gating)", () => {
 
     // The NON-worst output's plug still tells its own hungry story.
     const smallStory = explainPlug(proj, result, "N", rails.outputs[1]!)!;
-    expect(smallStory.stateWord).toBe("HUNGRY");
+    expect(smallStory.stateWord).toBe("供应不足");
 
     // The node-level verdict: worst by missing is "big" (20/s), but the one
     // +N that covers everything comes from "small" (+4 beats +2).
@@ -658,8 +658,8 @@ describe("buffer honesty on inputs", () => {
     expect(rails.inputs[1]!.couldPerSecond).toBe(Number.POSITIVE_INFINITY);
 
     const hydrogenStory = explainPort(proj, result, "LCR", rails.inputs[1]!, verdict);
-    expect(hydrogenStory.stateWord).toBe("NOT THE LIMIT");
-    expect(hydrogenStory.lines[0]).toContain("Fully supplied");
+    expect(hydrogenStory.stateWord).toBe("非限制因素");
+    expect(hydrogenStory.lines[0]).toContain("供应充足");
     expect(hydrogenStory.lines.length).toBe(1);
   });
 });
@@ -669,14 +669,14 @@ describe("buildEdgeStory", () => {
     const { proj, result } = sulfuricFixture();
     const story = buildEdgeStory(proj, result, ["eGas"]);
 
-    expect(story?.stateWord).toBe("BOTTLENECK");
+    expect(story?.stateWord).toBe("产能瓶颈");
     expect(story?.carriesText).toBe("5.14 L/s");
     expect(story?.from.name).toBe("Distillation Tower");
-    expect(story?.from.note).toBe("at full speed");
+    expect(story?.from.note).toBe("满速运行");
     expect(story?.to[0]?.name).toBe("LCR");
-    expect(story?.to[0]?.text).toContain("wants 32 L/s, gets 5.14 L/s");
-    expect(story?.lines[0]).toContain("covers only 16% of what the LCR wants");
-    expect(story?.action?.text).toBe("→ Add +6 Distillation Tower.");
+    expect(story?.to[0]?.text).toContain("需要 32 L/s，实际获得 5.14 L/s");
+    expect(story?.lines[0]).toContain("仅满足 LCR 需求的 16%");
+    expect(story?.action?.text).toBe("→ 增加 6 Distillation Tower。");
   });
 
   it("notes each pooled line's share of the receiver's need", () => {
@@ -707,7 +707,7 @@ describe("buildEdgeStory", () => {
     );
     const story = buildEdgeStory(proj, result, ["e1"]);
 
-    expect(story?.to[0]?.text).toContain("its share of 32 L/s over 2 lines");
+    expect(story?.to[0]?.text).toContain("为 2 条连线分配 32 L/s 后的份额");
   });
 
   it("keeps buffer lines dead simple", () => {
@@ -725,9 +725,9 @@ describe("buildEdgeStory", () => {
     );
     const story = buildEdgeStory(proj, result, ["eTank"]);
 
-    expect(story?.stateWord).toBe("TO BUFFER");
-    expect(story?.to[0]?.name).toBe("PE Drawer (product)");
-    expect(story?.lines[0]).toBe("Flows into the buffer at 3/s.");
+    expect(story?.stateWord).toBe("流入缓冲");
+    expect(story?.to[0]?.name).toBe("PE Drawer（产品）");
+    expect(story?.lines[0]).toBe("以 3/s 流入缓冲。");
   });
 
   it("reports spare capacity on a satisfied single-outlet line", () => {
@@ -751,9 +751,9 @@ describe("buildEdgeStory", () => {
     );
     const story = buildEdgeStory(proj, result, ["eOut"]);
 
-    expect(story?.stateWord).toBe("OK");
-    expect(story?.lines[0]).toBe("Delivers exactly what's asked: 4/s.");
-    expect(story?.lines[1]).toContain("could send 10/s, with 6/s spare");
-    expect(story?.from.note).toContain("could send more if asked");
+    expect(story?.stateWord).toBe("正常");
+    expect(story?.lines[0]).toBe("恰好提供所需的 4/s。");
+    expect(story?.lines[1]).toContain("可提供 10/s，剩余产能为 6/s");
+    expect(story?.from.note).toContain("有需求时可提供更多");
   });
 });

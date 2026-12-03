@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import { subscribeLocale } from "@/lib/i18n";
 import { getUiScale } from "@/lib/ui-scale";
 import { isWiringConnection } from "../../connection-drag";
 import { createRestTracker, handFull, onHandChange, restWait, TIP_WAIT_MS } from "./rest-tracker";
@@ -40,6 +41,8 @@ function publish(next: Shown | null): void {
   shown = next;
   for (const subscriber of subscribers) subscriber();
 }
+
+subscribeLocale(() => { clearTimer(); hide(); });
 
 function hide(): void {
   if (shown) publish(null);
@@ -95,7 +98,7 @@ function adoptTitle(element: Element): boolean {
   if (native === null) return false;
   element.removeAttribute("title");
   if (element.hasAttribute("data-tooltip-root") || !native.trim()) return false;
-  const known = modKeyTip(element.getAttribute("aria-label"));
+  const known = modKeyTip(element.getAttribute("data-ui-label") ?? element.getAttribute("aria-label"));
   if (known) {
     stamp(element, known);
     return true;
@@ -118,7 +121,7 @@ function tipElement(from: Element | null | undefined): Element | null {
     if (plan && element.hasAttribute("title") && adoptTitle(element)) return element;
     if (element.hasAttribute("data-tip-id")) return element;
     if (plan) {
-      const known = modKeyTip(element.getAttribute("aria-label"));
+      const known = modKeyTip(element.getAttribute("data-ui-label") ?? element.getAttribute("aria-label"));
       if (known) {
         stamp(element, known);
         return element;

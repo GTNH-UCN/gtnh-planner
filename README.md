@@ -1,52 +1,56 @@
-# GTNH Factory Flow
+# GTNH Planner / Factory Flow
 
-A production-chain planner for GregTech: New Horizons, live at
-[gtnhplanner.com](https://gtnhplanner.com).
+GregTech: New Horizons 的生产链规划器。本仓库是
+[jackwrichards/gtnh-factory-flow](https://github.com/jackwrichards/gtnh-factory-flow)
+的自托管分支，提供简体中文界面、中英文及拼音搜索、Docker 配置和 GTNH 2.9.2 数据集重建工具。
+[gtnhplanner.com](https://gtnhplanner.com) 是上游站点。
 
-Search the real GTNH recipe set, place recipes as machine cards on a board, wire outputs
-to inputs, and the solver works out rates, machine counts, power, bottlenecks and
-surplus for the whole plan. Three modes hand the planner more of the work: **Build** (you
-set machines and counts), **Solve** (you set target rates, it counts machines) and
-**Pool** (it wires and imports too). Plans save in the browser, share as links, and can
-be posted to the community hub.
+应用从真实游戏导出的数据中搜索配方，将机器、抽屉和连线组成生产链，计算产能、机器数、
+功率和物料流。当前编辑器统一使用 plan 模式；旧 Build / Solve / Pool 计划在打开时转换，
+相关代码保留用于兼容。设计保存在浏览器 IndexedDB，可导入导出和通过链接分享；
+账号、社区和实时协作需要相应后端。
 
-## Run
+## 本地启动
+
+推荐 Node.js 24（与 CI 一致），使用仓库锁文件安装依赖：
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:3000
-npm run typecheck
-npm run test
 ```
 
-The app needs a recipe dataset. Either proxy the live one:
+启动前需要选择配方数据源。使用本地中文资源包时，目录应为：
 
-```bash
-GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com npm run dev
+```text
+public/datasets/gtnh/datasets.manifest.json
+public/datasets/gtnh/local-2.9.2/
 ```
 
-or place a dataset and its `datasets.manifest.json` under `public/datasets/gtnh/`
-(ignored by git). Community features
-need Supabase; see [docs/COMMUNITY.md](docs/COMMUNITY.md).
+资源包不进 Git，位置和加工记录见 [DEPLOYMENT.md](DEPLOYMENT.md)。也可以在 `.env.local`
+中设置以下内容，代理上游的配方 API 和数据文件（内容取决于上游，并非本地中文数据集）：
 
-## How it fits together
+```dotenv
+GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com
+```
 
-- `tools/dataset-pipeline/`: a Forge mod runs inside a real GTNH client and exports every
-  recipe, NEI layout, machine and rendered icon; Node scripts normalize it into the
-  dataset the app reads. Recipe data never comes from wikis or hand-written tables.
-- `src/lib/`: the domain model, machine math (overclocks, parallels, curated per-machine
-  behaviour checked against the mod source) and an LP-based solver.
-- `src/components/`, `src/store/`: the Next.js + React Flow UI and Zustand stores.
+需要本地账号、社区和实时协作时，改用 `npm run dev:local`，无需 Supabase 凭据，
+但仍需上述配方数据源。完整步骤、端口和验证方法见 [二次开发指南](docs/DEVELOPMENT.md)。
 
-Working notes for contributors and AI agents are in [AGENTS.md](AGENTS.md) and the
-`CLAUDE.md` file in each area's folder.
+## 开发入口
 
-## License and credits
+- [二次开发指南](docs/DEVELOPMENT.md)：运行环境、模块入口、数据流和验证清单。
+- [文档索引](docs/README.md)：功能规则、求解数学和上游历史资料的导航。
+- [自托管与中文数据集](DEPLOYMENT.md)：本分支部署配置和数据集重建命令。
+- [中文化与数据修复](docs/localization-and-dataset.md)：语言字段、机器身份、迁移限制及验证记录。
+- [协作规则](AGENTS.md)：修改模块前继续阅读对应区域的 `CLAUDE.md`。
 
-Code is MIT licensed. GTNH, Minecraft, mod assets, generated datasets and icons are not
-included and remain under their owners' licenses.
+技术栈为 Next.js App Router、React、TypeScript strict、Tailwind、React Flow、Zustand、
+Zod 和 Vitest。`src/lib/solver/plan/` 是当前求解核心，`tools/dataset-pipeline/`
+负责游戏导出与标准化，`tools/local/` 保存本分支的本机加工脚本。
 
-This project started as a fork of
-[Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow) and has
-since diverged into an independent codebase. The original work is MIT licensed and its
-copyright is retained in `LICENSE`.
+## 许可与来源
+
+代码使用 MIT 许可。GTNH、Minecraft、模组素材、生成的数据集和图标不随源码分发，
+其许可归各自所有者。本项目经由 jackwrichards 的版本继承自
+[Samiracle64/gtnh-factory-flow](https://github.com/Samiracle64/gtnh-factory-flow)，
+原作版权保留于 [LICENSE](LICENSE)。

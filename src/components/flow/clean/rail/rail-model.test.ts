@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   mockForced,
   mockLeftovers,
@@ -288,3 +290,7 @@ describe("a plan with no answer", () => {
     expect(rail.inputs.filter((l) => l.amount > 0)).toEqual([]);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

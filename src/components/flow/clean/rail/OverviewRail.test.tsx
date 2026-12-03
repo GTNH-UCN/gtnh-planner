@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -634,4 +635,33 @@ it("steps a machine's tier from its line as the card does", () => {
     useFactoryStore.getState().project.nodes.find((n) => n.id === "comp")!.overclockTier;
   fireEvent.click(chip);
   expect(was()).not.toBe("LV");
+});
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));
+
+
+it("空画布的间接文案随语言切换，保留折叠标识与求解状态", () => {
+  load({
+    ...mockLeftovers,
+    project: { ...mockLeftovers.project, nodes: [], edges: [], recipes: [], storages: [] },
+    result: { ...mockLeftovers.result, nodes: {}, edges: {}, storages: {}, plan: undefined },
+  });
+  const project = useFactoryStore.getState().project;
+  const result = useFactoryStore.getState().lastResult;
+  const { container } = render(<OverviewRail />);
+  const titles = () => [...container.querySelectorAll(".rail-sec-title")].map((el) => el.textContent);
+  expect(titles()).toEqual(["INPUTS", "OUTPUTS", "INTERNAL", "MACHINES"]);
+  act(() => setLocale("zh-CN"));
+  expect(titles()).toEqual(["输入", "输出", "内部资源", "机器"]);
+  expect(screen.getByText("没有缺少的资源。")).toBeTruthy();
+  expect(screen.getByText("尚无产出。")).toBeTruthy();
+  expect(screen.getByText("尚无机器。")).toBeTruthy();
+  expect(useFactoryStore.getState().project).toBe(project);
+  expect(useFactoryStore.getState().lastResult).toBe(result);
+  act(() => setLocale("en-US"));
+  expect(screen.getByText("Nothing missing.")).toBeTruthy();
+  expect(screen.getByText("Nothing coming out yet.")).toBeTruthy();
+  expect(titles()).toEqual(["INPUTS", "OUTPUTS", "INTERNAL", "MACHINES"]);
 });

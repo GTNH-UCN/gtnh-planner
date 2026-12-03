@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { listRecipeDatasetMobs } from "@/lib/datasets/browser-loader";
 import type { RecipeSummary } from "@/lib/datasets/types";
 import type { EecMetadata } from "@/lib/machines/extreme-entity-crusher";
@@ -20,7 +22,7 @@ function mainDrop(mob: RecipeSummary) {
 }
 
 function dropFigure(output: RecipeOutput): string {
-  if (output.kind === "fluid") return `${output.amount} L`;
+  if (output.kind === "fluid") return trf`${output.amount} L`;
   const perKill = output.amount * (output.chance ?? 1);
   if (perKill < 1) return `${Math.round(perKill * 10000) / 100}%`;
   return `x${Math.round(perKill * 100) / 100}`;
@@ -28,15 +30,17 @@ function dropFigure(output: RecipeOutput): string {
 
 /** A kill, drawn: each drop with its icon and what one kill yields with no weapon. */
 function MobHover({ mob }: { mob: RecipeSummary }) {
+  const localeRevision = useLocaleRevision();
+
   const eec = (mob.metadata as { eec?: EecMetadata } | undefined)?.eec;
   return (
     <div className="min-w-[190px]" style={{ fontFamily: "var(--app-font)" }}>
       <p className="text-[14px] font-bold leading-4 text-white">
         {recipeChoiceName(mob.name)}
-        {eec ? <span className="text-[11px] font-normal text-slate-400"> · {eec.maxHealth} health</span> : null}
+        {eec ? <span className="text-[11px] font-normal text-slate-400"> · {eec.maxHealth}{" " + tr("health")}</span> : null}
       </p>
       {eec?.alwaysInfernal ? (
-        <p className="mt-0.5 text-[12px] leading-4 text-[var(--mc-bad)]">Always infernal: 8x power.</p>
+        <p className="mt-0.5 text-[12px] leading-4 text-[var(--mc-bad)]">{"" + tr("Always infernal: 8x power.") + ""}</p>
       ) : null}
       <div className="mt-1.5 space-y-1">
         {mob.outputs.map((output, index) => (
@@ -52,13 +56,13 @@ function MobHover({ mob }: { mob: RecipeSummary }) {
               />
             </span>
             <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-slate-100">
-              {output.displayName ?? output.id}
+              {resourceName(output)}
             </span>
             <span className="shrink-0 text-[12px] tabular-nums text-slate-400">{dropFigure(output)}</span>
           </div>
         ))}
       </div>
-      <p className="mt-1.5 text-[12px] leading-4 text-slate-400">Per kill, with no weapon.</p>
+      <p className="mt-1.5 text-[12px] leading-4 text-slate-400">{"" + tr("Per kill, with no weapon.") + ""}</p>
     </div>
   );
 }
@@ -70,6 +74,8 @@ function MobHover({ mob }: { mob: RecipeSummary }) {
  * also makes stay connected.
  */
 export function MobPickerMenu({ nodeId, onClose }: { nodeId: string; onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const swapMachineRecipe = useFactoryStore((state) => state.swapMachineRecipe);
   const currentRecipeId = useFactoryStore(
     (state) => state.project.nodes.find((entry) => entry.id === nodeId)?.recipeId,

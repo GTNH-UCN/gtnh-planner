@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getUiScale } from "@/lib/ui-scale";
@@ -60,6 +62,8 @@ export function useBrowseMenu({
   /** Runs when the press turns into a menu, before it opens. */
   onPressBecomesMenu?: (point: { x: number; y: number }) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | undefined>(undefined);
   // Lit from the moment a finger lands, so the press is visibly registering rather
   // than the row sitting there while you wonder whether it heard you.
@@ -183,6 +187,8 @@ function BrowseMenu({
   onPick: (mode: BrowseMode) => void;
   onDismiss: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Wide enough for "What makes it" on one line in this font: wrapped over two, a
   // button stops looking like a button.
   const width = 208;
@@ -307,16 +313,14 @@ function BrowseMenu({
           onClick={() => pick("recipes")}
           className={itemClass("recipes")}
         >
-          What makes it
-        </button>
+          {"" + tr("What makes it") + " "}</button>
         <button
           type="button"
           data-browse-mode="uses"
           onClick={() => pick("uses")}
           className={itemClass("uses")}
         >
-          What uses it
-        </button>
+          {"" + tr("What uses it") + " "}</button>
         </div>
       </div>
     </>

@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { PNG } from "pngjs";
+import { readDatasetJson, rewriteDatasetJson } from "./dataset-json-stream.mjs";
 
 /**
  * Make ghost fluids visible: turn nearly invisible fluid icons into solid chips
@@ -67,7 +67,7 @@ const TARGET_LUMINANCE = 0.45;
 const MAX_LUMINANCE_GAIN = 10;
 
 /** How a texture reference starts inside every dataset artifact. */
-const RENDERED_PREFIX = Buffer.from("textures/rendered/");
+const RENDERED_PREFIX = "textures/rendered/";
 
 const renderedDir = path.join(datasetDir, "textures", "rendered");
 const indexFiles = ["resource-index.json.gz", "recipe-index.json.gz"]
@@ -89,7 +89,7 @@ if (!fs.existsSync(renderedDir)) {
 // resource catalog, recipe summaries, recipe map icons, machine handlers.
 const fluidIconBasenames = new Set();
 for (const file of indexFiles) {
-  collectFluidIcons(JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString()));
+  collectFluidIcons(await readDatasetJson(file));
 }
 console.log(`${fluidIconBasenames.size} fluid icon files referenced by ${datasetDir}.`);
 
@@ -165,7 +165,7 @@ if (renames.size > 0) {
     ...listShardFiles(),
   ];
   for (const artifact of artifacts) {
-    patchArtifact(path.join(datasetDir, artifact));
+    await patchArtifact(path.join(datasetDir, artifact));
   }
 }
 
@@ -226,11 +226,7 @@ function normalizeFluidPng(png) {
   }
 
   const totalWeight = alphaSum / 255;
-  const base = [
-    weightedRed / totalWeight,
-    weightedGreen / totalWeight,
-    weightedBlue / totalWeight,
-  ];
+  const base = [weightedRed / totalWeight, weightedGreen / totalWeight, weightedBlue / totalWeight];
   const luminance = (0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2]) / 255;
   const gain =
     luminance < TARGET_LUMINANCE
@@ -288,45 +284,24 @@ function listShardFiles() {
     .map((name) => path.posix.join("recipes-shards", name));
 }
 
-/**
- * Swap every renamed basename inside one artifact. One scan finds each
- * rendered-texture reference and looks its basename up in the rename map -
- * never the other way around, which both avoids a pass per renamed file and
- * cannot clip a longer name that merely ends with a renamed one (fluids that
- * share a texture share its content-hash suffix, so `latte-<hash>.png` is a
- * real suffix of `sweet_latte-<hash>.png`). Old and new names are the same
- * length, so the patch mutates the decompressed buffer in place; only an
- * artifact that actually changed is recompressed and rewritten.
- */
-function patchArtifact(filePath) {
-  if (!fs.existsSync(filePath)) {
-    return;
-  }
-  const isGz = filePath.endsWith(".gz");
-  const buffer = isGz ? zlib.gunzipSync(fs.readFileSync(filePath)) : fs.readFileSync(filePath);
-
+/** 按完整 basename 修改引用；逐项处理并原子替换，避免大正文一次解压入字符串。 */
+async function patchArtifact(filePath) {
+  if (!fs.existsSync(filePath)) return;
   let replaced = 0;
-  let position = 0;
-  while ((position = buffer.indexOf(RENDERED_PREFIX, position)) !== -1) {
-    position += RENDERED_PREFIX.length;
-    let end = position;
-    while (end < buffer.length && buffer[end] !== 0x22 && end - position < 200) {
-      end += 1;
+  function patch(value) {
+    if (typeof value === "string") {
+      const position = value.indexOf(RENDERED_PREFIX);
+      if (position < 0) return value;
+      const basename = value.slice(position + RENDERED_PREFIX.length);
+      const replacement = renames.get(basename);
+      if (!replacement) return value;
+      replaced++;
+      return value.slice(0, position + RENDERED_PREFIX.length) + replacement;
     }
-    const replacement = renames.get(buffer.toString("utf8", position, end));
-    if (replacement) {
-      buffer.write(replacement, position);
-      replaced += 1;
-    }
-    position = end;
+    if (!value || typeof value !== "object") return value;
+    for (const key of Object.keys(value)) value[key] = patch(value[key]);
+    return value;
   }
-  if (replaced === 0) {
-    return;
-  }
-
-  fs.writeFileSync(
-    filePath,
-    isGz ? zlib.gzipSync(buffer, { level: zlib.constants.Z_BEST_COMPRESSION }) : buffer,
-  );
+  await rewriteDatasetJson(filePath, filePath, patch);
   console.log(`Patched ${replaced} references in ${path.relative(datasetDir, filePath)}.`);
 }

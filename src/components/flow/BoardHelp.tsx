@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   Box,
   Eye,
@@ -104,139 +106,139 @@ interface HelpCard {
    and a row that wraps costs a whole line of the column's budget. */
 
 const BUILD: HelpCard = {
-  title: "Units and history",
+  get title() { return tr("Units and history"); },
   rows: [
-    { icon: Undo2, text: "*Undo / redo* changes" },
-    { chip: "/s", text: "Change the *rate unit*" },
-    { icon: Zap, text: "Show power as *EU/t or amps of a tier*" },
+    { icon: Undo2, get text() { return tr("*Undo / redo* changes"); } },
+    { chip: "/s", get text() { return tr("Change the *rate unit*"); } },
+    { icon: Zap, get text() { return tr("Show power as *EU/t or amps of a tier*"); } },
   ],
 };
 
 /** There is one mode: what the board does with the numbers you set. */
 const SOLVING: HelpCard = {
-  title: "How it solves",
+  get title() { return tr("How it solves"); },
   rows: [
-    { text: "Wire recipes and set a *count*, a *rate* or a *drawer*" },
-    { text: "*Machine counts* are calculated" },
-    { text: "*Forced* rows show what leaves or enters at a port" },
-    { text: "A port with no wire is a *free end*" },
+    { get text() { return tr("Wire recipes and set a *count*, a *rate* or a *drawer*"); } },
+    { get text() { return tr("*Machine counts* are calculated"); } },
+    { get text() { return tr("*Forced* rows show what leaves or enters at a port"); } },
+    { get text() { return tr("A port with no wire is a *free end*"); } },
   ],
 };
 
 const TOOLS: HelpCard = {
-  title: "Board tools",
+  get title() { return tr("Board tools"); },
   rows: [
-    { icon: Pencil, text: "*Markup*: boards, shapes and notes" },
-    { icon: Paintbrush, text: "*Paint*: apply colour to cards" },
-    { icon: ImagePlus, text: "*Image*: insert or paste" },
-    { icon: Eye, text: "*View*: background and wire display" },
-    { icon: Network, text: "*Arrange*: automatic card layout" },
-    { icon: Trash2, text: "*Bin*: click objects to delete" },
+    { icon: Pencil, get text() { return tr("*Markup*: boards, shapes and notes"); } },
+    { icon: Paintbrush, get text() { return tr("*Paint*: apply colour to cards"); } },
+    { icon: ImagePlus, get text() { return tr("*Image*: insert or paste"); } },
+    { icon: Eye, get text() { return tr("*View*: background and wire display"); } },
+    { icon: Network, get text() { return tr("*Arrange*: automatic card layout"); } },
+    { icon: Trash2, get text() { return tr("*Bin*: click objects to delete"); } },
   ],
 };
 
 const FRAMING: HelpCard = {
-  title: "Viewport",
+  get title() { return tr("Viewport"); },
   rows: [
-    { icon: Focus, text: "*Fit* the plan on screen" },
-    { text: "When zoomed out, show:" },
-    { icon: Box, text: "*Machine* icons" },
-    { icon: Gauge, text: "*Utilization*: running capacity" },
-    { icon: TriangleAlert, text: "*Status*: what limits production" },
-    { icon: Zap, text: "*Power* consumption and tier" },
+    { icon: Focus, get text() { return tr("*Fit* the plan on screen"); } },
+    { get text() { return tr("When zoomed out, show:"); } },
+    { icon: Box, get text() { return tr("*Machine* icons"); } },
+    { icon: Gauge, get text() { return tr("*Utilization*: running capacity"); } },
+    { icon: TriangleAlert, get text() { return tr("*Status*: what limits production"); } },
+    { icon: Zap, get text() { return tr("*Power* consumption and tier"); } },
   ],
 };
 
 const ON_A_CARD: HelpCard = {
-  title: "Machine controls",
+  get title() { return tr("Machine controls"); },
   rows: [
-    { text: "Click the *name* to change machine" },
-    { chip: "LV", text: "*Tier*: click up, right-click down" },
-    { chip: "2×", text: "Click to edit *hatch count*" },
-    { chip: "8", text: "*Count*: type or scroll" },
-    { icon: RefreshCw, text: "*Refactor*: choose another recipe" },
-    { text: "Hover the name for *machine stats*" },
-    { text: "Config slots: *coils, tools, parallels*" },
+    { get text() { return tr("Click the *name* to change machine"); } },
+    { chip: "LV", get text() { return tr("*Tier*: click up, right-click down"); } },
+    { chip: "2×", get text() { return tr("Click to edit *hatch count*"); } },
+    { chip: "8", get text() { return tr("*Count*: type or scroll"); } },
+    { icon: RefreshCw, get text() { return tr("*Refactor*: choose another recipe"); } },
+    { get text() { return tr("Hover the name for *machine stats*"); } },
+    { get text() { return tr("Config slots: *coils, tools, parallels*"); } },
   ],
 };
 
 const DRAWERS: HelpCard = {
-  title: "Drawers",
+  get title() { return tr("Drawers"); },
   rows: [
-    { shape: "source", text: "*Source*: supplies a resource, at a rate or without limit" },
-    { shape: "product", text: "*Product*: takes a resource out, at a rate or what is left" },
-    { shape: "trash", text: "*Trash*: discards all arrivals" },
-    { text: "Click the *rule key* to cycle: at least, exactly, at most, any" },
+    { shape: "source", get text() { return tr("*Source*: supplies a resource, at a rate or without limit"); } },
+    { shape: "product", get text() { return tr("*Product*: takes a resource out, at a rate or what is left"); } },
+    { shape: "trash", get text() { return tr("*Trash*: discards all arrivals"); } },
+    { get text() { return tr("Click the *rule key* to cycle: at least, exactly, at most, any"); } },
   ],
 };
 
 const BOARDS: HelpCard = {
-  title: "Board windows",
+  get title() { return tr("Board windows"); },
   rows: [
-    { chip: "Ctrl+G", text: "Group selection in a *board*" },
-    { text: "Drag *title bar*: move group" },
-    { text: "*Minimize*: show a flow summary" },
-    { text: "*Dump*: remove frame only" },
+    { chip: "Ctrl+G", get text() { return tr("Group selection in a *board*"); } },
+    { get text() { return tr("Drag *title bar*: move group"); } },
+    { get text() { return tr("*Minimize*: show a flow summary"); } },
+    { get text() { return tr("*Dump*: remove frame only"); } },
   ],
 };
 
 const LEFT_COLUMN: HelpCard = {
-  title: "Resources",
+  get title() { return tr("Resources"); },
   rows: [
-    { icon: Zap, text: "Add *generators, custom rates, farms*" },
-    { icon: Search, text: "Find *items and fluids*" },
-    { mouse: "left", text: "Click a resource: *recipes that make it*" },
-    { mouse: "right", text: "Right-click: *recipes that use it*" },
+    { icon: Zap, get text() { return tr("Add *generators, custom rates, farms*"); } },
+    { icon: Search, get text() { return tr("Find *items and fluids*"); } },
+    { mouse: "left", get text() { return tr("Click a resource: *recipes that make it*"); } },
+    { mouse: "right", get text() { return tr("Right-click: *recipes that use it*"); } },
   ],
 };
 
 /** The Library pill at the head of the tab strip, ringed and arrowed. */
 const LIBRARY: HelpCard = {
-  title: "Plans",
+  get title() { return tr("Plans"); },
   rows: [
-    { icon: Library, text: "Your *plans*, in folders" },
-    { text: "*Community setups*: open in a new tab" },
-    { text: "Favorites, saved and *posted* setups" },
+    { icon: Library, get text() { return tr("Your *plans*, in folders"); } },
+    { get text() { return tr("*Community setups*: open in a new tab"); } },
+    { get text() { return tr("Favorites, saved and *posted* setups"); } },
   ],
 };
 
 const RECIPE_SEARCH: HelpCard = {
-  title: "Recipe search",
+  get title() { return tr("Recipe search"); },
   rows: [
     { text: "*Takes* filters inputs; *Makes* outputs" },
-    { chip: "ANY", text: "Match at least one resource" },
+    { chip: "ANY", get text() { return tr("Match at least one resource"); } },
     { chip: "ALL", text: "Match all; extras allowed" },
     { chip: "ONLY", text: "Match all; no extras" },
-    { text: "*Tabs* show one machine at a time" },
-    { mouse: "left", text: "Slot: *what makes it*" },
-    { mouse: "right", text: "Slot: *what uses it*" },
+    { get text() { return tr("*Tabs* show one machine at a time"); } },
+    { mouse: "left", get text() { return tr("Slot: *what makes it*"); } },
+    { mouse: "right", get text() { return tr("Slot: *what uses it*"); } },
   ],
 };
 
 const PLAN_TOTALS: HelpCard = {
-  title: "Inputs and outputs",
+  get title() { return tr("Inputs and outputs"); },
   rows: [
-    { chip: "INPUTS", tone: "need", text: "Required external supply" },
-    { chip: "OUTPUTS", tone: "output", text: "Resources leaving the plan" },
-    { chip: "INTERNAL", tone: "internal", text: "Made and used in the plan" },
+    { chip: "INPUTS", tone: "need", get text() { return tr("Required external supply"); } },
+    { chip: "OUTPUTS", tone: "output", get text() { return tr("Resources leaving the plan"); } },
+    { chip: "INTERNAL", tone: "internal", get text() { return tr("Made and used in the plan"); } },
   ],
 };
 
 const MACHINES: HelpCard = {
-  title: "Machine list",
+  get title() { return tr("Machine list"); },
   rows: [
-    { text: "Required *machines by tier*" },
-    { chip: "PEAK/AVG", text: "Full-load / actual power" },
-    { mouse: "left", text: "Click a row to *locate machines*" },
+    { get text() { return tr("Required *machines by tier*"); } },
+    { chip: "PEAK/AVG", get text() { return tr("Full-load / actual power"); } },
+    { mouse: "left", get text() { return tr("Click a row to *locate machines*"); } },
   ],
 };
 
 const PLAN_CARD: HelpCard = {
-  title: "Plan details",
+  get title() { return tr("Plan details"); },
   rows: [
-    { text: "Edit the *name, icon and description*" },
-    { icon: Share2, text: "*Share* the setup and its details" },
-    { icon: RotateCcw, text: "*Reset* to the opened setup" },
+    { get text() { return tr("Edit the *name, icon and description*"); } },
+    { icon: Share2, get text() { return tr("*Share* the setup and its details"); } },
+    { icon: RotateCcw, get text() { return tr("*Reset* to the opened setup"); } },
   ],
 };
 
@@ -245,40 +247,40 @@ const PLAN_CARD: HelpCard = {
  * their first explanation.
  */
 const NOTICES: HelpCard = {
-  title: "Plan diagnostics",
+  get title() { return tr("Plan diagnostics"); },
   rows: [
-    { chip: "NOT WIRED UP", tone: "fine", text: "Slots need connections" },
-    { chip: "SET COUNT", tone: "blocked", text: "Nothing sets a rate here yet" },
-    { chip: "FORCED", tone: "need", text: "Flow leaves or enters at a port" },
+    { chip: "NOT WIRED UP", tone: "fine", get text() { return tr("Slots need connections"); } },
+    { chip: "SET COUNT", tone: "blocked", get text() { return tr("Nothing sets a rate here yet"); } },
+    { chip: "FORCED", tone: "need", get text() { return tr("Flow leaves or enters at a port"); } },
   ],
 };
 
 /** The gestures no button reveals. */
 const MOVES: HelpCard = {
-  title: "Mouse and keyboard",
+  get title() { return tr("Mouse and keyboard"); },
   rows: [
-    { mouse: "left", text: "Drag between slots to *connect*" },
-    { mouse: "left", text: "Drag slot to empty space: *drawer*" },
-    { chip: "R / U", text: "Hover a port: find *makes / uses*" },
+    { mouse: "left", get text() { return tr("Drag between slots to *connect*"); } },
+    { mouse: "left", get text() { return tr("Drag slot to empty space: *drawer*"); } },
+    { chip: "R / U", get text() { return tr("Hover a port: find *makes / uses*"); } },
     { chip: "Shift", text: "Drag to *box-select*; click to add" },
-    { chip: "Ctrl+C/V", text: "*Copy / paste* selected cards" },
-    { chip: "Del", text: "*Delete* selection" },
-    { chip: "Esc", text: "*Cancel* the active tool" },
-    { chip: "WASD", text: "*Pan* the canvas" },
-    { mouse: "scroll", text: "Scroll the canvas to *zoom*" },
+    { chip: "Ctrl+C/V", get text() { return tr("*Copy / paste* selected cards"); } },
+    { chip: "Del", get text() { return tr("*Delete* selection"); } },
+    { chip: "Esc", get text() { return tr("*Cancel* the active tool"); } },
+    { chip: "WASD", get text() { return tr("*Pan* the canvas"); } },
+    { mouse: "scroll", get text() { return tr("Scroll the canvas to *zoom*"); } },
   ],
 };
 
 /** The same reminder for a finger: the compact world has no hover and no
  * right button, and telling a phone to right click is worse than nothing. */
 const TOUCH_MOVES: HelpCard = {
-  title: "Touch controls",
+  get title() { return tr("Touch controls"); },
   rows: [
-    { text: "Drag between slots to *connect*" },
-    { text: "Hold a resource for *makes / uses*" },
-    { text: "Tap a card, then drag to *move*" },
-    { text: "Double-tap to *zoom*" },
-    { text: "Swipe from an edge to open a *panel*" },
+    { get text() { return tr("Drag between slots to *connect*"); } },
+    { get text() { return tr("Hold a resource for *makes / uses*"); } },
+    { get text() { return tr("Tap a card, then drag to *move*"); } },
+    { get text() { return tr("Double-tap to *zoom*"); } },
+    { get text() { return tr("Swipe from an edge to open a *panel*"); } },
   ],
 };
 
@@ -615,6 +617,8 @@ function layoutGlance({ rects, button, vw, vh }: Measured): GlanceLayout {
 
 /** The arrow's segments as 3px bars, and its head as a border triangle. */
 function ArrowMark({ arrow }: { arrow: Arrow }) {
+  const localeRevision = useLocaleRevision();
+
   const { points } = arrow;
   const segments: CSSProperties[] = [];
   for (let index = 1; index < points.length; index += 1) {
@@ -701,6 +705,8 @@ function GlanceCard({
   className?: string;
   style?: CSSProperties;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className={[GLANCE_CARD_CLASS, "px-3 py-2.5", className].filter(Boolean).join(" ")}
@@ -724,6 +730,8 @@ const HELP_BUTTON_CLASS =
  * one way out, and no pointing.
  */
 function HelpSheet({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="ui-zoom fixed inset-0 z-[120] flex flex-col bg-[#101419] font-mono text-[#dbe3ec]">
       <div
@@ -731,12 +739,11 @@ function HelpSheet({ onClose }: { onClose: () => void }) {
         style={{ borderBottom: `1px solid ${GLANCE_LINE}` }}
       >
         <span className="text-[12px] font-black uppercase tracking-[0.14em] text-[#aebccd]">
-          Board help
-        </span>
+          {"" + tr("Board help") + " "}</span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close help"
+          aria-label={tr("Close help")} data-ui-label={"Close help"}
           className="flex h-9 w-9 items-center justify-center border text-[16px] text-[#aebccd]"
           style={{ borderColor: GLANCE_LINE }}
         >
@@ -768,6 +775,8 @@ function HelpHoverPanel({
   onEnter: () => void;
   onLeave: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { button, vw, vh } = measured;
   const anchorTop = button ? button.top : vh - 12;
   const anchorLeft = button ? button.left : 12;
@@ -808,6 +817,8 @@ function HelpGlanceSheet({
   onEnter: () => void;
   onLeave: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { button } = measured;
   const { rings, columns, arrows } = glance;
   return (
@@ -866,6 +877,8 @@ function HelpGlanceSheet({
 }
 
 export const BoardHelp = memo(function BoardHelp({ compact }: { compact: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const [measured, setMeasured] = useState<Measured | undefined>(undefined);
   const [isSheetOpen, setSheetOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -908,8 +921,8 @@ export const BoardHelp = memo(function BoardHelp({ compact }: { compact: boolean
           data-help-anchor="help"
           className={HELP_BUTTON_CLASS}
           style={{ zoom: BOARD_TOOL_SCALE }}
-          title="Board help"
-          aria-label="Show board help"
+          title={tr("Board help")}
+          aria-label={tr("Show board help")} data-ui-label={"Show board help"}
         >
           ?
         </button>
@@ -953,8 +966,8 @@ export const BoardHelp = memo(function BoardHelp({ compact }: { compact: boolean
         data-help-anchor="help"
         className={HELP_BUTTON_CLASS}
         style={{ zoom: BOARD_TOOL_SCALE }}
-        title="Board help"
-        aria-label="Show board help"
+        title={tr("Board help")}
+        aria-label={tr("Show board help")} data-ui-label={"Show board help"}
       >
         ?
       </button>

@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import {
   arrangeLabel,
   getBoardCommands,
@@ -46,3 +48,7 @@ describe("the bar's commands to the board", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

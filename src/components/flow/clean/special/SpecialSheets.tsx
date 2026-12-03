@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useState } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { MenuPortal, anchorOf, type MenuAnchor } from "../menus/MenuPortal";
@@ -33,6 +35,8 @@ export interface SheetRow {
 
 /** A pushpin, 7 wide and 10 tall (the settings sheet's own). */
 function PinGlyph() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg width="9" height="13" viewBox="0 0 7 10" shapeRendering="crispEdges" aria-hidden>
       <path d="M1 0h5v1H1zM2 1h3v2H2zM1 3h5v1H1zM0 4h7v1H0zM3 5h1v4H3z" />
@@ -55,6 +59,8 @@ export function SpecialSheet({
   foot?: string;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [open, setOpen] = useState<{ id: string; anchor: MenuAnchor }>();
   const [draft, setDraft] = useState<{ id: string; text: string }>();
   const none = rows.length === 0;
@@ -72,7 +78,7 @@ export function SpecialSheet({
         anchor={anchor}
         width={wide ? (none ? 533 : 711) : 330}
         maxHeight={660}
-        label="Settings"
+        label={tr("Settings")}
         onClose={onClose}
         keepOpenOn="[data-cc-sheet]"
       >
@@ -86,8 +92,8 @@ export function SpecialSheet({
               className="cs-col"
               style={{ flex: wide ? "0 0 auto" : "1 1 auto", minWidth: wide ? 250 : 0 }}
             >
-              <div className="cs-title">Settings</div>
-              {none ? <div className="cs-none">No settings for this card.</div> : null}
+              <div className="cs-title">{"" + tr("Settings") + ""}</div>
+              {none ? <div className="cs-none">{"" + tr("No settings for this card.") + ""}</div> : null}
               {rows.map((row) => (
                 <div
                   key={row.id}
@@ -110,6 +116,10 @@ export function SpecialSheet({
                       data-on={row.pinned ? "" : undefined}
                       aria-pressed={row.pinned === true}
                       aria-label={
+                        row.pinned
+                          ? trf`Unpin ${row.label} from the card`
+                          : trf`Pin ${row.label} to the card`
+                      } data-ui-label={
                         row.pinned
                           ? `Unpin ${row.label} from the card`
                           : `Pin ${row.label} to the card`
@@ -143,7 +153,7 @@ export function SpecialSheet({
                         className="nodrag"
                         value={draft.text}
                         inputMode="decimal"
-                        aria-label={row.label}
+                        aria-label={row.label} data-ui-label={row.label}
                         style={{
                           width: "100%",
                           background: "transparent",
@@ -172,7 +182,7 @@ export function SpecialSheet({
             </div>
             {wide ? (
               <div className="cs-col" style={{ flex: "1 1 auto" }}>
-                <div className="cs-title">Working</div>
+                <div className="cs-title">{"" + tr("Working") + ""}</div>
                 {readings.map((reading) => (
                   <div key={reading.label} className="cs-f">
                     <span className="cs-f-label">{reading.label}</span>

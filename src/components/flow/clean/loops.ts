@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 /**
  * Old Build's dead loops and clog locks on a plan board (`PlanSolveExtras.loops`, docs/up-to.md): which cards are in a
  * ring, which wires join them along the ring's rows, and what the notice says. Pure.
@@ -57,7 +58,7 @@ export function loopEdges(
 
 /** What a ring is: the tag its notice wears in front of its sentence, in the ring's tone and blinking. */
 export function loopTag(loop: Pick<PlanUpToLoop, "kind">): string {
-  return LOOP_WORD[loopTone(loop)];
+  return tr(LOOP_WORD[loopTone(loop)]);
 }
 
 /**
@@ -67,6 +68,6 @@ export function loopTag(loop: Pick<PlanUpToLoop, "kind">): string {
  */
 export function loopSentence(loop: Pick<PlanUpToLoop, "kind">, cards: number): string {
   const dead = loop.kind === "DEAD_LOOP";
-  if (cards === 1) return `This machine ${dead ? "starves" : "clogs"} itself in a downward spiral.`;
-  return `These machines ${dead ? "starve" : "clog"} each other in a downward spiral.`;
+  if (cards === 1) return trf`This machine ${tr(dead ? "starves" : "clogs")} itself in a downward spiral.`;
+  return trf`These machines ${tr(dead ? "starve" : "clog")} each other in a downward spiral.`;
 }

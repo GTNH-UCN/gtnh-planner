@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import type {
   ClogLock,
   ClogLockIndex,
@@ -334,7 +335,7 @@ function build(project: FactoryProject, result: ThroughputResult | undefined): C
         continue;
       }
       const recipe = recipeById.get(nodeById.get(id)?.recipeId ?? "");
-      const machineName = recipe?.name ?? recipe?.machineType ?? "a machine";
+      const machineName = recipe?.name ?? recipe?.machineType ?? tr("a machine");
       for (const [resourceKey, perSecond] of byKey) {
         const resourceName =
           result.nodes[id]?.outputs[resourceKey]?.displayName ?? resourceKey.split(":").pop()!;
@@ -398,14 +399,14 @@ export function describeClogLockForNode(
       .map((vent) => `${vent.resourceName} (about ${formatRate(vent.perSecond)}/s)`)
       .join(" and ");
     return {
-      title: `Spare ${own[0]!.resourceName} has nowhere to go`,
-      detail: `${list} needs a home. Wire it to a drawer or a trash can and the ${lock.machineIds.length} frozen machines run.`,
+      title: trf`Spare ${own[0]!.resourceName} has nowhere to go`,
+      detail: trf`${list} needs a home. Wire it to a drawer or a trash can and the ${lock.machineIds.length} frozen machines run.`,
     };
   }
   const vent = lock.vents[0]!;
   return {
-    title: "Frozen by a clog lock",
-    detail: `The line's spare ${vent.resourceName} has nowhere to go, and the jam holds all ${lock.machineIds.length} machines at 0%. Fix it at ${vent.machineName}: wire ${vent.resourceName} to a drawer there.`,
+    title: tr("Frozen by a clog lock"),
+    detail: trf`The line's spare ${vent.resourceName} has nowhere to go, and the jam holds all ${lock.machineIds.length} machines at 0%. Fix it at ${vent.machineName}: wire ${vent.resourceName} to a drawer there.`,
   };
 }
 
@@ -436,7 +437,7 @@ export function describeClogLock(lock: ClogLock): {
     lock.vents.length === 1 ? `spare ${vent.resourceName}` : `spare ${vent.resourceName} and ${lock.vents.length - 1} more`;
 
   return {
-    title: count === 1 ? "This machine is choking on its own surplus" : "These machines are choking on a surplus",
+    title: count === 1 ? tr("This machine is choking on its own surplus") : tr("These machines are choking on a surplus"),
     short:
       count === 1
         ? `A machine stopped because its ${spares} has nowhere to go.`

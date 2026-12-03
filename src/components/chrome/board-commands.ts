@@ -1,5 +1,6 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
 import { useSyncExternalStore } from "react";
 import { playEditSfx, playSfxDegree } from "@/lib/sound/sfx";
 
@@ -86,8 +87,8 @@ export function markArrangeStopping() {
 
 /** The key's label: "Arrange", "Arranging 40%" or "Stopping". */
 export function arrangeLabel(state: ArrangeState): string {
-  if (!state.running) return "Arrange";
-  return state.stopping ? "Stopping" : `Arranging ${Math.round(state.fraction * 100)}%`;
+  if (!state.running) return tr("Arrange");
+  return state.stopping ? tr("Stopping") : trf`Arranging ${Math.round(state.fraction * 100)}%`;
 }
 
 function subscribe(listener: () => void) {

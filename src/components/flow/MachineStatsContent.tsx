@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import type { FactoryNode, MachineHandler, NodeThroughputResult, Recipe } from "@/lib/model/types";
 import { useFactoryStore } from "@/store/factory-store";
 import { RecipeTooltip } from "./RecipeTooltip";
@@ -38,6 +40,8 @@ function CropSourceStatsContent({
   node?: Pick<FactoryNode, "machineConfigTiers" | "machineCount">;
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const stats = getCropsNhStats(recipe);
   if (!stats) {
     return null;
@@ -74,9 +78,9 @@ function CropSourceStatsContent({
   const perHarvest = drops.reduce((sum, drop) => sum + drop.expected, 0);
   const perSeed = harvestSeconds > 0 ? perHarvest / harvestSeconds : 0;
   const rows = [
-    { label: "Growth speed", value: `${formatNumber(speedPercent, 0)}%` },
+    { label: tr("Growth speed"), value: `${formatNumber(speedPercent, 0)}%` },
     {
-      label: "Harvest every",
+      label: tr("Harvest every"),
       value:
         Number.isFinite(harvestSeconds) && harvestSeconds > 0
           ? `${formatNumber(harvestSeconds, 1)} s`
@@ -89,17 +93,17 @@ function CropSourceStatsContent({
         }))
       : [
           {
-            label: "Per harvest",
+            label: tr("Per harvest"),
             value: `${formatNumber(perHarvest, 2)} ${drops[0]?.name ?? "items"}`,
           },
         ]),
-    { label: "Per seed", value: `${formatNumber(perSeed, 3)}/s` },
-    { label: "Crops per machine", value: cropsNhCropsPerMachine(setup).toLocaleString() },
+    { label: tr("Per seed"), value: `${formatNumber(perSeed, 3)}/s` },
+    { label: tr("Crops per machine"), value: cropsNhCropsPerMachine(setup).toLocaleString() },
   ];
   return (
     <RecipeTooltip
       view={{
-        title: title ?? handler?.label ?? "Crop farm",
+        title: title ?? handler?.label ?? tr("Crop farm"),
         subtitle: `${cropName} · Tier ${stats.tier}`,
         rows,
         reason: stats.machineOnly ? "Grows only in an Industrial Farm." : undefined,
@@ -127,6 +131,8 @@ export function MachineStatsContent({
   /** The machine's real name at the card's tier, when it differs from the family label. */
   title?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const mode = useFactoryStore((state) => tooltipMode(state.project));
   const upTo = useFactoryStore((state) => state.lastResult.plan?.upTo?.[node.id]);
   if (getCropsNhStats(recipe)) {

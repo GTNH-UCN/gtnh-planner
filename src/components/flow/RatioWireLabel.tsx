@@ -1,5 +1,7 @@
 "use client";
 
+import { trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo, useEffect, useRef } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import {
@@ -25,6 +27,8 @@ export const RatioWireLabel = memo(function RatioWireLabel({
   shares: { input?: number; output?: number };
   arrowFill?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const locked = useFactoryStore(
     (s) => s.isReadOnly || s.checklistMode || Boolean(s.project.poolMode),
   );
@@ -71,6 +75,8 @@ export function RatioSetupOutput({
   storageId: string;
   percentage: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const locked = useFactoryStore(
     (s) => s.isReadOnly || s.checklistMode || Boolean(s.project.poolMode),
   );
@@ -147,6 +153,8 @@ function WirePercentage({
   share: number;
   locked: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const element = ref.current;
@@ -174,7 +182,7 @@ function WirePercentage({
         data-ratio-control={side}
         role="spinbutton"
         tabIndex={locked ? -1 : 0}
-        aria-label={`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`}
+        aria-label={trf`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`} data-ui-label={`${side === "export" ? "Setup output" : side === "input" ? "Incoming" : "Outgoing"} percentage`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={share * 100}

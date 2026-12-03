@@ -1,5 +1,9 @@
 "use client";
 
+import { powerLabel, powerText } from "@/lib/i18n/power-label";
+
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo, useRef, useState } from "react";
 import { wheelChangesValues } from "@/lib/device-settings";
 import type { FormulaLine, FormulaTerm } from "@/lib/machines/formula-lines";
@@ -44,18 +48,22 @@ const NONE = "No settings for this machine.";
 const glyphs = (text: string) => text.replace(/−/g, "-").replace(/⌊/g, "floor(").replace(/⌋/g, ")").replace(/⌈/g, "ceil(").replace(/⌉/g, ")");
 
 function Term({ term }: { term: FormulaTerm }) {
+  const localeRevision = useLocaleRevision();
+
   if (typeof term === "string") return <>{glyphs(term)}</>;
   if ("sup" in term) return <sup style={term.knob ? { color: KNOB_COLORS[term.knob] } : undefined}>{term.sup}</sup>;
   return <span style={{ color: KNOB_COLORS[term.knob] }}>{term.text}</span>;
 }
 
 function FormulaRows({ lines }: { lines: FormulaLine[] }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <>
-      <div className="cs-title">Formulas</div>
+      <div className="cs-title">{"" + tr("Formulas") + ""}</div>
       {lines.map((entry, index) => (
-        <div key={`${index}:${entry.label}`} className="cs-f">
-          <span className="cs-f-label">{entry.label}</span>
+        <div key={`${index}:${powerLabel(entry.label)}`} className="cs-f">
+          <span className="cs-f-label">{powerLabel(entry.label)}</span>
           <span className="cs-f-math">
             {entry.math.map((term, i) => (
               <Term key={i} term={term} />
@@ -63,7 +71,7 @@ function FormulaRows({ lines }: { lines: FormulaLine[] }) {
           </span>
           <span className="cs-f-result" data-tone={entry.tone}>
             {entry.math.length > 0 ? "= " : ""}
-            {entry.result}
+            {powerText(entry.result)}
           </span>
         </div>
       ))}
@@ -73,6 +81,8 @@ function FormulaRows({ lines }: { lines: FormulaLine[] }) {
 
 /** A pushpin, 7 wide and 10 tall. */
 function PinGlyph() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg width="9" height="13" viewBox="0 0 7 10" shapeRendering="crispEdges" aria-hidden>
       <path d="M1 0h5v1H1zM2 1h3v2H2zM1 3h5v1H1zM0 4h7v1H0zM3 5h1v4H3z" />
@@ -98,6 +108,8 @@ export function SettingsSheet({
   numbers?: NumberSetting[];
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const locked = useFactoryStore((state) => state.isReadOnly || state.checklistMode);
   const updateNode = useFactoryStore((state) => state.updateNode);
@@ -108,7 +120,7 @@ export function SettingsSheet({
   const [draft, setDraft] = useState<{ id: string; text: string }>();
   const sheetRef = useRef<HTMLDivElement>(null);
   const controls = useMemo(() => (node && recipe ? settingControls(recipe, node) : []), [recipe, node]);
-  const formulas = useMemo(() => (node && recipe ? workingLines(recipe, node) : []), [recipe, node]);
+  const formulas = useMemo(() => (node && recipe ? workingLines(recipe, node) : []), [recipe, node, localeRevision]);
   if (!node || !recipe) return null;
   const machine = pinMachineKey(recipe, node);
 
@@ -136,12 +148,12 @@ export function SettingsSheet({
 
   return (
     <>
-      <MenuPortal anchor={anchor} width={wide ? (none ? 597 : 813) : 330} maxHeight={660} label="Machine settings" onClose={onClose} keepOpenOn="[data-cc-sheet]">
+      <MenuPortal anchor={anchor} width={wide ? (none ? 597 : 813) : 330} maxHeight={660} label={tr("Machine settings")} onClose={onClose} keepOpenOn="[data-cc-sheet]">
         <div ref={sheetRef} className="cs-body" data-cc-sheet="" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
           <div style={{ display: "flex", alignItems: "stretch", minHeight: 0, overflowY: "auto" }}>
             <div className="cs-col" style={{ flex: wide ? "0 0 auto" : "1 1 auto", minWidth: wide ? (none ? 220 : 250) : 0 }}>
-              <div className="cs-title">Settings</div>
-              {none ? <div className="cs-none">{NONE}</div> : null}
+              <div className="cs-title">{"" + tr("Settings") + ""}</div>
+              {none ? <div className="cs-none">{tr(NONE)}</div> : null}
               {numbers.map((setting) => {
                 const pinned = isPinned(project, machine, setting);
                 return (
@@ -163,12 +175,12 @@ export function SettingsSheet({
                       className="cs-pin"
                       data-on={pinned ? "" : undefined}
                       aria-pressed={pinned}
-                      aria-label={pinned ? `Unpin ${setting.label} from the card` : `Pin ${setting.label} to the card`}
+                      aria-label={pinned ? trf`Unpin ${powerLabel(setting.label)} from the card` : trf`Pin ${powerLabel(setting.label)} to the card`} data-ui-label={pinned ? `Unpin ${powerLabel(setting.label)} from the card` : `Pin ${powerLabel(setting.label)} to the card`}
                       onClick={() => togglePin(setting.id)}
                     >
                       <PinGlyph />
                     </button>
-                    <span className="cs-label">{setting.label}</span>
+                    <span className="cs-label">{powerLabel(setting.label)}</span>
                     <div
                       role="button"
                       tabIndex={0}
@@ -183,7 +195,7 @@ export function SettingsSheet({
                           className="nodrag"
                           value={draft.text}
                           inputMode="numeric"
-                          aria-label={setting.label}
+                          aria-label={powerLabel(setting.label)} data-ui-label={powerLabel(setting.label)}
                           style={{ width: "100%", background: "transparent", border: 0, outline: 0, color: "inherit", font: "inherit" }}
                           onChange={(event) => setDraft({ id: setting.id, text: event.target.value })}
                           onBlur={commitDraft}
@@ -224,12 +236,12 @@ export function SettingsSheet({
                       className="cs-pin"
                       data-on={pinned ? "" : undefined}
                       aria-pressed={pinned}
-                      aria-label={pinned ? `Unpin ${control.label} from the card` : `Pin ${control.label} to the card`}
+                      aria-label={pinned ? trf`Unpin ${powerLabel(control.label)} from the card` : trf`Pin ${powerLabel(control.label)} to the card`} data-ui-label={pinned ? `Unpin ${powerLabel(control.label)} from the card` : `Pin ${powerLabel(control.label)} to the card`}
                       onClick={() => togglePin(control.id)}
                     >
                       <PinGlyph />
                     </button>
-                    <span className="cs-label">{control.label}</span>
+                    <span className="cs-label">{powerLabel(control.label)}</span>
                     <div
                       role="button"
                       tabIndex={0}
@@ -254,8 +266,7 @@ export function SettingsSheet({
           </div>
           {none ? null : (
             <div className="cs-foot">
-              Pinned settings show on the card. Click, right-click or scroll to change.
-            </div>
+              {"" + tr("Pinned settings show on the card. Click, right-click or scroll to change.") + " "}</div>
           )}
         </div>
       </MenuPortal>

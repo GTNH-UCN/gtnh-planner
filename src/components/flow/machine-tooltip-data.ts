@@ -1,3 +1,5 @@
+import { tr, trf, machineName } from "@/lib/i18n";
+import { powerText } from "@/lib/i18n/power-label";
 import type { FactoryNode, MachineHandler, NodeThroughputResult, Recipe } from "@/lib/model/types";
 import {
   applyMachineHandlerToRecipe,
@@ -49,36 +51,36 @@ export function buildMachineTooltip(
       : (running ?? node.solvePin ?? result?.theoreticalMachinesRequired);
   const countLabel =
     mode === "build"
-      ? "Installed machines"
+      ? tr("Installed machines")
       : rule === "upTo"
-        ? "Machines running"
+        ? tr("Machines running")
         : rule === "exact"
-          ? "Exact machines"
-          : "Required machines";
+          ? tr("Exact machines")
+          : tr("Required machines");
   const rows = [
-    { label: countLabel, value: count === undefined ? "Unavailable" : number(count) },
+    { label: countLabel, value: count === undefined ? tr("Unavailable") : number(count) },
     ...(mode !== "build" && rule === "upTo" && node.solvePin
-      ? [{ label: "Up to", value: number(node.solvePin) }]
+      ? [{ label: tr("Up to"), value: number(node.solvePin) }]
       : []),
-    ...(power ? [{ label: "Configured tier", value: stats.tier }] : []),
+    ...(power ? [{ label: tr("Configured tier"), value: stats.tier }] : []),
     {
-      label: "Time per operation",
-      value: stats.durationTicks > 0 ? `${number(stats.durationTicks / 20)} s` : "Instant",
+      label: tr("Time per operation"),
+      value: stats.durationTicks > 0 ? `${number(stats.durationTicks / 20)} s` : tr("Instant"),
     },
     ...(steam
-      ? [{ label: "Steam per machine", value: `${formatCompact(steam.drawSteamPerTick * 20)} L/s` }]
+      ? [{ label: tr("Steam per machine"), value: `${formatCompact(steam.drawSteamPerTick * 20)} L/s` }]
       : power
-        ? [{ label: "Draw per machine", value: `${formatCompact(power.drawEuT)} EU/t` }]
+        ? [{ label: tr("Draw per machine"), value: `${formatCompact(power.drawEuT)} EU/t` }]
         : []),
-    ...(parallels > 1 ? [{ label: "Parallel operations", value: number(parallels) }] : []),
+    ...(parallels > 1 ? [{ label: tr("Parallel operations"), value: number(parallels) }] : []),
   ];
   return {
-    title: title ?? handler.label,
-    subtitle: isMultiblockRecipe(effective) ? "Multiblock" : "Machine",
+    title: title ?? machineName(handler),
+    subtitle: tr(isMultiblockRecipe(effective) ? "Multiblock" : "Machine"),
     mode,
     rows,
     requirement: getMachineBehaviour(effective.machineType)?.note,
-    reason: power && power.state !== "ok" ? describePowerStall(power) : undefined,
+    reason: power && power.state !== "ok" ? powerText(describePowerStall(power) ?? "") : undefined,
   };
 }
 
@@ -104,48 +106,48 @@ export function buildConfigTooltip(
     curatedControl?.tiers.find((t) => t.key === selected.current.key) ??
     (control.numeric ? curatedControl?.tiers[0] : undefined);
   return {
-    title: control.label,
-    subtitle: selected.current.label,
+    title: tr(control.label),
+    subtitle: tr(selected.current.label),
     bullets: curatedOption?.resource.tooltip,
     rows: [
       ...(control.numeric
         ? [
             {
-              label: "Range",
+              label: tr("Range"),
               value:
                 control.numeric.max === undefined
-                  ? `${control.numeric.min} or more`
-                  : `${control.numeric.min} to ${control.numeric.max}`,
+                  ? trf`${control.numeric.min} or more`
+                  : trf`${control.numeric.min} to ${control.numeric.max}`,
             },
           ]
         : []),
       {
-        label: "Time per operation",
-        value: stats.durationTicks > 0 ? `${number(stats.durationTicks / 20)} s` : "Instant",
+        label: tr("Time per operation"),
+        value: stats.durationTicks > 0 ? `${number(stats.durationTicks / 20)} s` : tr("Instant"),
       },
       ...(steam
         ? [
             {
-              label: "Steam per machine",
+              label: tr("Steam per machine"),
               value: `${formatCompact(steam.drawSteamPerTick * 20)} L/s`,
             },
           ]
         : power
-          ? [{ label: "Draw per machine", value: `${formatCompact(power.drawEuT)} EU/t` }]
+          ? [{ label: tr("Draw per machine"), value: `${formatCompact(power.drawEuT)} EU/t` }]
           : []),
       {
-        label: "Parallel operations",
+        label: tr("Parallel operations"),
         value: number(power?.parallels ?? getMachineParallelMultiplier(effective, node)),
       },
     ],
-    reason: power && power.state !== "ok" ? describePowerStall(power) : undefined,
+    reason: power && power.state !== "ok" ? powerText(describePowerStall(power) ?? "") : undefined,
     actions: control.numeric
       ? [
-          { gesture: "left", label: "Type a value" },
-          { gesture: "wheel", label: "Step" },
+          { gesture: "left", label: tr("Type a value") },
+          { gesture: "wheel", label: tr("Step") },
         ]
       : control.tiers.length > 1
-        ? [{ gesture: "left", label: "Change setting" }]
+        ? [{ gesture: "left", label: tr("Change setting") }]
         : [],
   };
 }

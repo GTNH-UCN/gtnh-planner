@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Globe, LoaderCircle, Save, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { computeBlueprintIo } from "@/lib/blueprints/io-stats";
@@ -16,6 +18,8 @@ import { EntryIconSlot, IconPicker, iconSuggestionsFromStats } from "./IconPicke
  * plus its icon, tags and whether it goes public at once.
  */
 export function BlueprintSaveDialog() {
+  const localeRevision = useLocaleRevision();
+
   const request = useBlueprintStore((state) => state.saveRequest);
   if (!request) {
     return null;
@@ -26,6 +30,8 @@ export function BlueprintSaveDialog() {
 }
 
 function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
+  const localeRevision = useLocaleRevision();
+
   const setSaveRequest = useBlueprintStore((state) => state.setSaveRequest);
   const save = useBlueprintStore((state) => state.save);
   const update = useBlueprintStore((state) => state.update);
@@ -108,12 +114,12 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Save className="h-4 w-4" />
-            {isOverwrite ? "Overwrite this pocket" : "Save this pocket"}
+            {isOverwrite ? tr("Overwrite this pocket") : tr("Save this pocket")}
           </h2>
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={tr("Close")} data-ui-label={"Close"}
             className="rounded p-1 text-neutral-400 hover:text-neutral-100"
           >
             <X className="h-4 w-4" />
@@ -122,9 +128,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
 
         {isOverwrite ? (
           <p className="mb-3 text-xs leading-relaxed text-amber-300">
-            The picked pocket replaces this one&apos;s contents. Its votes, downloads and
-            standing stay.
-          </p>
+            {tr("The picked pocket replaces this one's contents. Its votes, downloads and standing stay.")}</p>
         ) : null}
 
         <div className="flex items-center gap-2">
@@ -144,7 +148,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
                 void commit();
               }
             }}
-            placeholder="Pocket name"
+            placeholder={tr("Pocket name")}
             className="h-10 min-w-0 flex-1 rounded-[4px] border border-neutral-700 bg-[#17191d] px-2.5 text-sm outline-none focus:border-cyan-600"
           />
         </div>
@@ -152,33 +156,31 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-[4px] border border-neutral-700 bg-[#17191d] p-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs tabular-nums text-neutral-400">
             <span>
-              <span className="font-semibold text-neutral-100">{cardCount}</span> cards inside
-            </span>
+              <span className="font-semibold text-neutral-100">{cardCount}</span> {"" + tr("cards inside") + " "}</span>
             <span>
-              <span className="font-semibold text-neutral-100">{machineCount}</span> machines
-            </span>
+              <span className="font-semibold text-neutral-100">{machineCount}</span>{" " + tr("machines")}</span>
             {io.highestTier ? (
               <span className="flex items-center gap-1.5">
-                up to <TierBadge tier={io.highestTier} />
+                {"" + tr("up to") + " "}<TierBadge tier={io.highestTier} />
               </span>
             ) : null}
           </div>
           <div className="mt-2">
             {renderIoStats(io.needs, io.outputs, { layout: "side-by-side" }) ?? (
-              <p className="text-[11px] text-neutral-500">No outside needs or leftovers.</p>
+              <p className="text-[11px] text-neutral-500">{"" + tr("No outside needs or leftovers.") + ""}</p>
             )}
           </div>
         </div>
 
         <div className="mt-3 text-sm">
-          <span className="mb-1 block text-xs font-medium text-neutral-300">Tags (optional)</span>
+          <span className="mb-1 block text-xs font-medium text-neutral-300">{"" + tr("Tags (optional)") + ""}</span>
           <div className="flex flex-wrap items-center gap-1 rounded-[4px] border border-neutral-700 bg-[#17191d] px-2 py-1.5">
             {tags.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => setTags(tags.filter((entry) => entry !== tag))}
-                title={`Remove #${tag}`}
+                title={trf`Remove #${tag}`}
                 className="rounded-[3px] border border-neutral-600 bg-[#25272c] px-1.5 py-0.5 text-[11px] text-neutral-300 hover:border-red-500 hover:text-red-400"
               >
                 #{tag} ×
@@ -193,7 +195,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
                   addTagFromInput();
                 }
               }}
-              placeholder={tags.length === 0 ? "steel, early game..." : ""}
+              placeholder={tags.length === 0 ? tr("steel, early game...") : ""}
               className="h-6 min-w-24 flex-1 bg-transparent text-[13px] outline-none"
             />
           </div>
@@ -207,16 +209,16 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
           />
           <Globe className="h-4 w-4 text-emerald-400" />
           <span className="min-w-0">
-            <span className="block leading-tight">Publish to everyone</span>
+            <span className="block leading-tight">{"" + tr("Publish to everyone") + ""}</span>
             <span className="block text-[11px] leading-tight text-neutral-500">
               {isOverwrite
-                ? "Off keeps it private. It stays on your shelf either way."
-                : "On the Public shelf the moment it saves. You can flip this any time."}
+                ? tr("Off keeps it private. It stays on your shelf either way.")
+                : tr("On the Public shelf the moment it saves. You can flip this any time.")}
             </span>
           </span>
         </label>
 
-        {error ? <p className="mt-2 text-xs text-red-400">{error}</p> : null}
+        {error ? <p className="mt-2 text-xs text-red-400">{tr(error)}</p> : null}
 
         <div className="mt-3 flex justify-end gap-2">
           <button
@@ -224,8 +226,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
             onClick={close}
             className="h-9 rounded-[4px] border border-neutral-700 bg-[#17191d] px-4 text-sm text-neutral-300 hover:border-neutral-500"
           >
-            Cancel
-          </button>
+            {"" + tr("Cancel") + " "}</button>
           <button
             type="button"
             disabled={isSaving || !name.trim()}
@@ -233,13 +234,13 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
             className="flex h-9 items-center gap-1.5 rounded-[4px] border border-cyan-700 bg-cyan-600 px-4 text-sm font-medium text-white enabled:hover:bg-cyan-500 disabled:opacity-50"
           >
             {isSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-            {isOverwrite ? "Overwrite" : "Save to my shelf"}
+            {isOverwrite ? tr("Overwrite") : tr("Save to my shelf")}
           </button>
         </div>
       </div>
       {isPickingIcon ? (
         <IconPicker
-          title="Pick this pocket's icon"
+          title={tr("Pick this pocket's icon")}
           suggestions={iconSuggestionsFromStats(io.needs, io.outputs)}
           onPick={(picked) => {
             setIcon(picked);

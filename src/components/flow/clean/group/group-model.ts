@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import {
   BOARD_GRID,
   RECIPE_NODE_WIDTH,
@@ -120,7 +121,7 @@ export function groupColors(tag: FactoryNodeColorTag): GroupColors {
 
 /** "Group N": N is the groups on the plan plus one. */
 export function nextGroupName(pockets: readonly FactoryPocket[]): string {
-  return `Group ${pockets.length + 1}`;
+  return trf`Group ${pockets.length + 1}`;
 }
 
 /** The first new-group colour no group wears (the first again when all are worn). */
@@ -132,7 +133,7 @@ export function nextGroupColor(pockets: readonly FactoryPocket[]): FactoryNodeCo
 /** "N machines", "1 machine"; empty at 0. */
 export function machinesText(count: number): string {
   if (!(count > 0)) return "";
-  return count === 1 ? "1 machine" : `${count} machines`;
+  return count === 1 ? tr("1 machine") : trf`${count} machines`;
 }
 
 /**

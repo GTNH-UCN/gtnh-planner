@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { materialRuleHelp } from "./material-rule-help";
 
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
@@ -25,21 +27,23 @@ export function ProductionGroupSelect({
   disabled?: boolean;
   exclude?: Set<string>;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const savedGroups = useFactoryStore((state) => state.project.productionGroups);
   const options = productionGroupTree(savedGroups ?? []).filter(
     ({ group }) => !exclude?.has(group.id),
   );
   return (
     <label className="pool-production-move">
-      <span>{exclude ? "Inside" : "Group"}</span>
+      <span>{exclude ? tr("Inside") : tr("Group")}</span>
       <select
         className="pool-production-select"
-        aria-label={label}
+        aria-label={label} data-ui-label={label}
         value={value ?? ""}
         disabled={disabled || !options.length}
         onChange={(event) => onChange(event.target.value || undefined)}
       >
-        <option value="">Top level</option>
+        <option value="">{"" + tr("Top level") + ""}</option>
         {options.map(({ group, depth }) => (
           <option key={group.id} value={group.id}>
             {"· ".repeat(depth)}
@@ -76,6 +80,8 @@ export function ProductionScopeHeader({
   outputs: GroupFlow[];
   renderResource: (resource: ResourceAmount) => ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const groups = useFactoryStore((state) => state.project.productionGroups);
   const { begin } = useWorksheetPointerDrag();
@@ -96,7 +102,7 @@ export function ProductionScopeHeader({
     for (const { rates } of sections) for (const rate of rates) observer?.observe(rate);
     return () => observer?.disconnect();
   }, [resources, inputs, outputs]);
-  const name = group?.name ?? "All production";
+  const name = group?.name ?? tr("All production");
   const allBalanced = resources.length > 0 && resources.every((row) => !row.rule);
   const someBalanced = resources.some((row) => !row.rule);
   const excluded = group ? productionGroupDescendants(groups ?? [], group.id) : new Set<string>();
@@ -144,7 +150,7 @@ export function ProductionScopeHeader({
                   <button
                     type="button"
                     className="pool-order-handle"
-                    aria-label={"Move group " + name}
+                    aria-label={trf`Move group ${name}`} data-ui-label={"Move group " + name}
                     onPointerDown={(event) =>
                       begin(event, { kind: "groups", id: group.id, label: name })
                     }
@@ -156,7 +162,7 @@ export function ProductionScopeHeader({
                   <button
                     type="button"
                     className="pool-collapse-machine"
-                    aria-label={(collapsed ? "Expand " : "Collapse ") + name}
+                    aria-label={collapsed ? trf`Expand ${name}` : trf`Collapse ${name}`} data-ui-label={(collapsed ? "Expand " : "Collapse ") + name}
                     aria-expanded={!collapsed}
                     onClick={onToggle}
                   >
@@ -169,7 +175,7 @@ export function ProductionScopeHeader({
               <input
                 key={group.name}
                 className="pool-production-name"
-                aria-label="Production group name"
+                aria-label={tr("Production group name")} data-ui-label={"Production group name"}
                 defaultValue={group.name}
                 onBlur={(event) => {
                   useFactoryStore
@@ -191,18 +197,17 @@ export function ProductionScopeHeader({
             {materials.size > 0 && !collapsed ? (
               <span className="pool-balance-hint">
                 <span className="pool-balance-hint-part">
-                  <span className="pool-balance-legend" data-on><Scale aria-hidden /><strong>On:</strong></span>{" "}
-                  If recipes here both make and use a material, the amounts must match.
-                </span>{" "}
+                  <span className="pool-balance-legend" data-on><Scale aria-hidden /><strong>{tr("On:")}</strong></span>{" "}
+                  {"" + tr("If recipes here both make and use a material, the amounts must match.") + " "}</span>{" "}
                 <span className="pool-balance-hint-part">
-                  <span className="pool-balance-legend"><Scale aria-hidden /><strong>Off:</strong></span>{" "}
-                  {group ? "Share that material with the parent group." : "Allow outside supply for shortages and let surplus leave."}
+                  <span className="pool-balance-legend"><Scale aria-hidden /><strong>{tr("Off:")}</strong></span>{" "}
+                  {group ? tr("Share that material with the parent group.") : tr("Allow outside supply for shortages and let surplus leave.")}
                 </span>{" "}
-                <span className="pool-balance-hint-part">Materials only made here can leave; materials only used here can come in.</span>
+                <span className="pool-balance-hint-part">{tr("Materials only made here can leave; materials only used here can come in.")}</span>
               </span>
             ) : null}
             {group && !hasContents ? (
-              <span className="pool-production-summary">Empty · drag recipes here</span>
+              <span className="pool-production-summary">{"" + tr("Empty · drag recipes here") + ""}</span>
             ) : null}
             {group && hasContents ? <div className="pool-group-power-inline">{power}</div> : null}
             <div className="pool-group-actions">
@@ -211,7 +216,7 @@ export function ProductionScopeHeader({
                   {canMove ? (
                     <ProductionGroupSelect
                       value={group.parentId}
-                      label={"Parent of " + name}
+                      label={trf`Parent of ${name}`}
                       exclude={excluded}
                       onChange={(parentId) =>
                         useFactoryStore.getState().updateProductionGroup(group.id, { parentId })
@@ -221,10 +226,10 @@ export function ProductionScopeHeader({
                   <button
                     type="button"
                     className="pool-production-key pool-balance-all"
-                    aria-label={"Balance all materials in " + name}
+                    aria-label={trf`Balance all materials in ${name}`} data-ui-label={"Balance all materials in " + name}
                     aria-pressed={allBalanced ? true : someBalanced ? "mixed" : false}
                     disabled={!resources.length}
-                    title={"Turn Balance " + (allBalanced ? "off" : "on") + " for every material in " + name + "."}
+                    title={allBalanced ? trf`Turn Balance off for every material in ${name}.` : trf`Turn Balance on for every material in ${name}.`}
                     onClick={() => useFactoryStore.getState().setPoolResourceRules(
                       group?.id, resources.map((row) => row.key), allBalanced ? (group ? "share" : "import") : undefined,
                     )}
@@ -234,27 +239,27 @@ export function ProductionScopeHeader({
                   <button
                     type="button"
                     className="pool-production-key"
-                    aria-label={group ? "Add subgroup to " + name : "Add production group"}
-                    title={group ? "Add subgroup to " + name : "Add production group"}
+                    aria-label={group ? trf`Add subgroup to ${name}` : tr("Add production group")} data-ui-label={group ? "Add subgroup to " + name : "Add production group"}
+                    title={group ? trf`Add subgroup to ${name}` : tr("Add production group")}
                     onClick={() =>
                       useFactoryStore
                         .getState()
-                        .createProductionGroup("Group " + ((groups?.length ?? 0) + 1), group?.id)
+                        .createProductionGroup(trf`Group ${(groups?.length ?? 0) + 1}`, group?.id)
                     }
                   >
                     <FolderPlus size={14} />
-                    <span className="sr-only">Add group</span>
+                    <span className="sr-only">{"" + tr("Add group") + ""}</span>
                   </button>
                   {group ? (
                     <button
                       type="button"
                       className="pool-production-key"
-                      aria-label={"Delete group " + name}
-                      title="Delete group; keep its recipes and subgroups."
+                      aria-label={trf`Delete group ${name}`} data-ui-label={"Delete group " + name}
+                      title={tr("Delete group; keep its recipes and subgroups.")}
                       onClick={() => useFactoryStore.getState().dissolveProductionGroup(group.id)}
                     >
                       <Trash2 size={14} />
-                      <span className="sr-only">Delete group</span>
+                      <span className="sr-only">{"" + tr("Delete group") + ""}</span>
                     </button>
                   ) : null}
                 </>
@@ -263,17 +268,17 @@ export function ProductionScopeHeader({
           </div>
             <div className="pool-scope-content">
           {materials.size ? (
-            <section className="pool-scope-materials" aria-label={"Materials for " + name}>
+            <section className="pool-scope-materials" aria-label={trf`Materials for ${name}`} data-ui-label={"Materials for " + name}>
               <div className="pool-material-strip">
                 {["Inputs", "Outputs", "Internal"].map((label, index) => {
                   const entries = visibleMaterials.filter(([, entry]) => direction(entry) === index);
                   if (!entries.length) return null;
-                  return <table className="pool-material-table" key={label} aria-label={label + " for " + name}>
-                    <caption title={index === 2 ? "Made and used within this scope, with no net flow." : undefined}>{label}</caption>
+                  return <table className="pool-material-table" key={label} aria-label={trf`${tr(label)} for ${name}`} data-ui-label={label + " for " + name}>
+                    <caption title={index === 2 ? tr("Made and used within this scope, with no net flow.") : undefined}>{tr(label)}</caption>
                     <tbody><tr>
                       <td><div className="pool-material-columns" style={{ "--pool-material-rule-width": entries.some(([, entry]) => !entry.row) ? "80px" : "22px" } as CSSProperties}>
                 {entries.map(([key, { resource, row, input, output }]) => {
-                  const material = resource.displayName ?? resource.id;
+                  const material = resourceName(resource);
                   const net = output - input;
                   const sign = Math.sign(net);
                   const rate = formatPoolSignedRate(sign ? Math.abs(net) : 0, resource.kind, sign);
@@ -287,16 +292,16 @@ export function ProductionScopeHeader({
                     }}>
                     {renderResource(resource)}
                       <span className={"pool-material-rate " + (sign < 0 ? "pool-flow-input" : sign > 0 ? "pool-flow-output" : "pool-flow-internal")}
-                        aria-label={material + ": " + (sign < 0 ? "net input " : sign > 0 ? "net output " : "no net flow ") + formatSlotRateBare(Math.abs(net), resource.kind) + unit}
-                        title={"Input: " + formatSlotRateBare(input, resource.kind) + unit + "; output: " + formatSlotRateBare(output, resource.kind) + unit}>
+                        aria-label={material + ": " + (sign < 0 ? tr("net input ") : sign > 0 ? tr("net output ") : tr("no net flow ")) + formatSlotRateBare(Math.abs(net), resource.kind) + unit} data-ui-label={material + ": " + (sign < 0 ? "net input " : sign > 0 ? "net output " : "no net flow ") + formatSlotRateBare(Math.abs(net), resource.kind) + unit}
+                        title={tr("Input: ") + formatSlotRateBare(input, resource.kind) + unit + tr("; output: ") + formatSlotRateBare(output, resource.kind) + unit}>
                         <strong>{rate}</strong><small>{unit}</small>
                       </span>
                     {row ? <button type="button" className="pool-material-balance"
-                      aria-label={"Balance " + material + " in " + name} aria-pressed={!row.rule}
+                      aria-label={trf`Balance ${material} in ${name}`} data-ui-label={"Balance " + material + " in " + name} aria-pressed={!row.rule}
                       title={materialRuleHelp(row.rule, Boolean(group))} disabled={readOnly}
                       onClick={() => useFactoryStore.getState().setPoolResourceRule(group?.id, row.key, row.rule ? undefined : group ? "share" : "import")}>
                       <Scale aria-hidden />
-                    </button> : <span className="pool-material-inherited" title="This total includes a child group's local material. Change its rule in that group.">Within groups</span>}
+                    </button> : <span className="pool-material-inherited" title={tr("This total includes a child group's local material. Change its rule in that group.")}>{"" + tr("Within groups") + ""}</span>}
                   </div>;
                 })}
                       </div></td>

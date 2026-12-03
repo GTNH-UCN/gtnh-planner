@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 import { focusDropdownFilter } from "@/lib/dropdown-focus";
 
@@ -47,6 +49,8 @@ export function MinecraftSelect({
   wideMenu?: boolean;
   tooltipContent?: ReactNode | (() => ReactNode);
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [isOpen, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,7 +98,7 @@ export function MinecraftSelect({
           }
         }}
         title={tooltipContent ? undefined : title}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel} data-ui-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         className="flex h-6 w-full min-w-0 items-center gap-1 border border-[var(--mc-33)] bg-[var(--mc-85)] px-1.5 text-[12px] font-bold leading-4 text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-100),inset_-1px_-1px_0_var(--mc-54)] outline-none focus:border-cyan-700 disabled:cursor-not-allowed disabled:text-[var(--mc-33)]"
@@ -108,7 +112,7 @@ export function MinecraftSelect({
       {isOpen ? (
         <div
           role="listbox"
-          aria-label={ariaLabel}
+          aria-label={ariaLabel} data-ui-label={ariaLabel}
           // "nowheel" keeps React Flow from zooming the canvas while the
           // option list scrolls; its native wheel handler runs before React's.
           className={[
@@ -140,15 +144,15 @@ export function MinecraftSelect({
                     setOpen(false);
                   }
                 }}
-                placeholder="Filter..."
-                aria-label={ariaLabel ? `Filter ${ariaLabel}` : "Filter options"}
+                placeholder={tr("Filter...")}
+                aria-label={ariaLabel ? trf`Filter ${ariaLabel}` : tr("Filter options")} data-ui-label={ariaLabel ? `Filter ${ariaLabel}` : "Filter options"}
                 className="h-6 w-full border border-[var(--mc-33)] bg-[var(--mc-93)] pl-6 pr-1.5 text-[12px] text-[var(--mc-ink)] placeholder:text-[var(--mc-ink)]/50 outline-none focus:border-cyan-700"
               />
             </label>
           ) : null}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {shownOptions.length === 0 ? (
-              <p className="px-1.5 py-1 text-[12px] text-[var(--mc-ink)]/60">No matches.</p>
+              <p className="px-1.5 py-1 text-[12px] text-[var(--mc-ink)]/60">{"" + tr("No matches.") + ""}</p>
             ) : (
               shownOptions.map((option) => {
                 const isSelected = option.key === value;

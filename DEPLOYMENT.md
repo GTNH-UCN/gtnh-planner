@@ -3,13 +3,17 @@
 本仓库是 GTNH Planner / Factory Flow（上游 jackwrichards/gtnh-factory-flow，v4.7.0）的自托管分支，
 为 GTNH 2.9.2 中文客户端数据做二次开发。数据集**不进 git**（见下文「资源包」）。
 
+开发环境、模块入口和验证方式见 [二次开发指南](docs/DEVELOPMENT.md)。本文的主机、路径、
+资源数量与访问方式为已有环境记录，本次文档整理未远程核验生产状态；操作前需在目标机器确认。
+仓库中的 Compose 仅启动 Next.js，不包含数据库或 live 服务。
+
 ## 本地改动（相对上游）
 
-1. **中文搜索修复**：`src/lib/search/text-search.ts` 的 `splitSearchTokens` 原本用
-   `/[^a-z0-9]+/i` 切词，中文物品名会被切成零个词、中文查询也搜不到任何东西。
-   改为 Unicode 分词 `/[^\p{L}\p{N}]+/u`。仓库自带搜索测试全过，另测过中文精确/子串查询。
-2. **Docker 部署**：根目录 `Dockerfile` + `docker-compose.yml`（见下）。
-3. **数据集加工脚本**：`tools/local/`（见「数据集再生管线」）。
+- 默认简体中文界面，可在设置中切换英文；名称来自真实导出，不推断缺失的英文翻译。
+- 中英文、别名、全拼、首字母及错拼检索，候选与评分共用同一索引。
+- 机器家族按注册身份和导出来源匹配，恢复中文数据中丢失的机器与等级，并保留旧标识兼容。
+- 无损、参数化的数据重建和校验工具；保留计算字段，修复 UTF-8 与深层图标引用问题。
+- Docker 自托管配置。实现边界和英文数据补充方式见 [中文化与数据修复](docs/localization-and-dataset.md)。
 
 ## 部署方式（生产）
 
@@ -31,24 +35,54 @@
 
 ## 数据集再生管线（tools/local/）
 
-数据源：用 gtnh-calc-oracle mod 在**中文客户端**启动导出（JVM 参数
-`-Dgtnh.oracle.autorun=true -Dgtnh.oracle.renderIcons=true`），得到 JSON（2.9.2 共 296,839 条）
-与渲染图标目录。然后在 KA-26 上跑 `build-dataset3.ps1`，顺序：
+数据源为真实 GTNH 中文客户端的 oracle 导出 JSON 与渲染图标目录。
+JVM 参数为 `-Dgtnh.oracle.autorun=true -Dgtnh.oracle.renderIcons=true`。
+原始导出保持只读，输出必须是一个尚不存在的新目录。
+以下示例路径是使用者需要准备的输入、输出，不代表 NAS 上已存在：
 
-1. 官方 `normalize-oracle-export`（必须带 `GTNH_RENDERED_ICON_DIR` 指向图标目录，
-   否则不生成图标引用、finalize 还会把图标目录删掉）；
-2. `reformat-strip.mjs`：流式转逐行格式，并**剥掉每条配方的 `runtimeCalculation` 块**
-   （约 727 MB，网页端不消费；不剥的话后续脚本整文件 JSON.parse 会超字符串上限）；
-3. 官方 prune-blank → finalize-icons → resource-index → recipe-index → fluid-alpha → gzip →
-   rebuild-manifest。环境变量：`GTNH_DATASET_VERSION_ID=local-2.9.2`、
-   `NODE_OPTIONS=--max-old-space-size=8192`。
+```bash
+node tools/local/build-dataset.mjs \
+  --oracle /data/original/oracle.json \
+  --rendered-icons /data/original/rendered-icons \
+  --output-root /data/rebuilt/gtnh \
+  --version local-2.9.2 --label 2.9.2
+```
 
-已知坑：
+Windows PowerShell 可使用同等参数包装：
 
-- **finalize 图标改名漏改**：finalize 把图标从 `textures/rendered/` 改名搬到 `textures/icons/`，
-  但漏改 `recipeMapIcons` / `machineHandlerIcons` 与配方内的 `iconPath`（本数据集共 26 万余处），
-  表现为机器标签图标全空白。官方数据集因体积 >450 MB 跳过了 finalize 才没暴露此问题。
-  修复：对成品目录跑 `fix-deep.cjs <数据集目录>`（按资源索引的 kind:id 映射改写，
-  无对应图标的删除该字段走运行时回退）。`fix-map-icons.cjs` 是只修两个图标映射字段的轻量版。
-- **NEI 版式背景图为 0**：oracle 导出未产出 nei-*.png，配方卡用应用的通用背景代替。
-- 应用界面少量文字仍是英文（Power、Takes/Makes 等），属应用本身 i18n，与数据集无关。
+```powershell
+./tools/local/build-dataset3.ps1 `
+  -OraclePath C:\data\original\oracle.json `
+  -RenderedIconsPath C:\data\original\rendered-icons `
+  -OutputRoot C:\data\rebuilt\gtnh
+```
+
+流程为标准化 → 清理空白图标 → 建临时索引 → 修正流体 alpha → 统一图标命名 →
+重建最终索引和分片 → gzip → 完整校验 → manifest → staging 改名。
+`runtimeCalculation` 与未知字段均保留。默认子进程 Node 堆上限 8 GiB，需留足物理内存和磁盘空间；
+保留完整计算数据后，正文体积显著大于旧资源包。
+
+支持从已标准化正文重建：将 `--oracle` 换为 `--dataset`，正文的版本标识必须与参数一致。
+已有 `GTNH_ENGLISH_METADATA_PATH` 会传给标准化步骤，也可使用 `--english-metadata` 显式指定。
+失败保留 staging 并报告路径；未通过验证不会生成最终输出，既有数据集不会被覆盖。
+
+单独验证和打包：
+
+```bash
+node tools/local/validate-dataset.mjs /data/rebuilt/gtnh/local-2.9.2
+node tools/local/pack-dataset.mjs /data/rebuilt/gtnh /data/rebuilt/gtnh-dataset.tar
+```
+
+归档根目录为 `gtnh/`；解压时放在 `public/datasets/` 下即可。
+打包前会验证每个版本及 manifest checksum，完成后原子替换目标归档。
+`reformat-strip.mjs` 保留旧命令入口，但现在是无损转写，不再剥离计算字段。
+`fix-deep.cjs` 与 `fix-map-icons.cjs` 用于已有成品修图并同步 manifest；
+已有成品缺少的计算字段、乱码和机器身份仍需从原始导出重建，不能靠修图恢复。
+
+旧资源包的 287,991 条配方、69,428 个资源与 108,116 个图标是历史统计，
+不能用于判断新导出的完整性。旧包有 16 条配方和 2 个资源出现加工后的替换字符；
+原始导出无此问题。实际重建结果以校验报告为准。
+
+oracle 没有导出的 NEI 背景使用通用背景；未解析的素材提示使用运行时回退图标。
+部署新代码不会自动替换 NAS 的数据挂载。NAS 数据替换、容器重建及上线属于独立维护步骤，
+应先核实准确路径、备份与回滚，再按用户批准的命令执行。

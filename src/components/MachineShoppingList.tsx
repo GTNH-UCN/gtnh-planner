@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { checklistCursorStyle } from "./flow/ChecklistMode";
 
 import { useMemo, useRef, useState, type CSSProperties } from "react";
@@ -54,6 +56,8 @@ const NEUTRAL_CHIP = {
 
 /** One row per board card, using its solved count in Solve and Pool. */
 export function MachineShoppingList() {
+  const localeRevision = useLocaleRevision();
+
   const [powerColumn, setPowerColumn] = useState<"peak" | "average">("peak");
   const project = useFactoryStore((state) => state.project);
   const checklistMode = useFactoryStore((state) => state.checklistMode);
@@ -111,12 +115,12 @@ export function MachineShoppingList() {
         {/* The sheet's head: the title on the left, the two column labels
             over their columns on the right. */}
         <div className="inspector-section-heading -mx-3">
-          <h2>Machines</h2>
+          <h2>{"" + tr("Machines") + ""}</h2>
           <span className="inspector-count">{formatMachineListCount(totalMachines)}</span>
           <span
             className="inspector-rate-selector ml-auto flex justify-end gap-0.5"
             role="group"
-            aria-label="Machine power display"
+            aria-label={tr("Machine power display")} data-ui-label={"Machine power display"}
           >
             {(["peak", "average"] as const).map((value) => (
               <button
@@ -124,10 +128,10 @@ export function MachineShoppingList() {
                 type="button"
                 aria-pressed={powerColumn === value}
                 onClick={() => setPowerColumn(value)}
-                aria-label={value === "peak" ? "Show peak power" : "Show average power"}
+                aria-label={value === "peak" ? tr("Show peak power") : tr("Show average power")} data-ui-label={value === "peak" ? "Show peak power" : "Show average power"}
                 className="px-1 py-0.5"
               >
-                {value === "peak" ? "Peak" : "Average"}
+                {value === "peak" ? tr("Peak") : tr("Average")}
               </button>
             ))}
           </span>
@@ -137,14 +141,14 @@ export function MachineShoppingList() {
             a steam row whenever a steam machine does. */}
         {hasSteam ? (
           <TotalLine
-            label="Steam"
+            label={tr("Steam")}
             peak={{ steamLs: totals.steamLs }}
             average={{ steamLs: totals.avgSteamLs }}
           />
         ) : null}
         {hasEu || hasMade ? (
           <TotalLine
-            label={hasMade ? "Used" : "Total"}
+            label={hasMade ? tr("Used") : tr("Total")}
             peak={{ euT: totals.euT }}
             average={{ euT: totals.avgEuT }}
           />
@@ -152,12 +156,12 @@ export function MachineShoppingList() {
         {hasMade ? (
           <>
             <TotalLine
-              label="Made"
+              label={tr("Made")}
               peak={{ madeEuT: totals.madeEuT }}
               average={{ madeEuT: totals.avgMadeEuT }}
             />
             <TotalLine
-              label="Net"
+              label={tr("Net")}
               peak={{ netEuT: totals.madeEuT - totals.euT }}
               average={{ netEuT: totals.avgMadeEuT - totals.avgEuT }}
             />
@@ -202,9 +206,9 @@ export function MachineShoppingList() {
                 isLast={index === cards.length - 1}
                 label={
                   entry.pressure === "high-pressure"
-                    ? "High pressure"
+                    ? tr("High pressure")
                     : entry.pressure === "bronze"
-                      ? "Bronze"
+                      ? tr("Bronze")
                       : undefined
                 }
                 count={entry.count}
@@ -253,6 +257,8 @@ const COLUMN_CLASS = "w-[80px] shrink-0 whitespace-nowrap text-right tabular-num
  * such figure, so the columns still line up.
  */
 function FigureCell({ figure, className }: { figure?: Figure; className?: string }) {
+  const localeRevision = useLocaleRevision();
+
   const value = figure?.netEuT ?? figure?.madeEuT ?? figure?.euT ?? figure?.steamLs;
   if (value === undefined) {
     return <span className={[COLUMN_CLASS, className ?? ""].join(" ")} />;
@@ -294,6 +300,8 @@ function FigureCell({ figure, className }: { figure?: Figure; className?: string
 
 /** A totals row of the sheet's head: a label, then both columns. */
 function TotalLine({ label, peak, average }: { label: string; peak: Figure; average: Figure }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="flex w-full items-center gap-1.5 text-[13px] font-bold leading-5">
       <span className="min-w-0 flex-1 truncate text-[11px] uppercase tracking-wider text-[var(--mc-ink-muted)]">
@@ -311,10 +319,14 @@ function TotalLine({ label, peak, average }: { label: string; peak: Figure; aver
  * second for steam.
  */
 function EuMark() {
+  const localeRevision = useLocaleRevision();
+
   return <Zap aria-hidden className="mr-0.5 inline h-2.5 w-2.5 -translate-y-px text-amber-400" />;
 }
 
 function SteamMark() {
+  const localeRevision = useLocaleRevision();
+
   // A little grey cloud, filled: steam is a gas, and at ten pixels a solid
   // silhouette reads where an outline or a droplet does not.
   return (
@@ -362,6 +374,8 @@ function ListLine({
   onClick: () => void;
   checklist?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const stalled = state !== "ok";
   // A multiblock's supply is a number, not a tier, so its chip wears the
   // neutral plate; a singleblock's chip is its tier's colour.
@@ -407,16 +421,16 @@ function ListLine({
       <div className="w-max max-w-[280px]">
         {count !== undefined ? (
           <div className="text-[13px] font-semibold text-white">
-            {count}× {count === 1 ? "machine" : "machines"}
+            {count}× {count === 1 ? tr("machine") : tr("machines")}
           </div>
         ) : null}
         <div className="mt-0.5 flex items-center gap-1.5 text-[13px] font-semibold text-white">
           {chip.isMultiblock ? (
-            <span>Supplied {formatCompact(supplyEuT)} EU/t per machine</span>
+            <span>{"" + tr("Supplied") + " "}{formatCompact(supplyEuT)} {"" + tr("EU/t per machine") + ""}</span>
           ) : (
             <>
               {tierBadge}
-              <span>Per machine</span>
+              <span>{"" + tr("Per machine") + ""}</span>
             </>
           )}
         </div>
@@ -429,10 +443,10 @@ function ListLine({
         {peakEuT !== undefined ? (
           <>
             <div className="text-[11px] leading-4 text-slate-300">
-              PEAK <span className="font-bold text-white">{formatPowerValue(powerDisplayFromEuT(peakEuT))} {powerDisplaySuffix()}</span>
+              {"" + tr("PEAK") + " "}<span className="font-bold text-white">{formatPowerValue(powerDisplayFromEuT(peakEuT))} {powerDisplaySuffix()}</span>
             </div>
             <div className="text-[11px] leading-4 text-slate-300">
-              AVG{" "}
+              {"" + tr("AVG") + ""}{" "}
               <span className="font-bold text-white">{formatPowerValue(powerDisplayFromEuT(averageEuT ?? 0))} {powerDisplaySuffix()}</span>
             </div>
           </>
@@ -456,7 +470,7 @@ function ListLine({
       <button
         type="button"
         data-machine-node-id={nodeId}
-        aria-label={nodeId ? `${formatMachineListCount(count ?? 0)}× ${rowName}` : undefined}
+        aria-label={nodeId ? `${formatMachineListCount(count ?? 0)}× ${rowName}` : undefined} data-ui-label={nodeId ? `${formatMachineListCount(count ?? 0)}× ${rowName}` : undefined}
         onClick={onClick}
         aria-pressed={checklist}
         data-checklist-done={checklist}
@@ -535,7 +549,7 @@ function ListLine({
             <span className="flex items-baseline gap-1">
               {stalled ? (
                 <span className={[COLUMN_CLASS, "font-bold text-red-400"].join(" ")}>
-                  {state === "under-powered" ? "LOW!" : "TIER!"}
+                  {state === "under-powered" ? tr("LOW!") : tr("TIER!")}
                 </span>
               ) : (
                 <FigureCell figure={peak} className="text-[13px]" />

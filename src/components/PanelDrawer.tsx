@@ -1,5 +1,7 @@
 "use client";
 
+import { trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { registerPanelPull } from "./flow/panel-pull";
 import { getUiScale } from "@/lib/ui-scale";
@@ -42,6 +44,8 @@ export function PanelDrawer({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const panelRef = useRef<HTMLDivElement | null>(null);
   const scrimRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -263,8 +267,8 @@ export function PanelDrawer({
               }
               onOpen();
             }}
-            title={`Show ${label}`}
-            aria-label={`Show ${label}`}
+            title={trf`Show ${label}`}
+            aria-label={trf`Show ${label}`} data-ui-label={`Show ${label}`}
             className={[
               "absolute top-1/2 flex h-16 w-6 -translate-y-1/2 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)]",
               side === "left" ? "left-0" : "right-0",
@@ -280,6 +284,8 @@ export function PanelDrawer({
 
 /** Which way a column opens: the mark on its rail, its handle and its buttons. */
 export function ChevronIcon({ direction }: { direction: "left" | "right" }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg
       viewBox="0 0 16 16"

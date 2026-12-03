@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import singleblockCatalysts from "./__fixtures__/singleblock-catalysts.json";
+import { applyMachineHandlerToRecipe } from "../../../src/lib/model/recipe-rules.ts";
 
 const scriptPath = fileURLToPath(new URL("./normalize-oracle-export.mjs", import.meta.url));
 
@@ -67,7 +68,12 @@ it("retains real furnace tiers and separates the Ore Washing Plant controller ac
   const washers = dataset.recipes.filter(recipe => recipe.source.recipeMap !== "Furnace");
   expect(washers).toHaveLength(2);
   for (const recipe of washers) {
-    expect(recipe.machineHandlers.find(handler => handler.id === "ore-washing-plant-multiblock")?.kind).toBe("multiblock");
+    const controller = recipe.machineHandlers.find(handler => handler.id === "machine:gregtech:gt.blockmachines@15550");
+    expect(controller?.kind).toBe("multiblock");
+    expect(controller?.legacyIds).toContain("ore-washing-plant-multiblock");
+    expect(applyMachineHandlerToRecipe(recipe, { machineHandlerId: "ore-washing-plant-multiblock" })).toMatchObject({
+      machineType: "Ore Washing Plant", maximumTier: undefined, availableTiers: undefined,
+    });
   }
 });
 

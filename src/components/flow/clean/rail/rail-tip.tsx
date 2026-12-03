@@ -1,5 +1,6 @@
 "use client";
 
+import { subscribeLocale } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import { wheelChangesValues } from "@/lib/device-settings";
 import { useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
@@ -59,6 +60,9 @@ export function hideTip(): void {
     emit();
   }
 }
+
+// 已显示的提示保存着旧文案，切换语言后由下次悬停重新生成。
+subscribeLocale(hideTip);
 
 function enter(id: string, content: () => TipContent, event: ReactPointerEvent) {
   if (event.buttons !== 0) return;

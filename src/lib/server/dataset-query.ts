@@ -44,6 +44,10 @@ import {
 } from "@/lib/datasets/recipe-query";
 import {
   buildSearchVocabulary,
+  buildNameSearchFields,
+  createSearchFieldInterner,
+  searchEntryTokens,
+  searchVocabularyNames,
   buildTextSearchIndex,
   buildTokenSearchIndex,
   matchSearchEntry,
@@ -62,7 +66,7 @@ import {
 type TierFilter = "all" | Exclude<MachineTier, "DEMO">;
 type SearchableResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "tooltip"
+  "kind" | "id" | "displayName" | "localizedNames" | "searchAliases" | "iconPath" | "iconAtlas" | "tooltip"
 > & {
   alternatives?: SearchableResource[];
 };
@@ -195,17 +199,39 @@ const BEE_RECIPE_MAPS = new Set(["Bee Produce"]);
 export type ResourceSourceFilter = "plants" | "bees";
 
 const datasetRoot = path.join(process.cwd(), "public", "datasets", "gtnh");
-const loadedCatalogs = new Map<string, LoadedRecipeIndex>();
-const pendingCatalogLoads = new Map<string, Promise<LoadedRecipeIndex>>();
-const pendingRecipeIndexLoads = new Map<string, Promise<LoadedRecipeIndex>>();
-const loadedRecipeLookupIndexes = new Map<string, LoadedRecipeLookupIndex>();
-const pendingRecipeLookupLoads = new Map<string, Promise<LoadedRecipeLookupIndex>>();
-const loadedShards = new Map<string, Recipe[]>();
-const pendingShardLoads = new Map<string, Promise<Recipe[]>>();
-const pendingRawRecipeIdIndexLoads = new Map<string, Promise<Map<string, number[]>>>();
-const pendingPrewarmLoads = new Map<string, Promise<void>>();
-let manifestCache: DatasetManifest | undefined;
-let manifestCacheStamp: string | undefined;
+interface DatasetQueryCache {
+  loadedCatalogs: Map<string, LoadedRecipeIndex>;
+  pendingCatalogLoads: Map<string, Promise<LoadedRecipeIndex>>;
+  pendingRecipeIndexLoads: Map<string, Promise<LoadedRecipeIndex>>;
+  loadedRecipeLookupIndexes: Map<string, LoadedRecipeLookupIndex>;
+  pendingRecipeLookupLoads: Map<string, Promise<LoadedRecipeLookupIndex>>;
+  loadedShards: Map<string, Recipe[]>;
+  pendingShardLoads: Map<string, Promise<Recipe[]>>;
+  pendingRawRecipeIdIndexLoads: Map<string, Promise<Map<string, number[]>>>;
+  pendingPrewarmLoads: Map<string, Promise<void>>;
+  manifestCache?: DatasetManifest;
+  manifestCacheStamp?: string;
+}
+
+// Next 将 instrumentation 与 API 编译成独立模块，模块内缓存会重复常驻整套索引。
+// 缓存归属同一服务进程；改变缓存结构时更新键版本，避免开发热重载复用旧结构。
+const cacheHost = globalThis as typeof globalThis & { __gtnhDatasetQueryCachesV1?: Map<string, DatasetQueryCache> };
+const rootCaches = cacheHost.__gtnhDatasetQueryCachesV1 ??= new Map<string, DatasetQueryCache>();
+const datasetCache: DatasetQueryCache = rootCaches.get(datasetRoot) ?? {
+  loadedCatalogs: new Map(),
+  pendingCatalogLoads: new Map(),
+  pendingRecipeIndexLoads: new Map(),
+  loadedRecipeLookupIndexes: new Map(),
+  pendingRecipeLookupLoads: new Map(),
+  loadedShards: new Map(),
+  pendingShardLoads: new Map(),
+  pendingRawRecipeIdIndexLoads: new Map(),
+  pendingPrewarmLoads: new Map(),
+};
+rootCaches.set(datasetRoot, datasetCache);
+const { loadedCatalogs, pendingCatalogLoads, pendingRecipeIndexLoads, loadedRecipeLookupIndexes,
+  pendingRecipeLookupLoads, loadedShards, pendingShardLoads, pendingRawRecipeIdIndexLoads,
+  pendingPrewarmLoads } = datasetCache;
 const gunzipAsync = promisify(gunzip);
 const maxLoadedShardCount = positiveIntEnv("GTNH_MAX_LOADED_RECIPE_SHARDS", 8);
 const maxHydratedRecipeSummaryCount = positiveIntEnv("GTNH_MAX_HYDRATED_RECIPE_SUMMARIES", 8000);
@@ -1146,7 +1172,9 @@ function scoreRecipeCandidates(
     if (narrowedSet && !narrowedSet.has(recipeIndex)) {
       continue;
     }
-    const score = matchSearchTokens(query, searchIndex.tokensByEntry[recipeIndex] ?? [], options);
+    const score = searchIndex.fieldsByEntry?.[recipeIndex]
+      ? matchSearchEntry(query, searchIndex.fieldsByEntry[recipeIndex], options)
+      : matchSearchTokens(query, searchIndex.tokensByEntry[recipeIndex] ?? [], options);
     if (score !== undefined) {
       matches.push({ recipeIndex, score, iconScore: 0 });
     }
@@ -1163,7 +1191,9 @@ function scoreRecipeIndexes(
 ): RankedRecipe[] {
   const matches: RankedRecipe[] = [];
   for (const recipeIndex of recipeIndexes) {
-    const score = matchSearchTokens(query, searchIndex.tokensByEntry[recipeIndex] ?? [], options);
+    const score = searchIndex.fieldsByEntry?.[recipeIndex]
+      ? matchSearchEntry(query, searchIndex.fieldsByEntry[recipeIndex], options)
+      : matchSearchTokens(query, searchIndex.tokensByEntry[recipeIndex] ?? [], options);
     if (score !== undefined) {
       matches.push({ recipeIndex, score, iconScore: 0 });
     }
@@ -1733,13 +1763,13 @@ async function loadManifest(): Promise<DatasetManifest> {
   const manifestPath = path.join(datasetRoot, "datasets.manifest.json");
   const stat = await fs.stat(manifestPath);
   const stamp = `${stat.mtimeMs}:${stat.size}`;
-  if (manifestCache && manifestCacheStamp === stamp) {
-    return manifestCache;
+  if (datasetCache.manifestCache && datasetCache.manifestCacheStamp === stamp) {
+    return datasetCache.manifestCache;
   }
 
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8")) as DatasetManifest;
-  manifestCache = manifest;
-  manifestCacheStamp = stamp;
+  datasetCache.manifestCache = manifest;
+  datasetCache.manifestCacheStamp = stamp;
   return manifest;
 }
 
@@ -2050,6 +2080,7 @@ function hydrateRecipeSummary(recipe: RecipeSummary, catalog: LoadedRecipeIndex)
   return {
     ...recipe,
     machineType: enrichedRecipe.machineType,
+    machineDisplayName: enrichedRecipe.machineDisplayName,
     minimumTier: enrichedRecipe.minimumTier,
     eut: enrichedRecipe.eut,
     machineConfigControls: hydrateMachineConfigControls(
@@ -2082,6 +2113,8 @@ function hydrateResource<T extends ResourceAmount>(
   return {
     ...resource,
     displayName: resource.displayName ?? indexed.displayName,
+    localizedNames: resource.localizedNames ?? indexed.localizedNames,
+    searchAliases: resource.searchAliases ?? indexed.searchAliases,
     iconPath: resource.iconPath ?? indexed.iconPath,
     iconAtlas: resource.iconAtlas ?? indexed.iconAtlas,
     dominantColor:
@@ -2299,6 +2332,7 @@ function toRecipeSummary(
     category: enrichedRecipe.category,
     recipeMap: enrichedRecipe.source?.recipeMap ?? enrichedRecipe.machineType,
     machineType: enrichedRecipe.machineType,
+    machineDisplayName: enrichedRecipe.machineDisplayName,
     minimumTier: enrichedRecipe.minimumTier,
     durationTicks: enrichedRecipe.durationTicks,
     eut: enrichedRecipe.eut,
@@ -2784,16 +2818,11 @@ function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes
 
   const fields: SearchEntryFields[] = [];
   const tokensByEntry: string[][] = [];
+  const internFields = createSearchFieldInterner();
   const sortedResourceIndexes = catalog.resourceIndex
     .map((resource, index) => {
-      fields[index] = resourceSearchFields(resource);
-      tokensByEntry[index] = [
-        ...new Set([
-          ...(fields[index].name ?? []),
-          ...(fields[index].id ?? []),
-          ...(fields[index].text ?? []),
-        ]),
-      ];
+      fields[index] = internFields(resourceSearchFields(resource));
+      tokensByEntry[index] = searchEntryTokens(fields[index]);
       return index;
     })
     .filter((index) => {
@@ -2819,7 +2848,7 @@ function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes
       sortedResourceIndexes
         .map((index) => catalog.resourceIndex[index])
         .filter((resource) => resource && !isOreDictionaryResource(resource))
-        .map((resource) => resource.displayName ?? ""),
+        .flatMap(searchVocabularyNames),
     ),
   };
   catalog.resourceIndexes = resourceIndexes;
@@ -2827,12 +2856,7 @@ function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes
 }
 
 function resourceSearchFields(resource: DatasetResourceIndexEntry): SearchEntryFields {
-  return {
-    nameText: normalizeText(resource.displayName ?? resource.id),
-    name: splitSearchTokens(resource.displayName ?? ""),
-    id: splitSearchTokens(`${resource.id} ${(resource.oreDictionary ?? []).join(" ")}`),
-    text: splitSearchTokens((resource.tooltip ?? []).join(" ")),
-  };
+  return buildNameSearchFields(resource);
 }
 
 function addRecipeIndex(index: Map<string, number[]>, key: string, recipeIndex: number) {
@@ -2893,6 +2917,11 @@ function resourceSearchTerms(
   return [
     resource.displayName,
     indexed?.displayName,
+    ...Object.values(resource.localizedNames ?? {}),
+    ...(resource.searchAliases ?? []),
+    ...Object.values(indexed?.localizedNames ?? {}),
+    ...(indexed?.searchAliases ?? []),
+    ...(indexed?.oreDictionary ?? []).map((name) => name.replace(/([a-z])([A-Z])/g, "$1 $2")),
     resource.id,
     resource.kind,
     ...(resource.tooltip ?? []),
@@ -3027,6 +3056,8 @@ function hydrateRecipeMapIconResource(
     kind: resource.kind,
     id: resource.id,
     displayName: resource.displayName ?? indexed?.displayName,
+    localizedNames: resource.localizedNames ?? indexed?.localizedNames,
+    searchAliases: resource.searchAliases ?? indexed?.searchAliases,
     iconPath: resource.iconPath ?? indexed?.iconPath,
     iconAtlas: resource.iconAtlas ?? indexed?.iconAtlas,
     dominantColor:

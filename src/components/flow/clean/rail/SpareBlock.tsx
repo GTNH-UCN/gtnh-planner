@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   useRef,
   useState,
@@ -46,7 +48,7 @@ function inkOf(spare: SpareView): string {
 /** Whether two places share a name (then the machine says which). */
 function labelOf(spare: SpareView, b: SpareBearerView, here: string | undefined): string {
   const same = spare.bearers.filter((o) => o.name === b.name).length;
-  return `${same > 1 ? b.machine : b.name}${b.key === here ? " (here)" : ""}`;
+  return `${same > 1 ? b.machine : b.name}${b.key === here ? tr(" (here)") : ""}`;
 }
 
 function amountOf(b: SpareBearerView, share: number): string {
@@ -72,17 +74,17 @@ function placeTip(spare: SpareView, b: SpareBearerView, share: number, bar: bool
   const choice = spare.bearers.length > 1;
   const unit = rateSuffixForKind(b.resource.kind).trim();
   return {
-    title: `${b.name} at ${b.machine}`,
-    sub: spare.importing ? "Forced input" : "Forced output",
+    title: trf`${b.name} at ${b.machine}`,
+    sub: spare.importing ? tr("Forced input") : tr("Forced output"),
     rows: [
-      [spare.importing ? "Comes in here" : "Ships out here", `${amountOf(b, share)} ${unit}`],
-      ["All of it would be", `${amountOf(b, 1)} ${unit}`],
+      [tr(spare.importing ? "Comes in here" : "Ships out here"), `${amountOf(b, share)} ${unit}`],
+      [tr("All of it would be"), `${amountOf(b, 1)} ${unit}`],
     ],
     notes: [
       {
         text: spare.importing
-          ? "The plan brings this in at a port with no drawer."
-          : "The plan sends this out at a port with no drawer.",
+          ? tr("The plan brings this in at a port with no drawer.")
+          : tr("The plan sends this out at a port with no drawer."),
         tone: "muted",
       },
     ],
@@ -92,14 +94,14 @@ function placeTip(spare: SpareView, b: SpareBearerView, share: number, bar: bool
             {
               input: "left" as const,
               label: bar
-                ? "Fill the bar to here"
+                ? tr("Fill the bar to here")
                 : spare.importing
-                  ? "Bring it all in here"
-                  : "Ship it all out here",
+                  ? tr("Bring it all in here")
+                  : tr("Ship it all out here"),
             },
           ]
         : []),
-      { input: "middle", label: "Go to its card" },
+      { input: "middle", label: tr("Go to its card") },
     ],
   };
 }
@@ -108,17 +110,17 @@ function headTip(spare: SpareView): TipContent {
   const n = spare.bearers.length;
   const name = spare.bearers[0]?.name ?? "";
   return {
-    title: spare.importing ? "Forced inputs" : "Forced outputs",
+    title: spare.importing ? tr("Forced inputs") : tr("Forced outputs"),
     sub: name,
     notes: [
       {
         text: spare.importing
-          ? `The plan has to bring ${name} in, and ${n} places could take it.`
-          : `The plan has ${name} to send out, and ${n} places could ship it.`,
+          ? trf`The plan has to bring ${name} in, and ${n} places could take it.`
+          : trf`The plan has ${name} to send out, and ${n} places could ship it.`,
         tone: "muted",
       },
       {
-        text: "Pull the bars to choose, or Split it evenly. Auto goes back to the plan's own pick.",
+        text: tr("Pull the bars to choose, or Split it evenly. Auto goes back to the plan's own pick."),
         tone: "muted",
       },
     ],
@@ -139,6 +141,8 @@ export function SpareBlock({
   width?: number;
   onHoverPlace?: (index: number | null) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const ink = inkOf(spare);
   const drag = useRef<{
@@ -189,29 +193,26 @@ export function SpareBlock({
           className="rail-spare-title"
           {...tipProps(`spare-head|${spare.key}`, () => headTip(spare))}
         >
-          Forced
-        </span>
+          {"" + tr("Forced") + " "}</span>
         <RailKey
-          label="Split"
+          label={tr("Split")}
           onClick={() => splitSpareEvenly(spare)}
           tip={() => ({
-            title: "Split",
-            actions: [{ input: "left", label: "Share it evenly between them" }],
+            title: tr("Split"),
+            actions: [{ input: "left", label: tr("Share it evenly between them") }],
           })}
         >
-          Split
-        </RailKey>
+          {tr("Split")}</RailKey>
         <RailKey
-          label="Auto"
+          label={tr("Auto")}
           disabled={!spare.custom}
           onClick={() => clearSpare(spare)}
           tip={() => ({
-            title: "Auto",
-            actions: [{ input: "left", label: "Back to the plan's own pick" }],
+            title: tr("Auto"),
+            actions: [{ input: "left", label: tr("Back to the plan's own pick") }],
           })}
         >
-          Auto
-        </RailKey>
+          {tr("Auto")}</RailKey>
       </div>
       {spare.bearers.map((b, i) => {
         const share = shares[i] ?? 0;

@@ -1,5 +1,8 @@
 "use client";
 
+import { powerLabel, powerText } from "@/lib/i18n/power-label";
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import {
@@ -183,6 +186,8 @@ function section0(base: { view: CleanCardView }): SpecialSection {
  * its own solve node (`card#rN`), its ports wearing the section's prefix, and the wires that land on them follow.
  */
 export function useSharedCardModel(data: RecipeNodeData, selected: boolean): SpecialModel {
+  const localeRevision = useLocaleRevision();
+
   const base = useCleanCardModel(data, selected);
   const { projectNode, recipe, result } = data;
   const averageDraw = useWorkspaceView().averageMachineDraw;
@@ -301,19 +306,19 @@ export function useSharedCardModel(data: RecipeNodeData, selected: boolean): Spe
     ? {
         number: stalled ? "TIER!" : formatPowerValue(powerDisplayFromEuT(euT, ownTier)),
         unit: stalled ? "" : powerDisplaySuffix(ownTier),
-        name: "Power",
+        name: tr("Power"),
         stalled,
         title: stalled
-          ? "A recipe on this machine is above its tier."
-          : "What the card's machines draw, every recipe at the machines it needs.",
+          ? tr("A recipe on this machine is above its tier.")
+          : tr("What the card's machines draw, every recipe at the machines it needs."),
       }
     : anySteam
       ? {
           number: formatCompact(litres),
           unit: "L/s",
-          name: "Steam",
+          name: tr("Steam"),
           stalled: false,
-          title: "Steam this machine burns",
+          title: tr("Steam this machine burns"),
         }
       : undefined;
 
@@ -417,6 +422,8 @@ function sectionPower(recipe: Recipe, node: FactoryNode) {
 // ---------------------------------------------------------------- generator
 
 export function usePowerCardModel(data: RecipeNodeData, selected: boolean): SpecialModel {
+  const localeRevision = useLocaleRevision();
+
   const base = useCleanCardModel(data, selected);
   const { projectNode, recipe } = data;
   const info = recipe.power!;
@@ -456,7 +463,7 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
     setPowerSetting(projectNode.id, row.id, String(value));
   };
 
-  const name = recipe.machineType || base.view.name;
+  const name = powerLabel(recipe.machineType || base.view.name);
   const icon = getPowerMachineIcon(info.sourceId);
   const art = getPowerStructureArt(info.sourceId);
   const needed = data.result?.theoreticalMachinesRequired ?? 0;
@@ -477,8 +484,8 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
           label: tier.label,
           fixed: tier.fixed,
           title: tier.fixed
-            ? `Unlocks at ${tier.label}`
-            : `Tier ${tier.label}. Click up, right click down.`,
+            ? trf`Unlocks at ${tier.label}`
+            : trf`Tier ${tier.label}. Click up, right click down.`,
         }
       : undefined,
     sections: [section0(base)],
@@ -499,7 +506,7 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
     glance: base.view.glance,
     chips,
     stripHeight: strip.height,
-    warnings: info.warnings ?? [],
+    warnings: info.warnings?.map(powerText) ?? [],
     selected,
     cannotRun: false,
     unset,
@@ -572,6 +579,8 @@ export function usePowerCardModel(data: RecipeNodeData, selected: boolean): Spec
  * the head (a dashed box in place of the rails until it has one).
  */
 export function useCropCardModel(data: RecipeNodeData, selected: boolean): SpecialModel {
+  const localeRevision = useLocaleRevision();
+
   const base = useCleanCardModel(data, selected);
   const { projectNode, recipe, result } = data;
   const averageDraw = useWorkspaceView().averageMachineDraw;
@@ -629,7 +638,7 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
     };
     return {
       id: CROP_MACHINES_ID,
-      label: farmSetup ? "Industrial Farms" : "Crop Managers",
+      label: farmSetup ? tr("Industrial Farms") : tr("Crop Managers"),
       value: value.toLocaleString(),
       text: String(value),
       pinDefault: true,
@@ -643,10 +652,10 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
     const side = Math.round(Math.sqrt(cropsNhSquarePerTier(setup.tierIndex)));
     return [
       setup.id === CROP_HARVESTER_INDUSTRIAL_FARM_ID
-        ? `One ${tier} seed bed holds ${capacity.toLocaleString()} seeds.`
-        : `One ${tier} Crop Manager reaches ${side} x ${side}, ${cropsNhManagerLayers(setup.subSoil)} layers deep: ` +
-          `${capacity.toLocaleString()} crop sticks with every block planted.`,
-      "Set a number to plant that many full machines.",
+        ? trf`One ${tier} seed bed holds ${capacity.toLocaleString()} seeds.`
+        : trf`One ${tier} Crop Manager reaches ${side} x ${side}, ${cropsNhManagerLayers(setup.subSoil)} layers deep: ` +
+          trf`${capacity.toLocaleString()} crop sticks with every block planted.`,
+      tr("Set a number to plant that many full machines."),
     ];
   })();
   const machinesPinned = machines !== undefined && (pins === undefined ? machines.pinDefault : pins.includes(machines.id));
@@ -685,9 +694,9 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
       ? {
           number: formatPowerValue(powerDisplayFromEuT(drawEuT * drawScale)),
           unit: powerDisplaySuffix(),
-          name: "Power",
+          name: tr("Power"),
           stalled: false,
-          title: "What the harvester draws.",
+          title: tr("What the harvester draws."),
         }
       : undefined;
 
@@ -711,7 +720,7 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
     }
   };
 
-  const name = placeholder ? "Pick a crop..." : base.view.name;
+  const name = placeholder ? tr("Pick a crop...") : base.view.name;
   const hasPicker = base.view.hasPicker && !placeholder;
   const view: SpecialView = {
     kind: "crop",
@@ -770,6 +779,8 @@ export function useHolderCardModel(
   selected: boolean,
   kind: "custom-rate" | "tank",
 ): SpecialModel {
+  const localeRevision = useLocaleRevision();
+
   const base = useCleanCardModel(data, selected);
   const { projectNode, recipe } = data;
   const setCustomRateConfig = useFactoryStore((state) => state.setCustomRateConfig);
@@ -784,7 +795,7 @@ export function useHolderCardModel(
   const counted = kind === "tank" ? undefined : countView(projectNode, needed, plan, { recipe });
   const count = counted?.count;
 
-  const name = kind === "tank" ? FLUID_TANK_NAME : "Custom Rate";
+  const name = kind === "tank" ? FLUID_TANK_NAME : tr("Custom Rate");
   const sockets: SpecialView["sockets"] = empty
     ? {
         take: kind === "tank" ? "TAKE CELL/FLUID" : "DRAIN ANY",
@@ -812,15 +823,15 @@ export function useHolderCardModel(
     const laid = layoutStrip([
       {
         id: "mode",
-        label: "Mode",
+        label: tr("Mode"),
         value: dial.mode === "supply" ? "Supply" : "Request",
-        title: "Which way the card faces.",
+        title: tr("Which way the card faces."),
       },
       {
         id: "rate",
-        label: `Rate (${rateSuffixForKind(factKind).trim() || "/s"})`,
+        label: trf`Rate (${rateSuffixForKind(factKind).trim() || "/s"})`,
         value: shown,
-        title: "The rate it holds.",
+        title: tr("The rate it holds."),
       },
     ]);
     stripHeight = laid.height;
@@ -911,11 +922,11 @@ export function useHolderCardModel(
         ? [
             {
               id: "mode",
-              label: "Mode",
+              label: tr("Mode"),
               value: dial.mode === "supply" ? "Supply" : "Request",
               options: [
-                { key: "supply", label: "Supply" },
-                { key: "request", label: "Request" },
+                { key: "supply", label: tr("Supply") },
+                { key: "request", label: tr("Request") },
               ],
               currentKey: dial.mode,
               flip: () => actions.stepChip("mode", 1),
@@ -928,7 +939,7 @@ export function useHolderCardModel(
             },
             {
               id: "rate",
-              label: "Rate",
+              label: tr("Rate"),
               value: dialRate?.text ?? "1",
               number: dialRate,
               enabled: true,

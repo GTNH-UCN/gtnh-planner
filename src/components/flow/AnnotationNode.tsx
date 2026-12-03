@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   NodeResizer,
   Position,
@@ -188,6 +190,8 @@ function marksStyle(
 }
 
 function AnnotationNodeComponent({ data, selected, width, height }: NodeProps<AnnotationFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { annotation } = data;
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const color = GT_NODE_COLORS[annotation.colorTag ?? DEFAULT_ANNOTATION_COLOR];
@@ -291,6 +295,8 @@ function AnnotationNodeComponent({ data, selected, width, height }: NodeProps<An
 }
 
 function BoxShape({ look }: { look: AnnotationLook }) {
+  const localeRevision = useLocaleRevision();
+
   // The visible frame is inert; four invisible strips along the edges are what
   // take clicks and drags, so the interior stays fully click-through. 24px
   // deep (12 out, 12 in): grabbing "roughly the frame" has to count.
@@ -333,6 +339,8 @@ function BoxShape({ look }: { look: AnnotationLook }) {
  * and the style panel offers the same border dressing a box has.
  */
 function ImageShape({ annotation, look }: { annotation: FactoryAnnotation; look: AnnotationLook }) {
+  const localeRevision = useLocaleRevision();
+
   const [failed, setFailed] = useState(false);
   return (
     <div className="h-full w-full" style={{ pointerEvents: "none" }}>
@@ -351,7 +359,7 @@ function ImageShape({ annotation, look }: { annotation: FactoryAnnotation; look:
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={annotation.imageUrl}
-            alt={annotation.text ?? "Board image"}
+            alt={annotation.text ?? tr("Board image")}
             crossOrigin="anonymous"
             draggable={false}
             className="h-full w-full select-none"
@@ -361,7 +369,7 @@ function ImageShape({ annotation, look }: { annotation: FactoryAnnotation; look:
         ) : (
           <div className="flex h-full w-full items-center justify-center gap-2 bg-[var(--mc-49)] text-[var(--mc-ink)]">
             <ImageOff className="h-5 w-5 opacity-60" />
-            <span className="text-xs opacity-60">image unavailable</span>
+            <span className="text-xs opacity-60">{"" + tr("image unavailable") + ""}</span>
           </div>
         )}
       </div>
@@ -426,6 +434,8 @@ function AnnotationStylePanel({
   annotation: FactoryAnnotation;
   selected: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const deleteAnnotation = useFactoryStore((state) => state.deleteAnnotation);
   const [openMenu, setOpenMenu] = useState<StylePanelMenu | undefined>(undefined);
@@ -486,8 +496,8 @@ function AnnotationStylePanel({
               STYLE_CHIP_CLASS,
               openMenu === "border" ? "bg-[var(--mc-85)] shadow-[inset_2px_2px_0_var(--mc-100)]" : "",
             ].join(" ")}
-            title={`Border style: ${look.border}`}
-            aria-label={`Border style: ${look.border}`}
+            title={trf`Border style: ${look.border}`}
+            aria-label={trf`Border style: ${look.border}`} data-ui-label={`Border style: ${look.border}`}
             aria-expanded={openMenu === "border"}
           >
             {look.border === "none" ? (
@@ -509,8 +519,8 @@ function AnnotationStylePanel({
                 ? "bg-[var(--mc-85)] shadow-[inset_2px_2px_0_var(--mc-100)]"
                 : "",
             ].join(" ")}
-            title="Border colour"
-            aria-label="Border colour"
+            title={tr("Border colour")}
+            aria-label={tr("Border colour")} data-ui-label={"Border colour"}
             aria-expanded={openMenu === "borderColor"}
           >
             <span
@@ -531,8 +541,8 @@ function AnnotationStylePanel({
                     ? "bg-[var(--mc-85)] shadow-[inset_2px_2px_0_var(--mc-100)]"
                     : "",
                 ].join(" ")}
-                title={`Fill: ${SURFACE_WORD[look.surface]}`}
-                aria-label={`Fill: ${SURFACE_WORD[look.surface]}`}
+                title={trf`Fill: ${SURFACE_WORD[look.surface]}`}
+                aria-label={trf`Fill: ${SURFACE_WORD[look.surface]}`} data-ui-label={`Fill: ${SURFACE_WORD[look.surface]}`}
                 aria-expanded={openMenu === "surface"}
               >
                 {look.surface === "none" ? (
@@ -554,8 +564,8 @@ function AnnotationStylePanel({
                     ? "bg-[var(--mc-85)] shadow-[inset_2px_2px_0_var(--mc-100)]"
                     : "",
                 ].join(" ")}
-                title="Fill colour"
-                aria-label="Fill colour"
+                title={tr("Fill colour")}
+                aria-label={tr("Fill colour")} data-ui-label={"Fill colour"}
                 aria-expanded={openMenu === "fillColor"}
               >
                 <span
@@ -580,8 +590,8 @@ function AnnotationStylePanel({
                     ? "bg-[var(--mc-85)] shadow-[inset_2px_2px_0_var(--mc-100)]"
                     : "",
                 ].join(" ")}
-                title={`Marks: ${MARKS_WORD[look.marks]}`}
-                aria-label={`Marks: ${MARKS_WORD[look.marks]}`}
+                title={trf`Marks: ${MARKS_WORD[look.marks]}`}
+                aria-label={trf`Marks: ${MARKS_WORD[look.marks]}`} data-ui-label={`Marks: ${MARKS_WORD[look.marks]}`}
                 aria-expanded={openMenu === "marks"}
               >
                 {look.marks === "none" ? (
@@ -603,8 +613,8 @@ function AnnotationStylePanel({
                 type="button"
                 onClick={() => deleteAnnotation(annotation.id)}
                 className={STYLE_CHIP_CLASS}
-                title="Delete image"
-                aria-label="Delete this image"
+                title={tr("Delete image")}
+                aria-label={tr("Delete this image")} data-ui-label={"Delete this image"}
               >
                 <Trash2 className="h-3.5 w-3.5 text-red-400" />
               </button>
@@ -627,7 +637,7 @@ function AnnotationStylePanel({
                 onClick={() => commitStyle({ border: value })}
                 className={optionChipClass(look.border === value)}
                 title={value}
-                aria-label={`Use ${value === "none" ? "no" : value} border`}
+                aria-label={trf`Use ${value === "none" ? "no" : value} border`} data-ui-label={`Use ${value === "none" ? "no" : value} border`}
               >
                 {value === "none" ? (
                   <Ban className="h-3.5 w-3.5 opacity-60" />
@@ -651,7 +661,7 @@ function AnnotationStylePanel({
                 onClick={() => commitStyle({ fill: value })}
                 className={optionChipClass(look.surface === value)}
                 title={SURFACE_WORD[value]}
-                aria-label={`Use ${value === "none" ? "no" : SURFACE_WORD[value]} fill`}
+                aria-label={trf`Use ${value === "none" ? "no" : SURFACE_WORD[value]} fill`} data-ui-label={`Use ${value === "none" ? "no" : SURFACE_WORD[value]} fill`}
               >
                 {value === "none" ? (
                   <Ban className="h-3.5 w-3.5 opacity-60" />
@@ -675,7 +685,7 @@ function AnnotationStylePanel({
                 onClick={() => commitStyle({ marks: value })}
                 className={optionChipClass(look.marks === value)}
                 title={MARKS_WORD[value]}
-                aria-label={value === "none" ? "Use no marks" : `Use ${MARKS_WORD[value]} marks`}
+                aria-label={value === "none" ? tr("Use no marks") : trf`Use ${MARKS_WORD[value]} marks`} data-ui-label={value === "none" ? "Use no marks" : `Use ${MARKS_WORD[value]} marks`}
               >
                 {value === "none" ? (
                   <Ban className="h-3.5 w-3.5 opacity-60" />
@@ -715,7 +725,7 @@ function AnnotationStylePanel({
                   ].join(" ")}
                   style={{ backgroundColor: entry.color.swatch }}
                   title={entry.tag}
-                  aria-label={`Use ${entry.tag} for the ${openMenu === "borderColor" ? "border" : "fill"}`}
+                  aria-label={trf`Use ${entry.tag} for the ${openMenu === "borderColor" ? "border" : "fill"}`} data-ui-label={`Use ${entry.tag} for the ${openMenu === "borderColor" ? "border" : "fill"}`}
                 />
               ))}
             </div>
@@ -735,8 +745,8 @@ function AnnotationStylePanel({
                         : "border-[var(--mc-15)]",
                     ].join(" ")}
                     style={{ backgroundColor: theme.base, backgroundImage: theme.texture }}
-                    title={`${theme.name} paper`}
-                    aria-label={`Use ${theme.name} paper for the fill`}
+                    title={trf`${theme.name} paper`}
+                    aria-label={trf`Use ${theme.name} paper for the fill`} data-ui-label={`Use ${theme.name} paper for the fill`}
                   />
                 ))}
               </div>
@@ -769,6 +779,8 @@ function ZoneAnnotation({
   look: AnnotationLook;
   selected: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const { screenToFlowPosition } = useReactFlow();
   const [draftPoints, setDraftPoints] = useState<ArrowPoint[]>();
@@ -885,7 +897,7 @@ function ZoneAnnotation({
             <ArrowEndpointHandle
               key={index}
               point={point}
-              label={`Drag corner ${index + 1} of the zone`}
+              label={trf`Drag corner ${index + 1} of the zone`}
               onPointerDown={beginCornerDrag(index)}
             />
           ))
@@ -924,6 +936,8 @@ function ZoneShape({
   /** Double-clicking the outline mints a corner there. */
   onOutlineDoubleClick?: (event: React.MouseEvent) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (points.length < 3) {
     return null;
   }
@@ -1016,6 +1030,8 @@ function ZoneShape({
  * grain is what says "textured" at any patch size.
  */
 function ZoneSurfacePattern({ theme, patternId }: { theme: CanvasTheme; patternId: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <defs>
       <pattern id={patternId} width={GRAIN_TILE} height={GRAIN_TILE} patternUnits="userSpaceOnUse">
@@ -1039,6 +1055,8 @@ function ZoneMarksPattern({
   ink: string;
   patternId: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const cell = BOARD_GRID;
   switch (marks) {
     case "hatch":
@@ -1156,6 +1174,8 @@ function ArrowAnnotation({
   swatch: string;
   selected: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const { screenToFlowPosition } = useReactFlow();
   const [draft, setDraft] = useState<{ from: ArrowPoint; to: ArrowPoint }>();
@@ -1214,12 +1234,12 @@ function ArrowAnnotation({
         <>
           <ArrowEndpointHandle
             point={from}
-            label="Drag the arrow's tail"
+            label={tr("Drag the arrow's tail")}
             onPointerDown={beginEndpointDrag("from")}
           />
           <ArrowEndpointHandle
             point={to}
-            label="Drag the arrow's head"
+            label={tr("Drag the arrow's head")}
             onPointerDown={beginEndpointDrag("to")}
           />
         </>
@@ -1242,10 +1262,12 @@ function ArrowEndpointHandle({
   label: string;
   onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       role="button"
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       title={label}
       onPointerDown={onPointerDown}
       className="nodrag absolute z-10 flex h-8 w-8 cursor-crosshair items-center justify-center"
@@ -1278,6 +1300,8 @@ function ArrowShape({
   height: number;
   swatch: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
   const headLength = 18;
   const headSpread = 0.5;
@@ -1343,6 +1367,8 @@ function TextShape({
   annotation: FactoryAnnotation;
   color: (typeof GT_NODE_COLORS)[keyof typeof GT_NODE_COLORS];
 }) {
+  const localeRevision = useLocaleRevision();
+
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
   const [isEditing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState(annotation.text ?? "");
@@ -1395,7 +1421,7 @@ function TextShape({
         setDraftText(annotation.text ?? "");
         setEditing(true);
       }}
-      title={isEditing ? undefined : "Double-click to edit"}
+      title={isEditing ? undefined : tr("Double-click to edit")}
     >
       {/* Size controls, top right, on hover only: a note is something you read,
           and two buttons parked on every note permanently would be furniture in
@@ -1411,8 +1437,8 @@ function TextShape({
           onPointerDown={(event) => event.stopPropagation()}
           disabled={fontSize <= MIN_ANNOTATION_FONT_SIZE}
           className={ANNOTATION_STEP_BUTTON_CLASS}
-          title="Smaller text"
-          aria-label="Smaller text"
+          title={tr("Smaller text")}
+          aria-label={tr("Smaller text")} data-ui-label={"Smaller text"}
         >
           <span aria-hidden className="block h-[2px] w-[8px] bg-current" />
         </button>
@@ -1425,8 +1451,8 @@ function TextShape({
           onPointerDown={(event) => event.stopPropagation()}
           disabled={fontSize >= MAX_ANNOTATION_FONT_SIZE}
           className={ANNOTATION_STEP_BUTTON_CLASS}
-          title="Bigger text"
-          aria-label="Bigger text"
+          title={tr("Bigger text")}
+          aria-label={tr("Bigger text")} data-ui-label={"Bigger text"}
         >
           <span aria-hidden className="relative block h-[8px] w-[8px]">
             <span className="absolute left-0 top-[3px] block h-[2px] w-[8px] bg-current" />
@@ -1452,7 +1478,7 @@ function TextShape({
         />
       ) : (
         <div className="h-full w-full overflow-hidden whitespace-pre-wrap p-2">
-          {annotation.text?.length ? annotation.text : "Double-click to edit"}
+          {annotation.text?.length ? annotation.text : tr("Double-click to edit")}
         </div>
       )}
     </div>

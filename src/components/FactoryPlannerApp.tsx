@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
   noteRecipesRefreshed,
   noteRecipesRequested,
@@ -70,6 +72,8 @@ import { RecipeBrowser } from "./RecipeBrowser";
 import { FoldGlyph } from "./flow/clean/fold/FoldKey";
 
 export function FactoryPlannerApp() {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const lastResult = useFactoryStore((state) => state.lastResult);
   const workspace = useWorkspaceView();
@@ -157,7 +161,7 @@ export function FactoryPlannerApp() {
           refreshProjectRecipes(refreshed, migration);
         }
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Dataset load failed.";
+        const message = error instanceof Error ? error.message : tr("Dataset load failed.");
         setDatasetError(message);
       }
     },
@@ -270,7 +274,7 @@ export function FactoryPlannerApp() {
           return;
         }
 
-        const message = error instanceof Error ? error.message : "Dataset manifest load failed.";
+        const message = error instanceof Error ? error.message : tr("Dataset manifest load failed.");
         setDatasetError(message);
       }
     }
@@ -401,6 +405,8 @@ function PlacementRevealer() {
 
 /** The board and its plan details, below the shared application bar. Memoised: the workspace around it re-renders when a column folds, never the board. */
 const BoardColumn = memo(function BoardColumn() {
+  const localeRevision = useLocaleRevision();
+
   const covering = useCoveringPage();
   const publicView = useDesignStore((state) => state.publicView);
   // The mod's bar renames in the tab menu and describes in the share box: no identity strip on a desktop board.
@@ -466,6 +472,8 @@ function useCoveringPage(): "welcome" | "shelf" | undefined {
 }
 
 export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: WorkspaceProps) {
+  const localeRevision = useLocaleRevision();
+
   // While Welcome covers the board, the resource column (which reads the
   // hidden board's solve) folds to a blank strip WITHOUT writing the workspace
   // view, so it returns as it was.
@@ -589,10 +597,12 @@ export function ColumnWorkspace({ workspace, onLoadDatasetVersion, header }: Wor
 
 /** The handle on a side column's board-side edge: drag to set its width, double-click for the default. */
 function SidePanelHandle({ panel, edge, fit }: { panel: SidePanel; edge: "left" | "right"; fit: PanelFitState }) {
+  const localeRevision = useLocaleRevision();
+
   const items = panel === "items";
   return (
     <PanelHandle
-      label={items ? "Resize the items list" : "Resize the overview"}
+      label={items ? tr("Resize the items list") : tr("Resize the overview")}
       edge={edge}
       getWidth={() => fit.widthOf(panel)}
       getLimits={() => fit.limitsOf(panel)}
@@ -612,6 +622,8 @@ function SidePanelHandle({ panel, edge, fit }: { panel: SidePanel; edge: "left" 
  * drawer at a time, so opening either closes the other.
  */
 export function CompactWorkspace({ workspace, onLoadDatasetVersion }: WorkspaceProps) {
+  const localeRevision = useLocaleRevision();
+
   // The resource drawer reads the board's books; under a covering page it
   // is not there at all, handle included.
   const covering = useCoveringPage();
@@ -672,6 +684,8 @@ const TASKS_ENABLED = isLiveConfigured();
  * edge, which fires by accident whenever the mouse crosses it.
  */
 function PanelRail({ side, label }: { side: "left" | "right"; label: "Items" | "Resources" }) {
+  const localeRevision = useLocaleRevision();
+
   // The flag follows what the column holds, not which side it sits on.
   const open = () => {
     writeWorkspaceView(label === "Items" ? { leftPanelOpen: true } : { rightPanelOpen: true });
@@ -679,7 +693,7 @@ function PanelRail({ side, label }: { side: "left" | "right"; label: "Items" | "
     if (label === "Items") requestPanelOpen("items");
   };
   // The items column folds to the overview's own strip (the owner: both folded columns look and work the same).
-  if (label === "Items") return <ColumnStrip label="ITEMS" open="Open the items" side={side} onOpen={open} />;
+  if (label === "Items") return <ColumnStrip label={tr("ITEMS")} open="Open the items" side={side} onOpen={open} />;
 
   // One button, the whole rail: a bare chevron at the top and the name
   // running down it. No box, no tooltip; the rail is the thing you click.
@@ -687,7 +701,7 @@ function PanelRail({ side, label }: { side: "left" | "right"; label: "Items" | "
     <button
       type="button"
       onClick={open}
-      aria-label={`Show ${label}`}
+      aria-label={trf`Show ${label}`} data-ui-label={`Show ${label}`}
       className={[
         "flex h-full w-full flex-col items-center gap-2 bg-surface pt-1.5 text-fg-muted transition-colors hover:bg-[#2a2d33]",
         side === "left" ? "border-r border-line" : "border-l border-line",
@@ -725,6 +739,8 @@ function scheduleIdleWork(callback: () => void, timeout: number) {
 }
 
 function ViewerAwareBrowser({ onLoadDatasetVersion }: Pick<WorkspaceProps, "onLoadDatasetVersion">) {
+  const localeRevision = useLocaleRevision();
+
   const readOnly = useFactoryStore(state => state.isReadOnly);
   if (!readOnly) return <RecipeBrowser onLoadDatasetVersion={onLoadDatasetVersion} />;
   return <div className="relative h-full min-h-0 overflow-hidden">

@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { getLocale, setLocale } from "@/lib/i18n";
 import type { MachineListEntry } from "@/lib/model/machine-list";
 import { WorksheetPower } from "./WorksheetPower";
 
-afterEach(cleanup);
+const initialLocale = getLocale();
+// 此处验证功率行为，显式选择英文以保持已有数值和交互断言。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => {
+  cleanup();
+  setLocale(initialLocale);
+});
 
 it.each([false, true])("keeps generator production separate from draw (compact: %s)", (compact) => {
   const machine: MachineListEntry = {

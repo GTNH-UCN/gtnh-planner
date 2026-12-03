@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { create } from "zustand";
 import { ChromeMenu, type ChromeAnchor, type MenuEntry } from "@/components/chrome/ChromeMenu";
 import {
@@ -51,6 +53,8 @@ function close() {
 }
 
 export function AddToTaskMenu() {
+  const localeRevision = useLocaleRevision();
+
   const open = useAddToTask((state) => state.open);
   if (!open || (!open.board && !open.boards) || (open.board && !open.tasks)) return null;
   const { cards } = open;
@@ -58,8 +62,8 @@ export function AddToTaskMenu() {
     const board = open.board;
     const entries: MenuEntry[] = [
       {
-        label: "New task",
-        detail: "in To do",
+        label: tr("New task"),
+        detail: tr("in To do"),
         plus: true,
         onSelect: () => void addCardsToTask(cards, board.id),
       },
@@ -75,7 +79,7 @@ export function AddToTaskMenu() {
       <ChromeMenu
         anchor={open.anchor}
         entries={entries}
-        label="Which task"
+        label={tr("Which task")}
         title={board.name}
         minWidth={180}
         onClose={close}
@@ -95,7 +99,7 @@ export function AddToTaskMenu() {
       },
     })),
     {
-      label: "New task board",
+      label: tr("New task board"),
       ruleAbove: boards.length > 0,
       onSelect: () => void addCardsToTask(cards, undefined),
     },
@@ -104,8 +108,8 @@ export function AddToTaskMenu() {
     <ChromeMenu
       anchor={open.anchor}
       entries={entries}
-      label="Which task board"
-      title="Which task board"
+      label={tr("Which task board")}
+      title={tr("Which task board")}
       minWidth={160}
       onClose={close}
     />

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useEffect, useRef } from "react";
@@ -36,6 +38,8 @@ export const CONTROLS: ReadonlyArray<readonly [string, string]> = [
 
 /** The controls list: a menu-skinned panel under the bar, closed like any dropdown. */
 export function ControlsList({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const ref = useRef<HTMLDivElement>(null);
   const { scrollChangesValues } = useDeviceSettings();
   useDropdownDismiss(true, { refs: [ref], onClose, insideSelector: "[data-menu-anchor]" });
@@ -49,19 +53,19 @@ export function ControlsList({ onClose }: { onClose: () => void }) {
     <div
       ref={ref}
       role="dialog"
-      aria-label="How the board works"
+      aria-label={tr("How the board works")} data-ui-label={"How the board works"}
       tabIndex={-1}
       className="mm mc-controls ui-zoom nodrag nowheel"
       style={{ top: 24, right }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <div className="mm-title">HOW THE BOARD WORKS</div>
+      <div className="mm-title">{"" + tr("HOW THE BOARD WORKS") + ""}</div>
       <div className="mc-controls-grid">
         {CONTROLS.map(([gesture, effect]) => (
           <div key={gesture} className="mc-controls-row">
-            <span className="mc-controls-key">{gesture}</span>
+            <span className="mc-controls-key">{tr(gesture)}</span>
             <span className="mc-controls-effect">
-              {effect === WHEEL_ROW && !scrollChangesValues ? "Zoom" : effect}
+              {effect === WHEEL_ROW && !scrollChangesValues ? tr("Zoom") : tr(effect)}
             </span>
           </div>
         ))}

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { getLocale, setLocale } from "@/lib/i18n";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductionScopeHeader } from "./ProductionGroups";
@@ -104,7 +105,10 @@ function fixture(): FactoryProject {
   };
 }
 
+// 交互测试显式选择英文，默认简体中文由文案和 i18n 测试约束。
+const initialLocale = getLocale();
 beforeEach(() => {
+  setLocale("en-US");
   writeWorkspaceView({ ...DEFAULT_WORKSPACE_VIEW });
   useFactoryStore.setState({ isReadOnly: false, checklistMode: false });
   useFactoryStore.getState().setProject(fixture());
@@ -113,6 +117,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setLocale(initialLocale);
   useFactoryStore.setState({ isReadOnly: false });
 });
 

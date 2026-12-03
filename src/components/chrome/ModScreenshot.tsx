@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 import "./settings.css";
 import "./screenshot.css";
@@ -25,8 +27,8 @@ import { ExportFooter, resolveExportFooterWidth } from "@/components/export/Expo
 
 type Detail = "full" | "glance";
 const DETAILS: ReadonlyArray<{ id: Detail; label: string }> = [
-  { id: "full", label: "Detailed" },
-  { id: "glance", label: "Simple" },
+  { id: "full", get label() { return tr("Detailed"); } },
+  { id: "glance", get label() { return tr("Simple"); } },
 ];
 
 /** What was chosen last, kept while the page is open (the mod keeps it while the game runs). */
@@ -47,6 +49,8 @@ const MARK = "GTNH Planner";
  * By default it is the plan and nothing else, with the small mark every picture carries.
  */
 export function ModScreenshot({ onClose }: { onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const result = useFactoryStore((state) => state.lastResult);
   const activeTabName = useDesignStore(
@@ -57,9 +61,9 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState(chosen.title);
   const [io, setIo] = useState(chosen.io);
   const [taken, setTaken] = useState<{ key: string; capture?: FlowExportCapture; problem?: string }>();
-  const [status, setStatus] = useState<{ text: string; good: boolean }>();
+  const [status, setStatus] = useState<{ kind: "saved" | "save-error" | "copied" | "copy-error"; detail?: string; good: boolean }>();
   const [keeping, setKeeping] = useState(false);
-  const planName = project.name || activeTabName || "My factory";
+  const planName = project.name || activeTabName || tr("My factory");
 
   useEffect(() => {
     chosen = { detail, title, io };
@@ -233,10 +237,10 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
       anchor.download = name;
       anchor.click();
       URL.revokeObjectURL(url);
-      setStatus({ text: `Saved as ${name}`, good: true });
+      setStatus({ kind: "saved", detail: name, good: true });
       playBoardSound("tick");
     } catch (error) {
-      setStatus({ text: `Couldn't save it: ${error instanceof Error ? error.message : "failed"}`, good: false });
+      setStatus({ kind: "save-error", detail: error instanceof Error ? error.message : "failed", good: false });
     } finally {
       setKeeping(false);
     }
@@ -249,10 +253,10 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
     try {
       const blob = await compose();
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      setStatus({ text: "Copied: paste it anywhere", good: true });
+      setStatus({ kind: "copied", good: true });
       playBoardSound("tick");
     } catch (error) {
-      setStatus({ text: `Couldn't copy it: ${error instanceof Error ? error.message : "failed"}`, good: false });
+      setStatus({ kind: "copy-error", detail: error instanceof Error ? error.message : "failed", good: false });
     } finally {
       setKeeping(false);
     }
@@ -267,10 +271,10 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="mx mshot" role="dialog" aria-modal="true" aria-label="Screenshot" data-mod-screenshot="">
+      <div className="mx mshot" role="dialog" aria-modal="true" aria-label={tr("Screenshot")} data-ui-label={"Screenshot"} data-mod-screenshot="">
         <div className="mshot-title">
-          <span>Screenshot</span>
-          <div className="ms-close" role="button" aria-label="Close" onClick={onClose}>
+          <span>{"" + tr("Screenshot") + ""}</span>
+          <div className="ms-close" role="button" aria-label={tr("Close")} data-ui-label={"Close"} onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden fill="currentColor">
               <path d={crossPath()} />
             </svg>
@@ -281,7 +285,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
             {previewUrl && capture && scale > 0 ? (
               <div className="mshot-picture" style={{ width: capture.width * scale }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={previewUrl} alt="Plan picture preview" draggable={false} />
+                <img src={previewUrl} alt={tr("Plan picture preview")} draggable={false} />
                 {footerVisible && layout ? (
                   <div style={{ height: layout.footerHeight * layout.footerScale * scale, overflow: "hidden" }}>
                     <div
@@ -311,13 +315,13 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
                 )}
               </div>
             ) : null}
-            {capturing ? <div className="mshot-note">Taking the picture...</div> : null}
+            {capturing ? <div className="mshot-note">{"" + tr("Taking the picture...") + ""}</div> : null}
             {problem && !capturing ? <div className="mshot-note" data-bad="">{problem}</div> : null}
           </div>
           <div className="mshot-col">
             <div className="mshot-row">
-              <span>Cards</span>
-              <span className="ms-choices" role="radiogroup" aria-label="Cards">
+              <span>{"" + tr("Cards") + ""}</span>
+              <span className="ms-choices" role="radiogroup" aria-label={tr("Cards")} data-ui-label={"Cards"}>
                 {DETAILS.map((entry) => (
                   <span
                     key={entry.id}
@@ -337,21 +341,19 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
                 ))}
               </span>
             </div>
-            <Toggle label="Plan name" on={title} onChange={setTitle} />
-            <Toggle label="Inputs and outputs" on={io} onChange={setIo} />
-            <div className="mshot-size">{pixels ?? "Taking the picture..."}</div>
+            <Toggle label={tr("Plan name")} on={title} onChange={setTitle} />
+            <Toggle label={tr("Inputs and outputs")} on={io} onChange={setIo} />
+            <div className="mshot-size">{pixels ?? tr("Taking the picture...")}</div>
             {status ? (
               <div className="mshot-status" data-good={status.good ? "" : undefined}>
-                {status.text}
+                {status.kind === "saved" ? trf`Saved as ${status.detail}` : status.kind === "copied" ? tr("Copied: paste it anywhere") : status.kind === "save-error" ? trf`Couldn't save it: ${tr(status.detail ?? "failed")}` : trf`Couldn't copy it: ${tr(status.detail ?? "failed")}`}
               </div>
             ) : null}
             <div className="mshot-keys">
               <div className="mb-key mshot-key" role="button" data-off={ready ? undefined : ""} onClick={() => ready && void copy()}>
-                Copy
-              </div>
+                {"" + tr("Copy") + " "}</div>
               <div className="mb-key mshot-key" data-save="" role="button" data-off={ready ? undefined : ""} onClick={() => ready && void save()}>
-                Save
-              </div>
+                {"" + tr("Save") + " "}</div>
             </div>
           </div>
         </div>
@@ -362,12 +364,14 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
 }
 
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (next: boolean) => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="mshot-row"
       role="switch"
       aria-checked={on}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       onClick={() => {
         onChange(!on);
         playBoardSound("tick", { gain: on ? 0.9 : 1.1 });

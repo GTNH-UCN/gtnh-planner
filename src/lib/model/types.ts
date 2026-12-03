@@ -218,6 +218,10 @@ export interface ResourceAmount {
   id: ResourceId;
   amount: number;
   displayName?: string;
+  /** 经同源数据验证的语言名称；缺失时保留原始显示名。 */
+  localizedNames?: Partial<Record<"zh-CN" | "en-US", string>>;
+  /** 仅用于检索的已知别名，不改变资源身份。 */
+  searchAliases?: string[];
   iconPath?: string;
   iconAtlas?: ResourceIconAtlasRef;
   dominantColor?: string;
@@ -232,7 +236,7 @@ export interface ResourceAmount {
 
 export type ResourceAlternative = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
+  "kind" | "id" | "displayName" | "localizedNames" | "searchAliases" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
 > &
   Partial<Pick<ResourceAmount, "amount">>;
 
@@ -318,6 +322,8 @@ export interface MachineProfile {
 
 export interface MachineHandler extends MachineProfile {
   id: string;
+  /** 旧导出中的机器标识，仅用于恢复已有计划的选择。 */
+  legacyIds?: string[];
   label: string;
   kind?: "single" | "multiblock" | "crafting" | "automation";
   machineConfigControls?: MachineConfigControl[];
@@ -374,6 +380,8 @@ export interface Recipe {
     | "custom"
     | "unknown";
   category?: string;
+  /** 本地化机器显示名；machineType 保留计算使用的规范身份。 */
+  machineDisplayName?: string;
   machineType: string;
   minimumTier: MachineTier | string;
   /** The family's highest real machine, carried from the selected handler; see MachineProfile. */

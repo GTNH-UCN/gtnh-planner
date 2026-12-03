@@ -64,7 +64,7 @@ export function MenuPortal({
     <div
       ref={ref}
       role="menu"
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       data-cm=""
       {...{ [KEEP_ATTR]: "" }}
       className={`ui-zoom nodrag nowheel cm ${className ?? ""}`}

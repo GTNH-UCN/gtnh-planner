@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useState } from "react";
@@ -18,6 +20,8 @@ import { SignInPanel } from "./SignInPanel";
  * person picture like the other icon keys (`pictures`).
  */
 export function AccountKey({ pictures = false }: { pictures?: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const { user, isLoading, signOut } = useCommunityUser();
   const me = useLiveSession((state) => state.me);
   const [open, setOpen] = useState<{ kind: "form" | "menu"; anchor: ChromeAnchor }>();
@@ -33,10 +37,10 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
       <>
         <BarKey
           id="account"
-          label={pictures ? undefined : "Sign in"}
+          label={pictures ? undefined : tr("Sign in")}
           icon={pictures}
-          ariaLabel="Sign in"
-          tip="Sign in: your plans are kept in your account, and shared from it"
+          ariaLabel={tr("Sign in")}
+          tip={tr("Sign in: your plans are kept in your account, and shared from it")}
           open={open?.kind === "form"}
           onClick={(event) => toggle("form", event.currentTarget)}
           menuAnchor
@@ -54,9 +58,9 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
       <BarKey
         id="account"
         icon
-        ariaLabel={`Account: ${user.username}`}
-        tip={`Signed in as ${user.username}`}
-        tipSub="Sign out"
+        ariaLabel={trf`Account: ${user.username}`}
+        tip={trf`Signed in as ${user.username}`}
+        tipSub={tr("Sign out")}
         open={open?.kind === "menu"}
         onClick={(event) => toggle("menu", event.currentTarget)}
         menuAnchor
@@ -68,12 +72,12 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
       {open?.kind === "menu" ? (
         <ChromeMenu
           anchor={open.anchor}
-          label="Account"
+          label={tr("Account")}
           minWidth={110}
           align="right"
           entries={[
             { label: user.username, disabled: true, onSelect: () => undefined },
-            { label: "Sign out", ruleAbove: true, onSelect: () => void signOut() },
+            { label: tr("Sign out"), ruleAbove: true, onSelect: () => void signOut() },
           ]}
           onClose={() => setOpen(undefined)}
         />

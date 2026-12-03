@@ -1,11 +1,13 @@
+import { pronunciationTokens, resourceSearchNames, identitySearchText, type SearchNamesResource } from "./name-aliases.mjs";
+
 /**
  * What the search box understands. A typed word widens into weighted variants
  * (its singular, a known nickname, a likely typo, a few related words scored
  * well below a real match), so plurals, nicknames and typos still find things.
  *
- * Pure and dependency free on purpose: the server runs this over the dataset
- * index and the sidebar over the cards on the board, and both must agree on
- * what "matches" means.
+ * The server runs this over the dataset index and the sidebar over the cards
+ * on the board. Both share the same normalization, pronunciation and scoring
+ * rules so that they agree on what "matches" means.
  */
 
 /** A spelling one typed word also stands for. Several tokens = a nickname. */
@@ -43,12 +45,18 @@ export interface SearchQuery {
 export interface SearchEntryFields {
   /** Normalized display name, for whole-phrase bonuses. */
   nameText?: string;
+  /** 同一资源的其他真实语言名称，保持精确名称优先。 */
+  nameTexts?: string[];
   /** Display name tokens. */
   name?: string[];
   /** Registry id, mod id, ore dictionary group. */
   id?: string[];
   /** Tooltip and description lines. */
   text?: string[];
+  /** 无声调全拼及音节，权重低于真实名称。 */
+  pinyin?: string[];
+  /** 首字母至少输入两个字母，只匹配完整值或前缀。 */
+  initials?: string[];
 }
 
 const PLURAL_WEIGHT = 0.96;
@@ -133,7 +141,52 @@ const RELATED_TERMS: Record<string, string[]> = {
 const COMBINING_MARKS = new RegExp("[\\u0300-\\u036f]", "g");
 
 export function normalizeSearchText(value: string): string {
-  return value.normalize("NFKD").replace(COMBINING_MARKS, "").trim().toLowerCase();
+  return value.replace(/[üǖǘǚǜ]/gi, "v").normalize("NFKD").replace(COMBINING_MARKS, "").trim().toLowerCase();
+}
+
+/** 服务端与画布共用的名称、身份和读音字段。 */
+export function buildNameSearchFields(
+  resource: SearchNamesResource & { id: string; oreDictionary?: string[]; tooltip?: string[] },
+): SearchEntryFields {
+  const names = resourceSearchNames(resource);
+  return {
+    nameText: normalizeSearchText(resource.displayName ?? resource.id),
+    nameTexts: names.map(normalizeSearchText),
+    name: [...new Set(names.flatMap(splitSearchTokens))],
+    id: splitSearchTokens(identitySearchText(resource)),
+    text: splitSearchTokens((resource.tooltip ?? []).join(" ")),
+    ...pronunciationTokens(names),
+  };
+}
+
+/** 候选索引必须包含所有可评分字段，不能提前漏掉拼音结果。 */
+export function searchEntryTokens(fields: SearchEntryFields): string[] {
+  return [...new Set([...(fields.name ?? []), ...(fields.id ?? []), ...(fields.text ?? []), ...(fields.pinyin ?? []), ...(fields.initials ?? [])])];
+}
+
+/** 配方大量重复同一物料词；单次建索引内共享字符串，避免数百万份重复副本。 */
+export function createSearchFieldInterner(): (fields: SearchEntryFields) => SearchEntryFields {
+  const words = new Map<string, string>();
+  const intern = (word: string) => {
+    const existing = words.get(word);
+    if (existing !== undefined) return existing;
+    words.set(word, word);
+    return word;
+  };
+  return (fields) => {
+    const shared = { ...fields };
+    for (const key of ["name", "nameTexts", "id", "text", "pinyin", "initials"] as const) {
+      if (fields[key]) shared[key] = fields[key].map(intern);
+    }
+    if (fields.nameText) shared.nameText = intern(fields.nameText);
+    return shared;
+  };
+}
+
+/** 首字母不进入纠错词库，避免短缩写产生大量误猜。 */
+export function searchVocabularyNames(resource: SearchNamesResource): string[] {
+  const names = resourceSearchNames(resource);
+  return [...names, ...pronunciationTokens(names).pinyin, ...(resource.oreDictionary ?? []).map((name) => name.replace(/([a-z])([A-Z])/g, "$1 $2"))];
 }
 
 export function splitSearchTokens(value: string): string[] {
@@ -288,15 +341,11 @@ export function matchSearchEntry(
 
   // The whole line, not the words in it: an exact name beats a name that merely
   // contains every word somewhere.
-  const name = entry.nameText;
-  if (name && query.text) {
-    if (name === query.text) {
-      score += NAME_EQUALS_BONUS;
-    } else if (name.startsWith(query.text)) {
-      score += NAME_STARTS_BONUS;
-    } else if (name.includes(query.text)) {
-      score += NAME_CONTAINS_BONUS;
-    }
+  const names = entry.nameTexts ?? (entry.nameText ? [entry.nameText] : []);
+  if (query.text && names.length) {
+    if (names.some((name) => name === query.text)) score += NAME_EQUALS_BONUS;
+    else if (names.some((name) => name.startsWith(query.text))) score += NAME_STARTS_BONUS;
+    else if (names.some((name) => name.includes(query.text))) score += NAME_CONTAINS_BONUS;
   }
 
   return score;
@@ -349,6 +398,8 @@ function scoreVariant(variant: SearchTermVariant, entry: SearchEntryFields): num
       scoreToken(entry.name, token) * FIELD_WEIGHT.name,
       scoreToken(entry.id, token) * FIELD_WEIGHT.id,
       scoreToken(entry.text, token) * FIELD_WEIGHT.text,
+      token.length >= 2 ? scoreToken(entry.pinyin, token) * 0.6 : 0,
+      token.length >= 2 ? scoreInitials(entry.initials, token) * 0.28 : 0,
     );
     if (precision <= 0) {
       return 0;
@@ -356,6 +407,11 @@ function scoreVariant(variant: SearchTermVariant, entry: SearchEntryFields): num
     weakest = Math.min(weakest, precision);
   }
   return Number.isFinite(weakest) ? weakest : 0;
+}
+
+function scoreInitials(tokens: string[] | undefined, query: string): number {
+  if (tokens?.includes(query)) return EXACT_PRECISION;
+  return tokens?.some((token) => token.startsWith(query)) ? PREFIX_PRECISION : 0;
 }
 
 function scoreToken(tokens: string[] | undefined, token: string): number {

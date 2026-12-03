@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { PIN_RULE_LABEL, PIN_RULE_ORDER, type PinRule } from "@/lib/model/pin-rule";
 import { BoardMenu, MenuRow } from "./BoardMenu";
 import type { MenuAnchor } from "./MenuPortal";
@@ -26,12 +28,14 @@ export function CountRuleMenu({
   onPick: (rule: PinRule) => void;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <BoardMenu
       x={anchor.left}
       y={anchor.bottom + 2}
-      label="Machine count"
-      title="Machine count"
+      label={tr("Machine count")}
+      title={tr("Machine count")}
       onClose={onClose}
     >
       {PIN_RULE_ORDER.map((entry) => (

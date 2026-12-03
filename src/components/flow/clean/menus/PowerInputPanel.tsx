@@ -1,5 +1,9 @@
 "use client";
 
+import { powerLabel } from "@/lib/i18n/power-label";
+
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./menus.css";
 
 import { forwardRef, useMemo, type CSSProperties } from "react";
@@ -14,6 +18,8 @@ const amps = (value: number) => `${compact(value)}A`;
 const seconds = (ticks: number) => `${compact(ticks / 20)} s`;
 
 function Tag({ tier }: { tier: string }) {
+  const localeRevision = useLocaleRevision();
+
   const colors = tierChipColors(tier);
   const style = colors
     ? ({ "--tag-bg": colors.background, "--tag-border": colors.border, "--tag-ink": colors.ink } as CSSProperties)
@@ -28,10 +34,12 @@ function Tag({ tier }: { tier: string }) {
 function overclockText(facts: PowerFacts): string {
   if (facts.overclocks === 0) return "none";
   if (facts.perfect === 0) return String(facts.overclocks);
-  return `${facts.perfect} perfect, ${facts.overclocks - facts.perfect}`;
+  return trf`${facts.perfect} perfect, ${facts.overclocks - facts.perfect}`;
 }
 
 function Box({ label, unit, before, after }: { label: string; unit: string; before: string; after: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="pw-box">
       <span>
@@ -46,6 +54,8 @@ function Box({ label, unit, before, after }: { label: string; unit: string; befo
 
 /** From nothing to the next step: the bar filled to what is supplied, ticks where the draw and the supply are. */
 function Scale({ facts }: { facts: PowerFacts }) {
+  const localeRevision = useLocaleRevision();
+
   const next = facts.nextAmps!;
   const supplied = facts.amps;
   const draw = facts.volt > 0 ? facts.now.eut / facts.volt : 0;
@@ -58,11 +68,9 @@ function Scale({ facts }: { facts: PowerFacts }) {
         0A
       </span>
       <span className="pw-mark" style={{ right: 0, top: 0 }}>
-        {amps(next)} next
-      </span>
+        {amps(next)}{" " + tr("next")}</span>
       <span className="pw-mark" style={{ ...slide(ps), top: 15 }}>
-        {amps(supplied)} supplied
-      </span>
+        {amps(supplied)}{" " + tr("supplied")}</span>
       <div className="pw-bar">
         <div className="pw-fill" style={{ width: `calc((100% - 2px) * ${ps})` }} />
         <i className="pw-tick" style={{ left: `calc(1px + (100% - 2px) * ${ps})`, top: -4, height: 17 }} />
@@ -70,13 +78,14 @@ function Scale({ facts }: { facts: PowerFacts }) {
         <i className="pw-tick" style={{ left: "calc(100% - 2px)", top: -4, height: 17 }} />
       </div>
       <span className="pw-mark" style={{ ...slide(pd), top: 44 }}>
-        {amps(draw)} draw
-      </span>
+        {amps(draw)}{" " + tr("draw")}</span>
     </div>
   );
 }
 
 export function PowerFactsPanel({ facts }: { facts: PowerFacts }) {
+  const localeRevision = useLocaleRevision();
+
   const { now, next } = facts;
   const hatchAmps = facts.amps === 1 ? 1 : 2;
   const hatches = facts.amps / hatchAmps;
@@ -90,16 +99,16 @@ export function PowerFactsPanel({ facts }: { facts: PowerFacts }) {
   ];
   return (
     <div className="pw" data-power-panel="">
-      <div className="pw-title">Power input</div>
+      <div className="pw-title">{"" + tr("Power input") + ""}</div>
       <div className="pw-line">
         <span>
-          {compact(facts.amps)}A ×<Tag tier={facts.tier} />= {compact(facts.volt * facts.amps)} EU/t
+          {compact(facts.amps)}{"" + tr("A ×") + ""}<Tag tier={facts.tier} />= {compact(facts.volt * facts.amps)} EU/t
         </span>
         <span>
           {compact(hatches)}
           <Tag tier={facts.tier} />
-          {facts.amps <= hatchAmps ? "hatch" : "hatches"}
-          <span className="pw-subtle">({hatchAmps}A each)</span>
+          {facts.amps <= hatchAmps ? tr("hatch") : tr("hatches")}
+          <span className="pw-subtle">({hatchAmps}{"" + tr("A each)") + ""}</span>
         </span>
       </div>
       <div className="pw-rule" />
@@ -115,37 +124,39 @@ export function PowerFactsPanel({ facts }: { facts: PowerFacts }) {
       {next && facts.nextAmps !== undefined ? (
         <>
           <div className="pw-line">
-            <span>Next improvement</span>
+            <span>{"" + tr("Next improvement") + ""}</span>
             <span>
               +{amps(facts.nextAmps - facts.amps)}
               <Tag tier={facts.tier} />
             </span>
           </div>
           <div className="pw-boxes">
-            <Box label="Output" unit="recipes/s" before={compact(now.runsPerSecond)} after={compact(next.runsPerSecond)} />
-            <Box label="Time" unit="per recipe" before={seconds(now.duration)} after={seconds(next.duration)} />
-            <Box label="Draw" unit="EU/t" before={compact(now.eut)} after={compact(next.eut)} />
+            <Box label={tr("Output")} unit="recipes/s" before={compact(now.runsPerSecond)} after={compact(next.runsPerSecond)} />
+            <Box label={tr("Time")} unit="per recipe" before={seconds(now.duration)} after={seconds(next.duration)} />
+            <Box label={tr("Draw")} unit="EU/t" before={compact(now.eut)} after={compact(next.eut)} />
           </div>
           <Scale facts={facts} />
         </>
       ) : (
         <div className="pw-line">
-          <span>Next improvement</span>
-          <span className="pw-subtle">none: more amps buy nothing</span>
+          <span>{"" + tr("Next improvement") + ""}</span>
+          <span className="pw-subtle">{"" + tr("none: more amps buy nothing") + ""}</span>
         </div>
       )}
       <div className="pw-rule" />
       <div className="pw-line">
-        <span className="pw-subtle">Demand for this card</span>
+        <span className="pw-subtle">{"" + tr("Demand for this card") + ""}</span>
         <span>{compact(facts.demand)} EU/t</span>
       </div>
-      <div className="pw-subtle">{facts.shared ? "All recipes, across the required machines." : "Across the required machines."}</div>
+      <div className="pw-subtle">{facts.shared ? tr("All recipes, across the required machines.") : tr("Across the required machines.")}</div>
     </div>
   );
 }
 
 /** What the mouse does on the amps and tier chips; the section for the chip under the mouse is marked. */
 export function PowerGuide({ part }: { part?: "amps" | "tier" | "power" }) {
+  const localeRevision = useLocaleRevision();
+
   const amp: Array<[string, string]> = [
     ["Type amps", "Click"],
     ["-1", "Right click"],
@@ -179,6 +190,8 @@ export function PowerGuide({ part }: { part?: "amps" | "tier" | "power" }) {
 /** The panel for a card, read from the store: it re-reads on every solve. */
 export const PowerInputPanel = forwardRef<HTMLDivElement, { nodeId: string; part?: "amps" | "tier" | "power"; style?: CSSProperties }>(
   function PowerInputPanel({ nodeId, part, style }, ref) {
+  const localeRevision = useLocaleRevision();
+
     const project = useFactoryStore((state) => state.project);
     const lastResult = useFactoryStore((state) => state.lastResult);
     const node = project.nodes.find((entry) => entry.id === nodeId);

@@ -174,7 +174,7 @@ describe("findDeathSpirals", () => {
     const { spirals } = findDeathSpirals(proj, result);
     expect(spirals).toHaveLength(1);
     expect(spirals[0]!.machineIds).toEqual(["M"]);
-    expect(describeDeathSpiral(spirals[0]!).title).toBe("This loop cannot start itself");
+    expect(describeDeathSpiral(spirals[0]!).title).toBe("此循环无法自行启动");
   });
 
   it("leaves a ring alone when you switched one of them off", () => {
@@ -236,7 +236,7 @@ describe("findDeathSpirals", () => {
     expect(spirals[0]!.deadFeeders[0]!.name).toBe("Machine r-feed");
 
     const story = describeDeathSpiral(spirals[0]!);
-    expect(story.title).toBe("This loop is waiting on its supplier");
+    expect(story.title).toBe("此循环正在等待外部供应");
     expect(story.fix).toContain("Machine r-feed");
     expect(story.fix).toContain("its own card says why");
   });

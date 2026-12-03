@@ -62,11 +62,9 @@ export default function Home() {
       <noscript>
         <h1>GTNH Planner</h1>
         <p>
-          A free factory planner and recipe calculator for GregTech: New
-          Horizons. Draw production chains on an interactive flowchart with
-          full recipe data for GTNH 2.9, balance machine ratios,
-          compute power and throughput, and share plans with the community.
-          The planner needs JavaScript to run.
+          免费的 GregTech: New Horizons 工厂规划与配方计算工具。使用 GTNH 2.9
+          完整配方数据，在交互式流程图上规划生产链、平衡机器比例、计算电力与吞吐量，
+          并与社区分享计划。规划器需要启用 JavaScript。
         </p>
       </noscript>
     </>

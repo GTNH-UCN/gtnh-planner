@@ -237,6 +237,8 @@ export function calculateThroughput(
       warnings: [
         powerStall ? describePowerStall(powerStall) : undefined,
         runtimeCalculationWarning(effectiveRecipe, node),
+        effectiveRecipe.machineProfile?.notes === "Machine-specific modifiers are not verified for this export."
+          ? effectiveRecipe.machineProfile.notes : undefined,
       ].filter((warning): warning is string => Boolean(warning)),
     };
   }

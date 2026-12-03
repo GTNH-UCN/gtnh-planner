@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { setLocale } from "@/lib/i18n";
+import { beforeEach, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { setSpillHover, useSpillHover } from "./interaction/spill-hover";
 import { ReactFlowProvider } from "@xyflow/react";
@@ -656,3 +657,7 @@ it("lays strip chips out on whole-cell rows inside the card", () => {
   }
   expect(layoutStrip([]).height).toBe(0);
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

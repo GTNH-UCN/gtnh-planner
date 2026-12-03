@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState, type MouseEvent, type WheelEvent } from "react";
 import { startPromptClock } from "../../virtual/prompt-phase";
 import { formatSlotRateBare } from "../../flow-explainers";
@@ -42,6 +44,8 @@ export function PortRateControls({
   unset: boolean;
   wasClick: (event: MouseEvent) => boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [draft, setDraft] = useState<string>();
   const cancelled = useRef(false);
   const kind = p.port.kind;
@@ -116,7 +120,7 @@ export function PortRateControls({
         data-wheel-value=""
         data-side={p.side}
         data-mode={pinned ? "exact" : "any"}
-        aria-label={pinned ? "Rate set: exactly" : "Rate: any"}
+        aria-label={pinned ? tr("Rate set: exactly") : tr("Rate: any")} data-ui-label={pinned ? "Rate set: exactly" : "Rate: any"}
         {...tipAttrs(openKeyTip(p, pinned))}
         onClick={(event) => {
           event.stopPropagation();
@@ -153,7 +157,7 @@ export function PortRateControls({
           <input
             autoFocus
             value={draft}
-            aria-label={`Rate of ${p.name}`}
+            aria-label={trf`Rate of ${p.name}`} data-ui-label={`Rate of ${p.name}`}
             className="nodrag"
             onChange={(event) => setDraft(event.target.value)}
             onBlur={commit}
@@ -172,7 +176,7 @@ export function PortRateControls({
         ) : pinned ? (
           formatSlotRateBare(p.rate!, kind)
         ) : (
-          "Set"
+          tr("Set")
         )}
       </div>
     </>

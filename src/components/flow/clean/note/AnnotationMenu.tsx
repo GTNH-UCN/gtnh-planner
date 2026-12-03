@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useState } from "react";
 import { BoardMenu, MenuLine, MenuRow } from "../menus/BoardMenu";
 import { GT_NODE_COLORS } from "../../node-colors";
@@ -28,6 +30,8 @@ export function AnnotationMenu({
   y: number;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [view, setView] = useState<View>("main");
   const patch = (change: Partial<FactoryAnnotation>) => () => {
     useFactoryStore.getState().updateAnnotation(annotation.id, change);
@@ -43,7 +47,7 @@ export function AnnotationMenu({
   if (view === "colour") {
     const current = annotation.colorTag ?? "yellow";
     return (
-      <BoardMenu x={x} y={y} label="Colour" title="Colour" onClose={onClose}>
+      <BoardMenu x={x} y={y} label={tr("Colour")} title={tr("Colour")} onClose={onClose}>
         {NOTE_COLOR_MENU.map(([tag, name]) => (
           <MenuRow key={tag} label={name} swatch={GT_NODE_COLORS[tag]?.swatch} checked={tag === current} onClick={patch(recolour(annotation, tag))} />
         ))}
@@ -80,8 +84,8 @@ export function AnnotationMenu({
           : null}
         {view === "heads" ? (
           <>
-            <MenuRow label="One end" checked={!arrowLook.both} onClick={patch({ arrowHeads: "end" })} />
-            <MenuRow label="Both ends" checked={arrowLook.both} onClick={patch({ arrowHeads: "both" })} />
+            <MenuRow label={tr("One end")} checked={!arrowLook.both} onClick={patch({ arrowHeads: "end" })} />
+            <MenuRow label={tr("Both ends")} checked={arrowLook.both} onClick={patch({ arrowHeads: "both" })} />
           </>
         ) : null}
       </BoardMenu>
@@ -89,23 +93,23 @@ export function AnnotationMenu({
   }
 
   return (
-    <BoardMenu x={x} y={y} label={arrow ? "Arrow" : "Box"} onClose={onClose}>
-      <MenuRow label="Colour..." onClick={() => setView("colour")} />
+    <BoardMenu x={x} y={y} label={arrow ? tr("Arrow") : tr("Box")} onClose={onClose}>
+      <MenuRow label={tr("Colour...")} onClick={() => setView("colour")} />
       {arrow ? (
         <>
-          <MenuRow label="Thickness..." onClick={() => setView("thickness")} />
-          <MenuRow label="Heads..." onClick={() => setView("heads")} />
+          <MenuRow label={tr("Thickness...")} onClick={() => setView("thickness")} />
+          <MenuRow label={tr("Heads...")} onClick={() => setView("heads")} />
         </>
       ) : (
         <>
-          <MenuRow label="Fill..." onClick={() => setView("fill")} />
-          <MenuRow label="Border..." onClick={() => setView("border")} />
-          <MenuRow label="Marks..." onClick={() => setView("marks")} />
+          <MenuRow label={tr("Fill...")} onClick={() => setView("fill")} />
+          <MenuRow label={tr("Border...")} onClick={() => setView("border")} />
+          <MenuRow label={tr("Marks...")} onClick={() => setView("marks")} />
         </>
       )}
       <MenuLine />
       <MenuRow
-        label={arrow ? "Delete arrow" : annotation.kind === "zone" ? "Delete zone" : "Delete box"}
+        label={arrow ? tr("Delete arrow") : annotation.kind === "zone" ? tr("Delete zone") : tr("Delete box")}
         danger
         onClick={() => {
           useFactoryStore.getState().deleteAnnotation(annotation.id);

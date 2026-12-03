@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   getAlternativeCycleFaces,
@@ -11,13 +13,7 @@ import {
 import { Zap } from "lucide-react";
 import type { ResourceAmount, ResourceIconAtlasRef, ResourceKind } from "@/lib/model/types";
 import { NEI_TEXTURES } from "@/lib/nei-renderer/theme/textures";
-import {
-  formatNumberWithThousands,
-  resourceLabel,
-  isOreDictionaryResource,
-  stripOreDictionaryPrefix,
-  trimTrailingDecimalZeros,
-} from "@/lib/model/resources";
+import { formatNumberWithThousands, isOreDictionaryResource, stripOreDictionaryPrefix, trimTrailingDecimalZeros } from "@/lib/model/resources";
 import { isProgrammedCircuitResource } from "@/lib/model/programmed-circuit";
 import { MinecraftTooltip } from "./MinecraftTooltip";
 import { getSpriteFitScale, spriteFitStyle } from "./sprite-fit";
@@ -82,6 +78,8 @@ function ResourceIconComponent({
   showConsumedState = true,
   alternativeState,
 }: ResourceIconProps) {
+  const localeRevision = useLocaleRevision();
+
   // Artwork deliberately exceeds its clipped slot. Every art renderer below
   // must opt out of flex shrinking: Firefox shrinks percentage-sized <img>
   // widths where Chromium keeps their aspect-ratio minimum; atlas spans shrink
@@ -115,11 +113,10 @@ function ResourceIconComponent({
       {/* Circuits get no "NC" marker: they are a machine setting, never consumed. */}
       {showConsumedState && resource?.consumed === false && !isProgrammedCircuitResource(resource) ? (
         <span
-          title="Not consumed"
+          title={tr("Not consumed")}
           className="absolute left-0 top-0 font-mono text-[8px] font-black leading-none text-[#ffff55] drop-shadow-[1px_1px_0_#000]"
         >
-          NC
-        </span>
+          {"" + tr("NC") + " "}</span>
       ) : null}
 
       {resource && alternativeState === "locked" && shouldShowAlternativeMarker(resource) ? (
@@ -293,6 +290,8 @@ function isOreDictionaryNoiseLine(line: string): boolean {
 // Only this leaf subscribes to the clock. Names, amounts, handles, wire colors
 // and the solver never see a preview face. Concrete resources stay still.
 function CategoryIconImage(props: { resource?: DisplayResourceAmount; iconPixelSize?: number }) {
+  const localeRevision = useLocaleRevision();
+
   const faces = props.resource && isOreDictionaryResource(props.resource)
     ? getAlternativeCycleFaces(props.resource).filter((face) => face.iconPath || face.iconAtlas)
     : [];
@@ -328,6 +327,8 @@ function CyclingCategoryIcon({ faces, iconPixelSize }: {
   faces: AlternativeCycleFace[];
   iconPixelSize?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const ref = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
@@ -361,6 +362,8 @@ function CategoryIconTransition({ face, iconPixelSize }: {
   face: AlternativeCycleFace;
   iconPixelSize?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [frames, setFrames] = useState<{
     faces: [AlternativeCycleFace, AlternativeCycleFace?];
     shown: 0 | 1;
@@ -412,6 +415,8 @@ const CategoryIconFrame = memo(function CategoryIconFrame({ face, iconPixelSize,
   onReady: (key: string) => void;
   onFinish: (key: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const key = categoryFaceKey(face);
   const ready = useCallback(() => onReady(key), [key, onReady]);
   return (
@@ -457,6 +462,8 @@ function IconImage({
   iconPixelSize?: number;
   onReady?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (!resource) {
     return null;
   }
@@ -499,6 +506,8 @@ function IconImage({
  * match the item pixel art.
  */
 function PowerIconGlyph({ iconPixelSize }: { iconPixelSize?: number }) {
+  const localeRevision = useLocaleRevision();
+
   const size = iconPixelSize ?? 32;
   // The same thunderbolt, same amber, as the POWER button top-left - and a
   // step smaller than the box, because the bolt reads bigger than a sprite
@@ -534,6 +543,8 @@ function SpriteImage({
   iconPixelSize?: number;
   onReady?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [status, setStatus] = useState<"loading" | "loaded" | "failed">("loading");
   const [fitScale, setFitScale] = useState<number>();
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -602,6 +613,8 @@ function SpriteImage({
 const SPRITE_PULSE_DELAY_MS = 250;
 
 function SpritePlaceholder({ settled }: { settled: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span
       aria-hidden
@@ -625,13 +638,15 @@ function AspectIconImage({
   iconPath: string;
   iconPixelSize?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const color = resource.dominantColor ?? getFallbackAspectColor(resource.id);
   const sizeStyle = iconPixelSize ? { width: iconPixelSize, height: iconPixelSize } : undefined;
 
   return (
     <span
       role="img"
-      aria-label={resourceLabel(resource)}
+      aria-label={resourceLabel(resource)} data-ui-label={resourceLabel(resource)}
       className={
         iconPixelSize
           ? "minecraft-pixel-art relative block shrink-0 max-w-none"
@@ -681,12 +696,14 @@ function FluidIconImage({
   resource: Pick<ResourceAmount, "id" | "displayName" | "dominantColor">;
   iconPixelSize?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const color = resource.dominantColor ?? getFallbackFluidColor(resource.id);
 
   return (
     <span
       role="img"
-      aria-label={resourceLabel(resource)}
+      aria-label={resourceLabel(resource)} data-ui-label={resourceLabel(resource)}
       className={`minecraft-pixel-art relative block shrink-0 overflow-hidden rounded-[1px] ${RESOURCE_ART_SHADOW}`}
       style={
         iconPixelSize
@@ -858,6 +875,8 @@ function AtlasIconImage({
   iconPixelSize?: number;
   onReady?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const positionX = getAtlasBackgroundPosition(atlas.x, atlas.atlasWidth, atlas.width);
   const positionY = getAtlasBackgroundPosition(atlas.y, atlas.atlasHeight, atlas.height);
   const [fitScale, setFitScale] = useState<number>();
@@ -885,7 +904,7 @@ function AtlasIconImage({
   return (
     <span
       role="img"
-      aria-label={resourceLabel(resource)}
+      aria-label={resourceLabel(resource)} data-ui-label={resourceLabel(resource)}
       className={[
         iconPixelSize
           ? "minecraft-pixel-art block shrink-0 max-w-none"
@@ -920,6 +939,8 @@ function getAtlasBackgroundPosition(offset: number, atlasSize: number, iconSize:
 }
 
 function AmountLabel({ resource }: { resource: Pick<ResourceAmount, "kind" | "amount"> }) {
+  const localeRevision = useLocaleRevision();
+
   const label = formatMinecraftAmount(resource.amount, resource.kind);
   if (!label) {
     return null;

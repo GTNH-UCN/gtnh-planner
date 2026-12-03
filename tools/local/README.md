@@ -1,0 +1,77 @@
+# 本地数据集工具
+
+使用仓库安装的 Node.js 24。这些工具只准备本地文件，不负责部署、覆盖 NAS 数据或重启服务。
+输入和输出路径必须由调用者明确提供，不再依赖原开发机的用户目录或游戏安装位置。
+
+## 在新目录中构建
+
+```bash
+node tools/local/build-dataset.mjs \
+  --oracle /absolute/path/oracle-export.json \
+  --rendered-icons /absolute/path/rendered-icons \
+  --output-root ./scratch/rebuild/gtnh \
+  --version local-2.9.2 \
+  --label 2.9.2
+```
+
+`--output-root` 必须不存在。构建在其旁边新建 staging，所有检查成功后才改名为指定输出目录。
+失败时保留 staging，并在错误中报告路径；输入导出和原始图标不修改。
+已有标准化 JSON 可用 `--dataset <recipes.json[.gz]>` 替代 `--oracle`，但版本字段必须与参数一致。
+可选 `--english-metadata <英文导出.json>` 传递给标准化步骤，用于对照稳定标识；实际规则见流水线说明。
+
+PowerShell 入口使用相同流程：
+
+```powershell
+./tools/local/build-dataset3.ps1 `
+  -OraclePath 'C:\path\oracle-export.json' `
+  -RenderedIconsPath 'C:\path\rendered-icons' `
+  -OutputRoot '.\scratch\rebuild\gtnh'
+```
+
+流程保留 `runtimeCalculation` 和未知字段。先建立临时索引，修复 rendered 流体透明度，再完整处理
+资源、机器映射和分电压图标；最后从唯一正文重建索引、分片与 gzip，验证后生成 manifest。
+尚未解析的 `asset:` 图标提示会明确报告并移除该提示，让 UI 使用资源回退；不会伪造纹理。
+原始导出仍保留这些提示。不同机器的数学正确性仍需使用对应的游戏导出和算例核验。
+
+## 格式转换与旧入口
+
+```bash
+node tools/local/reformat-dataset.mjs input.json output.json.gz
+```
+
+支持 UTF-8 JSON、BOM、gzip、紧凑或缩进格式。非法 UTF-8、无效 JSON 和不完整 gzip 均失败，
+不会用替换字符伪装成功。旧 `reformat-strip.mjs` 命令保留兼容，但现在只转换格式，**不再剥离字段**。
+转换逐项处理；需要完整对象的标准化和索引步骤仍须足够内存，并非整个流水线都有固定内存上限。
+
+## 检查与修图
+
+```bash
+node tools/local/validate-dataset.mjs ./scratch/rebuild/gtnh/local-2.9.2
+node tools/local/fix-deep.cjs ./scratch/offline-copy/gtnh/local-2.9.2
+```
+
+检查正文和分片的一致性、连续范围、版本、索引 ID/数量及图标/atlas 文件。
+修图应在**离线副本**上执行并保留原件；它根据资源索引更新所有成品、机器映射和分电压图标，
+最后刷新该版本 manifest 校验值。无法映射的旧 rendered 引用会移除并报告数量。
+旧 `fix-map-icons.cjs` 现在执行相同的完整修复，避免只改一份索引造成产物不一致。
+
+每个文件先写临时文件，输出流完成后再原子替换；整套多文件修复不是事务。
+磁盘或权限错误可能留下部分文件已更新的副本，因此不要对正在提供服务的数据集直接运行。
+工具拒绝符号链接目标，并在开始改写前解析全部待处理 JSON。
+
+## 验证后打包
+
+```bash
+node tools/local/pack-dataset.mjs ./scratch/rebuild/gtnh ./scratch/gtnh-dataset.tar
+```
+
+PowerShell 对应 `pack-dataset.ps1 -DatasetRoot <gtnh目录> -ArchivePath <归档路径>`。
+打包前检查所有 manifest 版本、正文、索引、分片、图标与校验值，只包含清单引用的版本。
+归档必须放在数据集根目录之外；需要系统 `tar`。验证或 tar 失败保留既有归档，成功后才替换。
+不会在用户主目录生成临时 spotcheck 脚本。
+
+回归验证：
+
+```bash
+npx vitest run tools/local/dataset-tools.test.mjs tools/dataset-pipeline/scripts/normalize-fluid-icon-alpha.test.mjs tools/dataset-pipeline/scripts/build-resource-index.test.mjs
+```

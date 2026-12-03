@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Check, ClipboardCopy, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -15,6 +17,8 @@ type CopyState = "idle" | "working" | "copied" | "failed";
  * copy; players read that as programming.
  */
 export function CopyPlanButton() {
+  const localeRevision = useLocaleRevision();
+
   const isEmpty = useFactoryStore((state) => state.project.nodes.length === 0);
   const [state, setState] = useState<CopyState>("idle");
 
@@ -32,10 +36,10 @@ export function CopyPlanButton() {
   };
 
   const title = isEmpty
-    ? "Copy plan: build something first"
+    ? tr("Copy plan: build something first")
     : state === "failed"
-      ? "Could not reach the clipboard"
-      : "Copy plan to clipboard: a link anyone can open, no account needed";
+      ? tr("Could not reach the clipboard")
+      : tr("Copy plan to clipboard: a link anyone can open, no account needed");
 
   return (
     <button
@@ -43,7 +47,7 @@ export function CopyPlanButton() {
       onClick={() => void copy()}
       disabled={isEmpty || state === "working"}
       title={title}
-      aria-label="Copy plan to clipboard"
+      aria-label={tr("Copy plan to clipboard")} data-ui-label={"Copy plan to clipboard"}
       className="plan-summary-action inline-flex h-6 shrink-0 items-center justify-center gap-1.5 rounded border border-line-strong bg-surface px-2 text-fg-subtle hover:bg-surface-raised hover:text-fg disabled:opacity-40"
     >
       {state === "working" ? (
@@ -53,7 +57,7 @@ export function CopyPlanButton() {
       ) : (
         <ClipboardCopy aria-hidden className="h-3 w-3" />
       )}
-      <span>{state === "copied" ? "Copied" : state === "failed" ? "Failed" : "Copy plan"}</span>
+      <span>{state === "copied" ? tr("Copied") : state === "failed" ? tr("Failed") : tr("Copy plan")}</span>
     </button>
   );
 }

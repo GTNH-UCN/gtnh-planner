@@ -1,41 +1,17 @@
-import fs from "node:fs/promises";
 import path from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
-import { writeDatasetJson } from "./dataset-json-writer.mjs";
 
-export async function readDataset(filePath) {
-  const data = await fs.readFile(filePath);
-  const source = filePath.endsWith(".gz")
-    ? gunzipSync(data).toString("utf8")
-    : data.toString("utf8");
-  return JSON.parse(source);
-}
+export { readDatasetJson as readDataset } from "./dataset-json-stream.mjs";
+export { writeDatasetJson as writeDataset } from "./dataset-json-writer.mjs";
 
-export async function writeDataset(filePath, dataset) {
-  if (filePath.endsWith(".gz")) {
-    const json = `${JSON.stringify(dataset)}\n`;
-    await fs.writeFile(filePath, gzipSync(json, { level: 9 }));
-    return;
-  }
-
-  await writeDatasetJson(filePath, dataset);
-}
-
+// 图标也出现在机器映射、分电压图和配方的嵌套选项中，统一遍历这些引用。
 export function forEachResource(dataset, callback) {
-  for (const resource of dataset.resources ?? []) {
-    callback(resource);
+  function visit(value) {
+    if (!value || typeof value !== "object") return;
+    if (!Array.isArray(value) && typeof value.kind === "string" && typeof value.id === "string")
+      callback(value);
+    for (const child of Object.values(value)) visit(child);
   }
-  for (const resource of dataset.resourceIndex ?? []) {
-    callback(resource);
-  }
-  for (const recipe of dataset.recipes ?? []) {
-    for (const resource of recipe.inputs ?? []) {
-      callback(resource);
-    }
-    for (const resource of recipe.outputs ?? []) {
-      callback(resource);
-    }
-  }
+  visit(dataset);
 }
 
 export function isRenderedIconPath(iconPath) {

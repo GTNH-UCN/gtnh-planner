@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tipAttrs } from "@/components/flow/clean/interaction";
 import type { PlanTask } from "@/lib/model/types";
@@ -48,6 +50,8 @@ interface Layout {
 }
 
 export function TaskChainView() {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((state) => state.project);
   const tasks = project.tasks;
   const nameOf = useNameOf();
@@ -258,17 +262,17 @@ export function TaskChainView() {
         onClick={listShown ? undefined : () => setListOpen(true)}
         {...(listShown
           ? {}
-          : tipAttrs({ id: "task-chain|unfold", title: "Show the list of tasks" }))}
+          : tipAttrs({ id: "task-chain|unfold", title: tr("Show the list of tasks") }))}
       >
         {listShown ? (
           <>
             <div className="tc-list-head">
-              {count === 1 ? "1 task" : `${count} tasks`}
+              {count === 1 ? tr("1 task") : trf`${count} tasks`}
               <button
                 type="button"
                 className="tc-fold"
-                aria-label="Fold the list away"
-                {...tipAttrs({ id: "task-chain|fold", title: "Fold the list away" })}
+                aria-label={tr("Fold the list away")} data-ui-label={"Fold the list away"}
+                {...tipAttrs({ id: "task-chain|fold", title: tr("Fold the list away") })}
                 onClick={() => setListOpen(false)}
               >
                 <Caret right={false} />
@@ -280,7 +284,7 @@ export function TaskChainView() {
                 return (
                   <div key={at} className="tc-chain" data-chain={at + 1}>
                     <div className="tc-heading">
-                      Chain {at + 1}
+                      {"" + tr("Chain") + " "}{at + 1}
                       <i>{ids.length}</i>
                     </div>
                     {ids.map((id) => (
@@ -301,8 +305,7 @@ export function TaskChainView() {
               {layout.loose.length > 0 ? (
                 <div className="tc-loose">
                   <div className="tc-heading">
-                    Not linked
-                    <i>{layout.loose.length}</i>
+                    {"" + tr("Not linked") + " "}<i>{layout.loose.length}</i>
                   </div>
                   {layout.loose.map((id) => (
                     <ListRow
@@ -321,7 +324,7 @@ export function TaskChainView() {
             </div>
           </>
         ) : (
-          <button type="button" className="tc-fold" aria-label="Show the list of tasks">
+          <button type="button" className="tc-fold" aria-label={tr("Show the list of tasks")} data-ui-label={"Show the list of tasks"}>
             <Caret right />
           </button>
         )}
@@ -336,8 +339,8 @@ export function TaskChainView() {
       >
         {count === 0 ? (
           <div className="tc-empty">
-            <p>No tasks yet.</p>
-            <p>Press New task to add one.</p>
+            <p>{"" + tr("No tasks yet.") + ""}</p>
+            <p>{"" + tr("Press New task to add one.") + ""}</p>
           </div>
         ) : (
           <div
@@ -360,7 +363,7 @@ export function TaskChainView() {
             </svg>
             {placed.looseY >= 0 ? (
               <div className="tc-loose-head" style={{ left: MARGIN, top: placed.looseY + 3 }}>
-                {layout.chains.length === 0 ? "No task waits on another yet" : "Not linked"}
+                {layout.chains.length === 0 ? tr("No task waits on another yet") : tr("Not linked")}
               </div>
             ) : null}
             {[...placed.nodes].map(([id, at]) => {
@@ -385,8 +388,8 @@ export function TaskChainView() {
                     id: `task-node|${id}`,
                     title: task.title,
                     sub: `${TASK_STATUS_LABEL[task.status]}. ${inColumnText(task)}`,
-                    rows: [{ label: "Priority", value: TASK_PRIORITY_LABEL[priority] }],
-                    actions: [{ input: "left", label: "Open it" }],
+                    rows: [{ label: tr("Priority"), value: TASK_PRIORITY_LABEL[priority] }],
+                    actions: [{ input: "left", label: tr("Open it") }],
                   })}
                   onPointerEnter={() => setHover(id)}
                   onPointerLeave={() => setHover((now) => (now === id ? undefined : now))}
@@ -408,18 +411,17 @@ export function TaskChainView() {
           </div>
         )}
         {count > 0 && layout.chains.length === 0 ? (
-          <p className="tc-hint">Open a task and add what it waits on to link it.</p>
+          <p className="tc-hint">{"" + tr("Open a task and add what it waits on to link it.") + ""}</p>
         ) : null}
         {count > 0 ? (
           <button
             type="button"
             className="tb-key tc-fit"
-            {...tipAttrs({ id: "task-chain|fit", title: "Show every task" })}
+            {...tipAttrs({ id: "task-chain|fit", title: tr("Show every task") })}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={fit}
           >
-            Fit
-          </button>
+            {"" + tr("Fit") + " "}</button>
         ) : null}
       </div>
     </div>
@@ -437,6 +439,8 @@ function ListRow({
   on: boolean;
   onClick: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (!task) return null;
   return (
     <div
@@ -451,7 +455,7 @@ function ListRow({
         id: `task-row|${task.id}`,
         title: task.title,
         sub: TASK_STATUS_LABEL[task.status],
-        actions: [{ input: "left", label: "Show it on the map" }],
+        actions: [{ input: "left", label: tr("Show it on the map") }],
       })}
       onClick={onClick}
       onKeyDown={(event) => {
@@ -466,6 +470,8 @@ function ListRow({
 
 /** A small caret: pointing right (open the list) or left (fold it). */
 function Caret({ right }: { right: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const d = right
     ? "M0 0h1v7h-1zM1 1h1v5h-1zM2 2h1v3h-1zM3 3h1v1h-1z"
     : "M3 0h1v7h-1zM2 1h1v5h-1zM1 2h1v3h-1zM0 3h1v1h-1z";

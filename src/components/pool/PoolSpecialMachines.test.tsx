@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { getLocale, setLocale } from "@/lib/i18n";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PoolWorksheet } from "./PoolWorksheet";
@@ -27,7 +28,10 @@ function plan(recipe: Recipe): FactoryProject {
     recipes: [recipe], nodes: [{ id: "machine", recipeId: recipe.id, machineCount: 1, solvePin: 1, parallel: 1, overclockTier: recipe.minimumTier,
       enabled: true, settingsCollapsed: true, position: { x: 0, y: 0 } }], edges: [], storages: [], fuelProfiles: [] };
 }
+// 交互测试显式选择英文，默认简体中文由文案和 i18n 测试约束。
+const initialLocale = getLocale();
 beforeEach(() => {
+  setLocale("en-US");
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   writeWorkspaceView({ ...DEFAULT_WORKSPACE_VIEW });
   useFactoryStore.setState({ isReadOnly: false, checklistMode: false, dataset: {
@@ -37,7 +41,7 @@ beforeEach(() => {
       { recipeMap: "Bee Produce", resource: { kind: "item", id: "bee", displayName: "Bee specimen" } }],
   } });
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); useFactoryStore.setState({ dataset: undefined }); });
+afterEach(() => { cleanup(); setLocale(initialLocale); vi.unstubAllGlobals(); useFactoryStore.setState({ dataset: undefined }); });
 
 describe("Pool specialized machines", () => {
   it("applies Tree Growth Simulator tool choices to its output", () => {

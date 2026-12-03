@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { flashNotice } from "@/components/flow/clean/rail/NoticeBar";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -105,16 +106,16 @@ export function useModReach(active: boolean): ModReach {
 export function openInModRow(reach: ModReach, project: () => FactoryProject): MenuEntry {
   if (reach.kind === "blocked") {
     return {
-      label: "Open in the game",
-      tip: "Your browser keeps this page from the game. This copies the plan code for the planner's + tab.",
+      label: tr("Open in the game"),
+      tip: tr("Your browser keeps this page from the game. This copies the plan code for the planner's + tab."),
       onSelect: () => void copyCodeForMod(project()),
     };
   }
   const ready = reach.kind === "found" || reach.kind === "asks";
   return {
-    label: "Open in the game",
+    label: tr("Open in the game"),
     disabled: !ready,
-    tip: ready ? "Send this plan to the game. It asks before it opens it." : "Start the game with GTNH Planner installed",
+    tip: ready ? tr("Send this plan to the game. It asks before it opens it.") : tr("Start the game with GTNH Planner installed"),
     onSelect: () => void openInMod(project(), reach.kind === "found" ? reach.game : undefined),
   };
 }

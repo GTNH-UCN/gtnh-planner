@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState } from "react";
 import "./chrome/mod-panel.css";
 import { Download, Play, X } from "lucide-react";
@@ -40,6 +42,8 @@ function markDismissed(): void {
  * trailer and the download. Shown once per browser; closing it is final.
  */
 export function ModAnnouncement() {
+  const localeRevision = useLocaleRevision();
+
   const [isOpen, setOpen] = useState(false);
 
   useEffect(() => {
@@ -94,7 +98,7 @@ export function ModAnnouncement() {
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={tr("Close")} data-ui-label={"Close"}
             className="absolute right-3 top-3 z-10 rounded p-1.5 text-fg-subtle hover:bg-surface-raised hover:text-fg"
           >
             <X className="h-5 w-5" />
@@ -103,11 +107,9 @@ export function ModAnnouncement() {
             id="mod-announcement-title"
             className="pr-8 text-[22px] leading-tight compact:text-[16px]"
           >
-            GTNH <span className="text-cyan-400">Planner</span> is now in the game!
-          </h2>
+            {"" + tr("GTNH") + " "}<span className="text-cyan-400">{"" + tr("Planner") + ""}</span> {"" + tr("is now in the game!") + " "}</h2>
           <p className="mt-2 text-lg text-fg-muted compact:text-base">
-            Plan your factories right from NEI, just like the site. Check out the video!
-          </p>
+            {"" + tr("Plan your factories right from NEI, just like the site. Check out the video!") + " "}</p>
         </div>
 
         <TrailerPlayer />
@@ -118,8 +120,7 @@ export function ModAnnouncement() {
             onClick={close}
             className={`${ACTION} border-line-strong text-fg-subtle hover:bg-surface-raised`}
           >
-            Dismiss
-          </button>
+            {"" + tr("Dismiss") + " "}</button>
           <a
             href={MOD_RELEASE_URL}
             target="_blank"
@@ -128,8 +129,7 @@ export function ModAnnouncement() {
             className={`${ACTION} border-cyan-600 bg-cyan-600/20 text-cyan-200 hover:bg-cyan-600/30`}
           >
             <Download className="h-4 w-4" aria-hidden />
-            Get the mod
-          </a>
+            {"" + tr("Get the mod") + " "}</a>
         </div>
       </div>
     </div>
@@ -147,6 +147,8 @@ const ACTION =
  * player's to spend.
  */
 function TrailerPlayer() {
+  const localeRevision = useLocaleRevision();
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   return (
@@ -165,7 +167,7 @@ function TrailerPlayer() {
       {started ? null : (
         <button
           type="button"
-          aria-label="Play the trailer"
+          aria-label={tr("Play the trailer")} data-ui-label={"Play the trailer"}
           onClick={() => {
             setStarted(true);
             void videoRef.current?.play();

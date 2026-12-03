@@ -1,8 +1,10 @@
 # AGENTS.md
 
-GTNH Factory Flow: a production-chain planner for GregTech: New Horizons, live at
-https://gtnhplanner.com. Next.js App Router, TypeScript strict, Tailwind, React Flow,
-Zustand, Zod, Vitest. The repo is public.
+GTNH Factory Flow: a production-chain planner for GregTech: New Horizons. This repo
+is the GTNH-UCN self-hosted fork; https://gtnhplanner.com is the upstream site.
+Next.js App Router, TypeScript strict, Tailwind, React Flow, Zustand, Zod, Vitest.
+The repo is public. Start with `docs/DEVELOPMENT.md` and `docs/README.md` for navigation;
+fork-specific hosting and dataset notes are in `DEPLOYMENT.md`.
 
 This file is the always-loaded core. Each area keeps its own rules in a `CLAUDE.md`
 beside its code, which Claude Code loads when you open files there. Read the area file
@@ -42,8 +44,9 @@ Scratch harnesses are `*.local.test.ts` (excluded from the suite); run one with
 - `main` is the only working branch; never start another. Commit and push finished work
   unless told otherwise. Never reset or revert changes you did not make. Unmerged
   experiments survive as `archive/*` tags.
-- Push only to `origin` (`jackwrichards/gtnh-factory-flow`). `upstream` (Samiracle64, the
-  original fork, long diverged) and `kewaii` are not push targets.
+- Push only to `origin` (`GTNH-UCN/gtnh-planner`). `upstream`
+  (`jackwrichards/gtnh-factory-flow`) is not a push target. Verify actual remote URLs
+  before any push, and follow the current session's authorization requirements.
 - CI runs typecheck, the full suite and a Chromium/Firefox icon-sizing check on every PR
   and push to main. No tolerated failures. A test that pins player-facing copy changes in
   the same commit as the copy.
@@ -62,6 +65,10 @@ Scratch harnesses are `*.local.test.ts` (excluded from the suite); run one with
 
 ## Releases and deploys
 
+The release process below describes the upstream site. It is not an executable
+deployment plan for this fork; use `DEPLOYMENT.md` for this fork's hosting context
+and confirm the target before any deployment or version bump.
+
 - Deploy only when explicitly told to, once per instruction. Pushing `main` deploys
   nothing. The GitHub deploy and dataset workflows are decoys (no runner); never dispatch
   them. The deploy command lives outside the repo (the origin IP is not public).
@@ -76,6 +83,9 @@ Scratch harnesses are `*.local.test.ts` (excluded from the suite); run one with
   and the published gzip, not just local output.
 
 ## Production
+
+The infrastructure below belongs to upstream. This fork's Compose configuration
+and recorded NAS paths are in `DEPLOYMENT.md`; verify live state on the target host.
 
 - One DigitalOcean droplet: Caddy -> Next.js :3000, systemd unit `gtnh-flow`, releases in
   `/opt/releases`, datasets in `/opt/shared/gtnh-datasets`, behind Cloudflare. Diagnose with

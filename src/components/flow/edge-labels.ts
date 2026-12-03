@@ -1,3 +1,4 @@
+import { trf } from "@/lib/i18n";
 import { formatCompact } from "@/lib/model";
 import {
   rateMultiplierForKind,
@@ -138,7 +139,7 @@ export function describeEdgeRate(data: EdgeLabelInput | undefined): string {
 
   // Dead simple for barrels: they take whatever arrives, end of story.
   if (data.isStorageTarget) {
-    return `Flows into storage at ${withUnit(flowing, unit)}.`;
+    return trf`Flows into storage at ${withUnit(flowing, unit)}.`;
   }
 
   const need = nameplate !== undefined && nameplate > 1e-6 ? nameplate : flowing;
@@ -152,19 +153,19 @@ export function describeEdgeRate(data: EdgeLabelInput | undefined): string {
     const canDeliver = ratio * need;
     // "need" here is this line's share after pooling: what it carries plus its
     // part of whatever the machine still lacks with every line delivering.
-    return `This line's share of the machine's need is ${withUnit(need, unit)} but its source can only deliver ${withUnit(canDeliver, unit)}. It takes ${formatEdgeValue(1 / Math.max(ratio, 1e-6))}× the current supply to fill it.`;
+    return trf`This line's share of the machine's need is ${withUnit(need, unit)} but its source can only deliver ${withUnit(canDeliver, unit)}. It takes ${formatEdgeValue(1 / Math.max(ratio, 1e-6))}× the current supply to fill it.`;
   }
 
   if (ratio !== undefined && ratio > 1 + 1e-6) {
     const canDeliver = ratio * need;
-    return `The maker can send ${withUnit(canDeliver, unit)} but only ${withUnit(need, unit)} is needed. ${withUnit(canDeliver - need, unit)} is spare.`;
+    return trf`The maker can send ${withUnit(canDeliver, unit)} but only ${withUnit(need, unit)} is needed. ${withUnit(canDeliver - need, unit)} is spare.`;
   }
 
   if (ratio !== undefined) {
-    return `The maker sends exactly the ${withUnit(need, unit)} that is needed.`;
+    return trf`The maker sends exactly the ${withUnit(need, unit)} that is needed.`;
   }
 
-  return `Carrying ${withUnit(flowing, unit)}.`;
+  return trf`Carrying ${withUnit(flowing, unit)}.`;
 }
 
 /**

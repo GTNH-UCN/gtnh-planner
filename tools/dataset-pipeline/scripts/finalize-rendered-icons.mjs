@@ -3,13 +3,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
-import {
-  forEachResource,
-  getDominantOpaqueColor,
-  isRenderedIconPath,
-  readDataset,
-  writeDataset,
-} from "./icon-utils.mjs";
+import { forEachResource, getDominantOpaqueColor, isRenderedIconPath } from "./icon-utils.mjs";
+import { datasetEntries, rewriteDatasetJson } from "./dataset-json-stream.mjs";
 
 const datasetPath = process.argv[2];
 const datasetOutDir = process.argv[3];
@@ -20,8 +15,16 @@ if (!datasetPath || !datasetOutDir) {
   );
 }
 
-const dataset = await readDataset(datasetPath);
-const versionId = dataset.datasetVersionId ?? path.basename(datasetOutDir);
+let versionId = path.basename(datasetOutDir);
+const renderedIconPaths = new Set();
+// 第一遍完整验证正文，只收集版本和图标引用；运行时配方不长期驻留。
+for await (const entry of datasetEntries(datasetPath)) {
+  if (entry.type !== "value") continue;
+  if (entry.key === "datasetVersionId") versionId = entry.value ?? versionId;
+  forEachResource(entry.value, (resource) => {
+    if (isRenderedIconPath(resource.iconPath)) renderedIconPaths.add(resource.iconPath);
+  });
+}
 const renderedDir = path.join(datasetOutDir, "textures", "rendered");
 const iconsDir = path.join(datasetOutDir, "textures", "icons");
 
@@ -29,13 +32,6 @@ if (!existsSync(renderedDir)) {
   console.log("No rendered icon directory found; skipping standalone icon finalization.");
   process.exit(0);
 }
-
-const renderedIconPaths = new Set();
-forEachResource(dataset, (resource) => {
-  if (isRenderedIconPath(resource.iconPath)) {
-    renderedIconPaths.add(resource.iconPath);
-  }
-});
 
 if (renderedIconPaths.size === 0) {
   await fs.rm(renderedDir, { recursive: true, force: true });
@@ -66,29 +62,31 @@ for (const iconPath of [...renderedIconPaths].sort()) {
   });
 }
 
-forEachResource(dataset, (resource) => {
-  if (!isRenderedIconPath(resource.iconPath)) {
-    if (resource.iconAtlas?.dominantColor && !resource.dominantColor) {
-      resource.dominantColor = resource.iconAtlas.dominantColor;
+await rewriteDatasetJson(datasetPath, datasetPath, (value) => {
+  forEachResource(value, (resource) => {
+    if (!isRenderedIconPath(resource.iconPath)) {
+      if (resource.iconAtlas?.dominantColor && !resource.dominantColor) {
+        resource.dominantColor = resource.iconAtlas.dominantColor;
+      }
+      delete resource.iconAtlas;
+      return;
     }
-    delete resource.iconAtlas;
-    return;
-  }
 
-  const ref = refsByPath.get(resource.iconPath);
-  if (!ref) {
-    delete resource.iconPath;
-    delete resource.iconAtlas;
-    delete resource.dominantColor;
-    return;
-  }
+    const ref = refsByPath.get(resource.iconPath);
+    if (!ref) {
+      delete resource.iconPath;
+      delete resource.iconAtlas;
+      delete resource.dominantColor;
+      return;
+    }
 
-  resource.iconPath = ref.iconPath;
-  resource.dominantColor = ref.dominantColor;
-  delete resource.iconAtlas;
+    resource.iconPath = ref.iconPath;
+    resource.dominantColor = ref.dominantColor;
+    delete resource.iconAtlas;
+  });
+  return value;
 });
 
-await writeDataset(datasetPath, dataset);
 await fs.rm(renderedDir, { recursive: true, force: true });
 
 console.log(

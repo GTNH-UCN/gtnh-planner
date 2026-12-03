@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../clean.css";
 import "./group.css";
 import { memo } from "react";
@@ -22,13 +24,15 @@ function rateText(flow: GroupFlow): string {
 }
 
 function Cell({ flow, side }: { flow: GroupFlow; side: "in" | "out" }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className={`cg-cell cg-${side}`}
       {...tipAttrs({
         id: `group|${side}|${flow.key}`,
         title: flow.resource.displayName ?? flow.resourceId,
-        sub: side === "in" ? `Goes in: ${rateText(flow)}` : `Comes out: ${rateText(flow)}`,
+        sub: side === "in" ? trf`Goes in: ${rateText(flow)}` : trf`Comes out: ${rateText(flow)}`,
       })}
     >
       <ResourceGlyph line={{ resource: flow.resource, energy: false }} />
@@ -44,6 +48,8 @@ function Cell({ flow, side }: { flow: GroupFlow; side: "in" | "out" }) {
  * handles), so the router and the edge building are unchanged.
  */
 function CleanGroupSummaryComponent({ data, selected }: NodeProps<PocketFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   useRateDisplayUnits();
   const { pocket } = data;
   const summary = data.groupSummary as GroupSummary | undefined;
@@ -89,20 +95,20 @@ function CleanGroupSummaryComponent({ data, selected }: NodeProps<PocketFlowNode
           title: pocket.name,
           ...(count ? { sub: count } : {}),
           actions: [
-            { input: "drag", label: "Move the group" },
-            { input: "left", label: "Rename (on the name)" },
-            { input: "right", label: "Group menu" },
+            { input: "drag", label: tr("Move the group") },
+            { input: "left", label: tr("Rename (on the name)") },
+            { input: "right", label: tr("Group menu") },
           ],
         })}
       >
         <GroupName pocketId={pocket.id} name={pocket.name} wasClick={slop.wasClick} />
         <div
           role="button"
-          aria-label="Expand"
+          aria-label={tr("Expand")} data-ui-label={"Expand"}
           className="cg-key"
           data-plus=""
           data-group-key="expand"
-          {...tipAttrs({ id: `${pocket.id}|expand`, title: "Expand", actions: [{ input: "left", label: "Expand" }] })}
+          {...tipAttrs({ id: `${pocket.id}|expand`, title: tr("Expand"), actions: [{ input: "left", label: tr("Expand") }] })}
           onClick={(event) => {
             if (!slop.wasClick(event)) return;
             event.stopPropagation();
@@ -112,7 +118,7 @@ function CleanGroupSummaryComponent({ data, selected }: NodeProps<PocketFlowNode
       </div>
       <div className="cg-line">{line}</div>
       <div className="cg-rows">
-        {rows === 0 ? <div className="cg-cell cg-empty">Nothing goes in or out.</div> : null}
+        {rows === 0 ? <div className="cg-cell cg-empty">{"" + tr("Nothing goes in or out.") + ""}</div> : null}
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} style={{ display: "contents" }}>
             {inputs[index] ? <Cell flow={inputs[index]!} side="in" /> : <div className="cg-cell cg-in" />}

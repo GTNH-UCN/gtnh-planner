@@ -1,5 +1,8 @@
 "use client";
 
+import { resourceName, machineName, resourceName as localizedResourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { powerLabel, powerText } from "@/lib/i18n/power-label";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { stripBeeFrameSlotInputs } from "@/lib/model/bee-display";
 import { wheelChangesValues } from "@/lib/device-settings";
 
@@ -69,67 +72,7 @@ import {
   applyMachineOutputMultipliers,
   getMachineParallelMultiplier,
 } from "@/lib/solver/machine-effects";
-import {
-  formatCompact,
-  formatPowerValue,
-  formatCompactStable,
-  formatRate,
-  applyMachineHandlerToRecipe,
-  GT_OVERCLOCK_TIERS,
-  getRecipeMachineHandlers,
-  getRecipeMachineConfigTierControls,
-  getRecipeCoilTierControl,
-  applyRecipeInputOverrides,
-  getRecipePowerTier,
-  getSelectedMachineHandler,
-  getCropsNhStats,
-  getVoltageTierIndex,
-  getRecipeMaximumVoltageTier,
-  getRecipeAvailableVoltageTiers,
-  getRunVoltageTier,
-  BEE_INDUSTRIAL_PRODUCTION_CONTROL_ID,
-  BEE_INDUSTRIAL_SPEED_CONTROL_ID,
-  CROP_GAIN_STAT_CONTROL_ID,
-  CROP_GROWTH_STAT_CONTROL_ID,
-  CROP_HARVESTER_INDUSTRIAL_FARM_ID,
-  CROP_IF_ENVIRONMENT_UNIT_CONTROL_ID,
-  CROP_IF_FERTILIZER_UNIT_CONTROL_ID,
-  CROP_IF_GROWTH_UNIT_CONTROL_ID,
-  CROP_IF_HARVEST_UNIT_CONTROL_ID,
-  CROP_IF_OVERCLOCK_CONTROL_ID,
-  CROP_MANAGER_TIER_CONTROL_ID,
-  CROP_SEED_BED_TIER_CONTROL_ID,
-  cropsNhCropsPerMachine,
-  cropsNhEnvironmentFromTiers,
-  cropsNhExpectedDrop,
-  cropsNhFarmEut,
-  cropsNhGrowthRate,
-  cropsNhGrowthSpeedMultiplier,
-  cropsNhHarvestRoundMultiplier,
-  cropsNhHarvestTicks,
-  cropsNhHarvesterMachineCount,
-  cropsNhNutrientScore,
-  type CropsNhStats,
-  cropsNhHarvesterEnvironment,
-  cropsNhHarvesterFromTiers,
-  cropsNhIsHandPicked,
-  cropsNhManagerEuPerHarvest,
-  cropsNhUnitSlotsUsed,
-  cropsNhUpgradeSlots,
-  isSteamMachineHandler,
-  isBeeFrameSlotControlId,
-  isBeeProductionConfigControl,
-  isBeeProductionRecipe,
-  isCropFarmRecipe,
-  isCropProductionConfigControl,
-  isCropProductionRecipe,
-  isControllerSlotInput,
-  isIndustrialApiaryMachineType,
-  makeResourceKey,
-  resourceMatchesInput,
-  resourceLabel,
-  type MachineConfigTierControl,
-} from "@/lib/model";
+import { formatCompact, formatPowerValue, formatCompactStable, formatRate, applyMachineHandlerToRecipe, GT_OVERCLOCK_TIERS, getRecipeMachineHandlers, getRecipeMachineConfigTierControls, getRecipeCoilTierControl, applyRecipeInputOverrides, getRecipePowerTier, getSelectedMachineHandler, getCropsNhStats, getVoltageTierIndex, getRecipeMaximumVoltageTier, getRecipeAvailableVoltageTiers, getRunVoltageTier, BEE_INDUSTRIAL_PRODUCTION_CONTROL_ID, BEE_INDUSTRIAL_SPEED_CONTROL_ID, CROP_GAIN_STAT_CONTROL_ID, CROP_GROWTH_STAT_CONTROL_ID, CROP_HARVESTER_INDUSTRIAL_FARM_ID, CROP_IF_ENVIRONMENT_UNIT_CONTROL_ID, CROP_IF_FERTILIZER_UNIT_CONTROL_ID, CROP_IF_GROWTH_UNIT_CONTROL_ID, CROP_IF_HARVEST_UNIT_CONTROL_ID, CROP_IF_OVERCLOCK_CONTROL_ID, CROP_MANAGER_TIER_CONTROL_ID, CROP_SEED_BED_TIER_CONTROL_ID, cropsNhCropsPerMachine, cropsNhEnvironmentFromTiers, cropsNhExpectedDrop, cropsNhFarmEut, cropsNhGrowthRate, cropsNhGrowthSpeedMultiplier, cropsNhHarvestRoundMultiplier, cropsNhHarvestTicks, cropsNhHarvesterMachineCount, cropsNhNutrientScore, type CropsNhStats, cropsNhHarvesterEnvironment, cropsNhHarvesterFromTiers, cropsNhIsHandPicked, cropsNhManagerEuPerHarvest, cropsNhUnitSlotsUsed, cropsNhUpgradeSlots, isSteamMachineHandler, isBeeFrameSlotControlId, isBeeProductionConfigControl, isBeeProductionRecipe, isCropFarmRecipe, isCropProductionConfigControl, isCropProductionRecipe, isControllerSlotInput, isIndustrialApiaryMachineType, makeResourceKey, resourceMatchesInput, type MachineConfigTierControl } from "@/lib/model";
 import {
   getSharedMachineHandlers,
   isSharedMachineNode,
@@ -279,6 +222,8 @@ export interface RecipeNodeData extends Record<string, unknown> {
 export type RecipeFlowNode = Node<RecipeNodeData, "recipeNode">;
 
 function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEditor }: Pick<NodeProps<RecipeFlowNode>, "data" | "selected"> & { controlsOnly?: boolean; renderEditor?: (controls: ReactNode, picture: ReactNode, settings: ReactNode, tier: ReactNode) => ReactNode }) {
+  const localeRevision = useLocaleRevision();
+
   const { projectNode, recipe, result } = data;
   const editorLocked = useFactoryStore((state) => state.isReadOnly || state.checklistMode);
   const [isCompareOpen, setCompareOpenState] = useState(false);
@@ -968,9 +913,9 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             help: () => (
               <RecipeTooltip
                 view={{
-                  title: "Parallel operations",
-                  rows: [{ label: "Operations at once", value: formatMachineParallelMultiplier(effectiveParallels) }],
-                  reason: "Set by the machine and its configuration.",
+                  title: tr("Parallel operations"),
+                  rows: [{ label: tr("Operations at once"), value: formatMachineParallelMultiplier(effectiveParallels) }],
+                  reason: tr("Set by the machine and its configuration."),
                 }}
               />
             ),
@@ -1166,8 +1111,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
   // themselves.
   const machineDisplayName =
     !powerInfo && !isCustomRateNode && previewMachineIcon?.displayName
-      ? previewMachineIcon.displayName
-      : previewHandler.label;
+      ? localizedResourceName({ ...previewMachineIcon, kind: "item" })
+      : machineName({ machineType: previewHandler.machineType, machineDisplayName: previewHandler.label });
   const titleRef = useFitTitle(machineDisplayName);
   const hasPowerPicture = Boolean(
     powerArt ||
@@ -1197,11 +1142,11 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
           // budget. Each recipe's own story sits on its rule row.
           <RecipeTooltip
             view={{
-              title: "Machine power",
+              title: tr("Machine power"),
               rows: [
-                { label: "Tier", value: powerReport.tier },
-                { label: "Supply per machine", value: `${formatPowerValue(powerDisplayFromEuT(powerReport.poolEuT))} ${powerDisplaySuffix()}` },
-                { label: "Recipes", value: String(1 + sectionRails.length) },
+                { label: tr("Tier"), value: powerReport.tier },
+                { label: tr("Supply per machine"), value: `${formatPowerValue(powerDisplayFromEuT(powerReport.poolEuT))} ${powerDisplaySuffix()}` },
+                { label: tr("Recipes"), value: String(1 + sectionRails.length) },
               ],
             }}
           />
@@ -1218,8 +1163,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
     >
     <div className="flex">
       <MinecraftTooltip content={() => <RecipeTooltip view={tierControl.fixed
-        ? { title: "Fusion reactor power", rows: [{ label: "Operating tier", value: tierControl.current }], reason: "Fixed by the reactor mark. Select a different controller to change overclocks." }
-        : { title: "Voltage tier", rows: [{ label: "Configured tier", value: tierControl.current }], actions: [{ gesture: "left", label: "Increase" }, { gesture: "right", label: "Decrease" }, { gesture: "wheel", label: "Adjust tier" }] }} />}>
+        ? { title: tr("Fusion reactor power"), rows: [{ label: tr("Operating tier"), value: tierControl.current }], reason: tr("Fixed by the reactor mark. Select a different controller to change overclocks.") }
+        : { title: tr("Voltage tier"), rows: [{ label: tr("Configured tier"), value: tierControl.current }], actions: [{ gesture: "left", label: tr("Increase") }, { gesture: "right", label: tr("Decrease") }, { gesture: "wheel", label: tr("Adjust tier") }] }} />}>
       <button
         type="button"
         aria-disabled={tierControl.fixed || undefined}
@@ -1251,7 +1196,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
           color: tierColor.text,
           textShadow: `1px 1px 0 ${tierColor.shadow}`,
         }}
-        aria-label={`Tier ${tierControl.current}`}
+        aria-label={trf`Tier ${tierControl.current}`} data-ui-label={`Tier ${tierControl.current}`}
       >
         {tierControl.current}
       </button>
@@ -1272,7 +1217,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             {isCropFarmNode ? <div className="pool-crop-picker">
               <MinecraftTooltip content={cropTitle ? "Change crop: " + cropTitle : "Pick a crop"}>
                 <button type="button" className="pool-machine-icon-button pool-crop-button" data-crop-picker-toggle
-                  aria-label={cropTitle ? "Change crop: " + cropTitle : "Pick a crop"} aria-expanded={isCropMenuOpen}
+                  aria-label={cropTitle ? tr("Change crop: ") + cropTitle : tr("Pick a crop")} data-ui-label={cropTitle ? "Change crop: " + cropTitle : "Pick a crop"} aria-expanded={isCropMenuOpen}
                   onClick={() => setCropMenuOpen((open) => !open)}>
                   {cropSeedResource ? <ResourceIcon resource={cropSeedResource} size="sm" className="!h-6 !w-6" iconPixelSize={24} bare showAmount={false} showConsumedState={false} tooltip={false} /> : <Sprout className="h-5 w-5" />}
                   <RefreshCw className="pool-machine-swap" aria-hidden="true" />
@@ -1283,7 +1228,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             {isEecNode ? <div className="pool-crop-picker">
               <MinecraftTooltip content={"Change mob: " + recipeChoiceName(recipe.name)}>
                 <button type="button" className="pool-machine-icon-button pool-crop-button" data-mob-picker-toggle
-                  aria-label={"Change mob: " + recipeChoiceName(recipe.name)} aria-expanded={isMobMenuOpen}
+                  aria-label={tr("Change mob: ") + recipeChoiceName(recipe.name)} data-ui-label={"Change mob: " + recipeChoiceName(recipe.name)} aria-expanded={isMobMenuOpen}
                   onClick={() => setMobMenuOpen((open) => !open)}>
                   {mobSpawner ? <ResourceIcon resource={mobSpawner} size="sm" className="!h-6 !w-6" iconPixelSize={24} bare showAmount={false} showConsumedState={false} tooltip={false} /> : null}
                   <RefreshCw className="pool-machine-swap" aria-hidden="true" />
@@ -1320,7 +1265,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
     const picture = (
       <div className="pool-machine-chooser" data-machine-editor-anchor>
         <button type="button" data-machine-menu-toggle className="pool-machine-icon-button"
-          aria-label={`Change machine: ${machineDisplayName}`} aria-expanded={isCompareOpen} aria-haspopup="listbox"
+          aria-label={trf`Change machine: ${machineDisplayName}`} data-ui-label={`Change machine: ${machineDisplayName}`} aria-expanded={isCompareOpen} aria-haspopup="listbox"
           disabled={editorLocked || (!hasMachinePicker && !canShareMachine && !mayHaveTwins)}
           onClick={() => setCompareOpen((open) => !open)}>
           {hasPowerPicture ? <PowerStructureWindow art={powerArt} icon={powerMachineIcon ?? previewMachineIcon} inline bare /> : <Cpu size={22} />}
@@ -1463,7 +1408,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
           paintTint={nodeColor?.swatch}
           label={
             isCustomRateNode
-              ? (effectiveRecipe.name ?? "Custom rate")
+              ? (effectiveRecipe.name ?? tr("Custom rate"))
               : `${projectNode.machineCount}× ${machineDisplayName ?? effectiveRecipe.machineType ?? effectiveRecipe.name}`
           }
           inputs={rails.inputs}
@@ -1668,8 +1613,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                   deleteNode(projectNode.id);
                 }}
                 className="h-6 w-6 border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-base leading-[16px] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-red-700"
-                title="Delete node"
-                aria-label="Delete node"
+                title={tr("Delete node")}
+                aria-label={tr("Delete node")} data-ui-label={"Delete node"}
               >
                 -
               </button>
@@ -1680,8 +1625,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                   duplicateNode(projectNode.id);
                 }}
                 className="flex h-6 w-6 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-[var(--mc-61)]"
-                title="Clone node"
-                aria-label="Clone node"
+                title={tr("Clone node")}
+                aria-label={tr("Clone node")} data-ui-label={"Clone node"}
               >
                 <Copy aria-hidden className="h-3.5 w-3.5" />
               </button>
@@ -1693,8 +1638,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                     beginRecipeRefactor(projectNode.id);
                   }}
                   className="flex h-6 w-6 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-[var(--mc-61)]"
-                  title="Replace the recipe"
-                  aria-label="Refactor node"
+                  title={tr("Replace the recipe")}
+                  aria-label={tr("Refactor node")} data-ui-label={"Refactor node"}
                 >
                   <RefreshCw aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -1710,8 +1655,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                     browseMachineRecipes(projectNode.id);
                   }}
                   className="flex h-6 w-6 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-[var(--mc-61)]"
-                  title="Add another recipe to this machine"
-                  aria-label="Add another recipe to this machine"
+                  title={tr("Add another recipe to this machine")}
+                  aria-label={tr("Add another recipe to this machine")} data-ui-label={"Add another recipe to this machine"}
                 >
                   <Plus aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -1729,8 +1674,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                       setCropMenuOpen((open) => !open);
                     }}
                     className="flex h-6 w-6 items-center justify-center border-2 border-[var(--mc-15)] bg-[var(--mc-49)] text-white shadow-[inset_2px_2px_0_var(--mc-85),inset_-2px_-2px_0_var(--mc-25)] hover:bg-[var(--mc-61)]"
-                    title={cropTitle ? `${cropTitle}. Click to pick another crop.` : "Pick a crop"}
-                    aria-label="Pick a crop"
+                    title={cropTitle ? trf`${cropTitle}. Click to pick another crop.` : tr("Pick a crop")}
+                    aria-label={tr("Pick a crop")} data-ui-label={"Pick a crop"}
                     aria-haspopup="dialog"
                     aria-expanded={isCropMenuOpen}
                   >
@@ -1769,8 +1714,8 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                   <RecipeTooltip
                     view={{
                       title: machineDisplayName,
-                      rows: [{ label: "Recipes", value: String(1 + sectionRails.length) }],
-                      reason: "Runs its recipes one at a time; each row says how its share goes.",
+                      rows: [{ label: tr("Recipes"), value: String(1 + sectionRails.length) }],
+                      reason: tr("Runs its recipes one at a time; each row says how its share goes."),
                     }}
                   />
                 ) : (
@@ -1837,12 +1782,12 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                     with the text it is measuring. */}
                 <span ref={titleRef} className="min-w-0 flex-1 truncate text-center">
                   {isCropFarmPlaceholder
-                    ? "Pick a crop..."
+                    ? tr("Pick a crop...")
                     : isCustomRateNode
                       ? // The resource is already on the port right below,
                         // with its icon. Repeating its name in the title only
                         // ever made the card wider.
-                        "Custom Rate"
+                        tr("Custom Rate")
                       : machineDisplayName}
                 </span>
               </div>
@@ -1863,7 +1808,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                 mapIcons={recipeMapIcons}
                 onUseTwin={useTwin}
                 figures={!isSharedMachine && !isCropProductionRecipe(recipe)}
-                title={isSharedMachine ? "Machines that run every recipe on this card" : undefined}
+                title={isSharedMachine ? tr("Machines that run every recipe on this card") : undefined}
                 onAddRecipe={
                   canShareMachine
                     ? () => {
@@ -1920,8 +1865,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
               }}
               className="mx-auto my-0 flex h-[80px] w-[240px] items-center justify-center gap-2 border-2 border-dashed border-[var(--mc-33)] bg-[var(--mc-71)] text-[14px] font-bold text-[var(--mc-ink)] hover:bg-[var(--mc-85)]"
             >
-              <Sprout className="h-5 w-5" /> Pick a crop
-              {/* The picker hangs under this button while there is no crop
+              <Sprout className="h-5 w-5" /> {"" + tr("Pick a crop") + " "}{/* The picker hangs under this button while there is no crop
                   tile yet to hang it from. */}
               {isCropMenuOpen ? (
                 <CropPickerMenu nodeId={projectNode.id} onClose={() => setCropMenuOpen(false)} />
@@ -1976,7 +1920,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             ].join(" ")}
           >
             {showNoInputRow ? (
-              <NoFlowRow label="No input" side="input" />
+              <NoFlowRow label={tr("No input")} side="input" />
             ) : (
               <PortRail
                 nodeId={projectNode.id}
@@ -2009,7 +1953,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
             {/* A generator's EU is an ordinary output row (kind "power",
                 first on the rail): it wires, it solves, it reads EU/t. */}
             {showNoOutputRow ? (
-              <NoFlowRow label="No output" side="output" />
+              <NoFlowRow label={tr("No output")} side="output" />
             ) : (
               <PortRail
                 nodeId={projectNode.id}
@@ -2080,11 +2024,11 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                       ×{" "}
                       {isCropProductionNode
                         ? projectNode.machineCount === 1 && !solveMode
-                          ? "Seed"
-                          : "Seeds"
+                          ? tr("Seed")
+                          : tr("Seeds")
                         : projectNode.machineCount === 1 && !solveMode
-                          ? "Machine"
-                          : "Machines"}
+                          ? tr("Machine")
+                          : tr("Machines")}
                     </span>
                     {programmedCircuit && !isSharedMachine ? <CircuitChip circuit={programmedCircuit} /> : null}
                   </div>
@@ -2149,7 +2093,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                             // plain ink. Red implied a problem where there
                             // is only a bill.
                             <Stat
-                              label="Power"
+                              label={tr("Power")}
                               value={`${formatPowerValue(powerDisplayFromEuT(
                                   Math.abs(powerInfo.euPerTick) *
                                     projectNode.machineCount *
@@ -2186,19 +2130,19 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                             // language: the POWER cell, riding the PEAK/AVG
                             // switch like every draw figure on the board.
                             <Stat
-                              label="Power"
+                              label={tr("Power")}
                               value={`${formatPowerValue(powerDisplayFromEuT(cropDrawEuT * drawScale))} ${powerDisplaySuffix()}`}
                             />
                           ) : null}
                           {machineParallelMultiplier > 1 && !parallelChipLifts ? (
                             <Stat
-                              label="Parallel"
+                              label={tr("Parallel")}
                               value={`×${formatMachineParallelMultiplier(machineParallelMultiplier)}`}
                             />
                           ) : null}
                           {solveMode ? (
                             <SolvedMachinesStat
-                              label={isCropProductionNode ? "Seeds" : "Machines"}
+                              label={isCropProductionNode ? tr("Seeds") : tr("Machines")}
                               // A shared machine's count is the sum of its
                               // sections' time shares.
                               needed={
@@ -2215,7 +2159,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
                           ) : (
                             <MachineCountStat
                               key={fullFarms ? "full-farms" : "seeds"}
-                              label={fullFarms ? "Farms" : isCropProductionNode ? "Seeds" : "Machines"}
+                              label={fullFarms ? tr("Farms") : isCropProductionNode ? tr("Seeds") : tr("Machines")}
                               machineCount={fullFarms ? projectNode.cropFullFarmCount! : projectNode.machineCount}
                               fullFarms={fullFarmCapacity !== undefined ? fullFarms : undefined}
                               onFullFarmsChange={(checked) => updateNode(projectNode.id, {
@@ -2267,6 +2211,8 @@ function RenderedRecipeHandles({ nodeId, handleIds }: { nodeId: string; handleId
 }
 
 export function RecipeNodeEditor({ data, render }: { data: RecipeNodeData; render?: (controls: ReactNode, picture: ReactNode, settings: ReactNode, tier: ReactNode) => ReactNode }) {
+  const localeRevision = useLocaleRevision();
+
   return <RecipeNodeComponent data={data} selected={false} controlsOnly renderEditor={render} />;
 }
 
@@ -2277,13 +2223,15 @@ export function RecipeNodeEditor({ data, render }: { data: RecipeNodeData; rende
  * and "runs on whatever the circuit is set to" are different builds.
  */
 export function CircuitChip({ circuit, small = false, bare = false }: { circuit: RecipeProgrammedCircuit; small?: boolean; bare?: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const { setting, resource } = circuit;
   return (
     <MinecraftTooltip
-      content={() => <RecipeTooltip view={{ title: "Programmed circuit", rows: setting ? [{ label: "Required setting", value: String(setting) }] : [], reason: setting ? "Not consumed." : "No circuit setting required." }} />}
+      content={() => <RecipeTooltip view={{ title: tr("Programmed circuit"), rows: setting ? [{ label: tr("Required setting"), value: String(setting) }] : [], reason: setting ? "Not consumed." : "No circuit setting required." }} />}
     >
       <div
-        aria-label={setting ? `Programmed circuit ${setting}` : "No circuit setting"}
+        aria-label={setting ? trf`Programmed circuit ${setting}` : tr("No circuit setting")} data-ui-label={setting ? `Programmed circuit ${setting}` : "No circuit setting"}
         // Square, and as tall as the stat tiles beside it — self-stretch takes
         // the row's height and w-9 answers it, so the slot stays a slot however
         // the footer's type is measured.
@@ -2349,6 +2297,8 @@ function GlanceIdentityLayer({
   inputs: RailPort[];
   outputs: RailPort[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   // The LED tile behind the big icon: paint first, then the icon's dominant
   // sprite colour, then neutral steel — deep-dimmed by glanceTileStyle so
   // the icon stays the bright thing.
@@ -2428,6 +2378,8 @@ function GlanceMachineArt({
   artSrc?: string;
   small?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   // A quiet drop shadow lifts the art off the card. In board pixels, so it
   // has to be generous enough to survive the LOD zoom-out — at 0.4 zoom
   // these six pixels read as two.
@@ -2495,6 +2447,8 @@ function EnergyReading({
   /** The tail's font size in px, two down from the number's. */
   unitSize: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const parts = formatEnergyPerUnitParts(euPerUnit, kind);
   return (
     <>
@@ -2508,6 +2462,8 @@ function EnergyReading({
 
 /** One chip of the hover reveal, in the card's own chip clothes. */
 function GlanceIoRow({ port }: { port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span className="flex items-center gap-1.5 border-2 border-[var(--mc-47)] bg-[var(--mc-71)] px-1 py-0.5 shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
       {/* Same whole-item fit and shadow as the port rows. */}
@@ -2714,6 +2670,8 @@ function UsageStat({
    */
   shares?: Array<{ name: string; pct: number }>;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const stalled = powerStall !== undefined && powerStall.state !== "ok";
   const state = verdictWord(verdict, isCustomRate, stalled);
   const showPct = verdict.kind !== "off" && verdict.kind !== "no-recipe";
@@ -2724,7 +2682,7 @@ function UsageStat({
         shares ? (
           <RecipeTooltip
             view={{
-              title: "Machine time",
+              title: tr("Machine time"),
               rows: shares.map((share) => ({ label: share.name, value: formatPct(share.pct) + "%" })),
               reason: `${formatPct(Math.min(100, shares.reduce((sum, share) => sum + share.pct, 0)))}% of the machine's time is spent. Each recipe's row says why it runs at its share.`,
             }}
@@ -2734,9 +2692,9 @@ function UsageStat({
           // the wires would say, nothing runs until the power fits.
           <RecipeTooltip
             view={{
-              title: powerStall.state === "under-powered" ? "Insufficient energy supply" : "Tier too low for recipe",
+              title: powerStall.state === "under-powered" ? tr("Insufficient energy supply") : tr("Tier too low for recipe"),
               rows: [],
-              reason: describePowerStall(powerStall),
+              reason: powerText(describePowerStall(powerStall) ?? ""),
             }}
           />
         ) : (
@@ -2749,8 +2707,7 @@ function UsageStat({
       <div className="flow-usage-stat flex min-w-0 border border-[var(--mc-47)] bg-[var(--mc-71)] shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
         <div className="min-w-0 px-1.5">
           <div className="text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">
-            Usage
-          </div>
+            {"" + tr("Usage") + " "}</div>
           <div className="text-[17px] font-bold leading-5 tabular-nums">
             {showPct ? (
               <>
@@ -2779,8 +2736,7 @@ function UsageStat({
             label and all, not just the word inside it. */}
         <div className="verdict-reason-cell min-w-0 px-1.5">
           <div className="text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">
-            Reason
-          </div>
+            {"" + tr("Reason") + " "}</div>
           <div
             className={[
               // verdict-word: the pulse on an unwired card hangs off this
@@ -2806,6 +2762,8 @@ function UsageStat({
  * where it lands once today's wall is gone.
  */
 function VerdictHoverContent({ verdict }: { verdict: NodeVerdict; isCustomRate: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const mode = useFactoryStore((state) => tooltipMode(state.project));
   return <RecipeTooltip view={buildStatusTooltip(verdict, mode)} />;
 }
@@ -2870,6 +2828,8 @@ function GridBlock({
    */
   clearancePx?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const contentRef = useRef<HTMLDivElement>(null);
   const [cellCount, setCellCount] = useState(minCells);
 
@@ -2951,6 +2911,8 @@ function PortRail({
   ports: RailPort[];
   pending: ReturnType<typeof useFactoryStore.getState>["pendingResourceConnection"];
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Solve and pool have no couplings, so the output rail is a chip wide
   // like the input rail, and the arrow between them sits in the middle.
   const solveMode = useFactoryStore((state) => state.project.solveMode === true);
@@ -2989,13 +2951,15 @@ function PortRail({
  * nothing to look up, only something to set down next to the machine.
  */
 function FreePortRow({ nodeId, port }: { nodeId: string; port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   // A controller-slot item (the EEC's spawner) sits in the machine for good,
   // and swapping it is how the card changes mob.
   if (port.resource && isControllerSlotInput(port.resource)) {
     return <ControllerSlotRow nodeId={nodeId} port={port} />;
   }
   return (
-    <MinecraftTooltip content={() => <RecipeTooltip view={{ title: port.displayName, subtitle: "Free input", rows: [], reason: "No supply connection required." }} />}>
+    <MinecraftTooltip content={() => <RecipeTooltip view={{ title: port.displayName, subtitle: tr("Free input"), rows: [], reason: tr("No supply connection required.") }} />}>
     <div
       className="flow-port relative flex h-[40px] w-full flex-none items-center gap-1 px-0.5 py-0 opacity-60"
       data-free-input="true"
@@ -3021,8 +2985,7 @@ function FreePortRow({ nodeId, port }: { nodeId: string; port: RailPort }) {
         {/* Same dress as a port's rate line, so the word sits where the
             number would and reads as its stand-in. */}
         <span className="block truncate text-[9px] leading-[9px] tabular-nums text-[var(--mc-ink-muted)] opacity-80">
-          free
-        </span>
+          {tr("free")}</span>
       </span>
     </div>
     </MinecraftTooltip>
@@ -3035,13 +2998,15 @@ function FreePortRow({ nodeId, port }: { nodeId: string; port: RailPort }) {
  * it opens the mob picker, the way a player swaps the spawner.
  */
 function ControllerSlotRow({ nodeId, port }: { nodeId: string; port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   const [open, setOpen] = useState(false);
   const locked = useFactoryStore((state) => state.isReadOnly || state.checklistMode);
   return (
     <div className="relative">
       <MinecraftTooltip content={() => <RecipeTooltip view={{
         title: port.displayName,
-        subtitle: "Controller slot",
+        subtitle: tr("Controller slot"),
         rows: [],
         reason: locked
           ? "Goes in the machine's controller slot. Never used up."
@@ -3052,7 +3017,7 @@ function ControllerSlotRow({ nodeId, port }: { nodeId: string; port: RailPort })
           data-free-input="true"
           data-mob-picker-toggle
           disabled={locked}
-          aria-label={`Change mob: ${port.displayName}`}
+          aria-label={trf`Change mob: ${port.displayName}`} data-ui-label={`Change mob: ${port.displayName}`}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={(event) => {
@@ -3080,8 +3045,7 @@ function ControllerSlotRow({ nodeId, port }: { nodeId: string; port: RailPort })
               {port.displayName}
             </span>
             <span className="block truncate text-[9px] leading-[9px] tabular-nums text-[var(--mc-ink-muted)] opacity-80">
-              in controller
-            </span>
+              {"" + tr("in controller") + " "}</span>
           </span>
           {locked ? null : (
             <RefreshCw aria-hidden className="h-3 w-3 shrink-0 text-[var(--mc-ink-muted)] group-hover:text-[var(--mc-ink)]" />
@@ -3126,6 +3090,8 @@ function SharedMachineRails({
   /** Swap the recipe with its neighbour above (-1) or below (+1). */
   onMove: (section: number, direction: -1 | 1) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const last = sections.length - 1;
   // A bare key in the reading's row: the arrows sit together, the x a
   // little apart from them, so a hand aiming to reorder never lands on
@@ -3144,7 +3110,7 @@ function SharedMachineRails({
         event.stopPropagation();
         onClick();
       }}
-      aria-label={label}
+      aria-label={label} data-ui-label={label}
       title={label}
       className={[
         "nodrag -mt-0.5 flex h-4 w-4 items-center justify-center text-[var(--mc-ink-muted)]",
@@ -3218,7 +3184,7 @@ function SharedMachineRails({
               {entry.rails.inputs.length > 0 ? (
                 <PortRail nodeId={nodeId} side="input" ports={entry.rails.inputs} pending={pending} />
               ) : (
-                <NoFlowRow label="No input" side="input" />
+                <NoFlowRow label={tr("No input")} side="input" />
               )}
             </div>
           </Fragment>
@@ -3241,7 +3207,7 @@ function SharedMachineRails({
               {entry.rails.outputs.length > 0 ? (
                 <PortRail nodeId={nodeId} side="output" ports={entry.rails.outputs} pending={pending} />
               ) : (
-                <NoFlowRow label="No output" side="output" />
+                <NoFlowRow label={tr("No output")} side="output" />
               )}
             </div>
           </Fragment>
@@ -3258,6 +3224,8 @@ const PORT_ROW_HEIGHT_PX = BOARD_GRID * 2;
  * and muted. Inert on purpose: it is the absence of a port, not a port.
  */
 function NoFlowRow({ label, side }: { label: string; side: "input" | "output" }) {
+  const localeRevision = useLocaleRevision();
+
   // Input chips are 112px and output rows 144 (chip + coupling): the stand-in
   // must match its side's width or it shoves the other rail off the card.
   return (
@@ -3297,6 +3265,8 @@ function PowerStructureWindow({
   inline?: boolean;
   bare?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (!art && !icon?.iconPath) {
     return null;
   }
@@ -3328,7 +3298,7 @@ function PowerStructureWindow({
             kind: "item",
             id: icon!.id,
             amount: 1,
-            displayName: icon!.displayName ?? icon!.id,
+            displayName: resourceName(icon!),
             iconPath: icon!.iconPath,
             dominantColor: icon!.dominantColor,
           }}
@@ -3365,6 +3335,8 @@ function PowerTierChip({
   sourceId: string;
   values: Record<string, string> | undefined;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setPowerSetting = useFactoryStore((state) => state.setPowerSetting);
   const source = getPowerSource(sourceId);
   if (!source) {
@@ -3400,7 +3372,7 @@ function PowerTierChip({
       <span
         className="flex h-6 w-[50px] items-center justify-center border-2 px-1 pb-[3px] font-bold leading-none shadow-[inset_2px_2px_0_rgba(255,255,255,0.55),inset_-2px_-2px_0_rgba(0,0,0,0.45)]"
         style={chipStyle}
-        title={`Unlocks at ${shownTier}`}
+        title={trf`Unlocks at ${shownTier}`}
       >
         {shownTier}
       </span>
@@ -3435,8 +3407,8 @@ function PowerTierChip({
       }}
       className="nowheel flex h-6 w-[50px] items-center justify-center border-2 px-1 pb-[3px] text-[11px] font-bold leading-none shadow-[inset_2px_2px_0_rgba(255,255,255,0.55),inset_-2px_-2px_0_rgba(0,0,0,0.45)] hover:brightness-110"
       style={chipStyle}
-      title={`Tier ${shownTier}`}
-      aria-label={`Tier ${shownTier}`}
+      title={trf`Tier ${shownTier}`}
+      aria-label={trf`Tier ${shownTier}`} data-ui-label={`Tier ${shownTier}`}
     >
       {shownTier}
     </button>
@@ -3457,6 +3429,8 @@ export function OutputSocketRow({
   port: RailPort;
   pending: ReturnType<typeof useFactoryStore.getState>["pendingResourceConnection"];
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setHoveredFlowScope = useFactoryStore((state) => state.setHoveredFlowScope);
   // SOLVE and POOL cover every asker by construction: the coupling's
   // percent is always 100, so the socket stays blank.
@@ -3489,12 +3463,12 @@ export function OutputSocketRow({
         <MinecraftTooltip
           label={
             solveMode
-              ? "Every taker is covered: the machines are sized to what is asked."
+              ? tr("Every taker is covered: the machines are sized to what is asked.")
               : port.nameplatePerSecond <= 0
-              ? "Empty socket: nothing plugged in."
+              ? tr("Empty socket: nothing plugged in.")
               : port.boundaryFree
-                ? "Pool mode banks the surplus by itself."
-                : "Nothing takes this, so it backs up and the machine stops. Wire it to a machine that wants it, a DRAIN drawer, or a trash can."
+                ? tr("Pool mode banks the surplus by itself.")
+                : tr("Nothing takes this, so it backs up and the machine stops. Wire it to a machine that wants it, a DRAIN drawer, or a trash can.")
           }
         >
           {/* The mirror of an input's NO SUPPLY: an output nothing takes
@@ -3503,8 +3477,7 @@ export function OutputSocketRow({
             <PlugDragHandle nodeId={nodeId} port={port} />
             {port.nameplatePerSecond > 0 && !port.boundaryFree && !solveMode ? (
               <span className="text-[7px] font-black leading-3 tracking-[0.5px] text-[var(--verdict-unwired-ink)]">
-                NO TAKER
-              </span>
+                {"" + tr("NO TAKER") + " "}</span>
             ) : (
               "—"
             )}
@@ -3522,6 +3495,8 @@ export function OutputSocketRow({
  * React Flow's handle bounds.
  */
 function PlugDragHandle({ nodeId, port }: { nodeId: string; port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <Handle
       id={port.handleId}
@@ -3530,7 +3505,7 @@ function PlugDragHandle({ nodeId, port }: { nodeId: string; port: RailPort }) {
       data-resource-handle="true"
       data-resource-node-id={nodeId}
       data-resource-handle-id={port.handleId}
-      title={`Drag to wire ${port.displayName}`}
+      title={trf`Drag to wire ${port.displayName}`}
       className={[
         "resource-slot-handle nodrag !absolute !left-0 !right-auto !top-0 !z-10 !h-full !w-full !min-w-0 !translate-x-0 !translate-y-0",
         "!rounded-none !border-0 !bg-transparent !opacity-0 cursor-crosshair",
@@ -3562,6 +3537,8 @@ const PLUG_GLOW_STYLE: CSSProperties = {
  * gets/asks rates, the ×N short multiplier, the fix — lives in the hover.
  */
 function PlugBlock({ nodeId, port }: { nodeId: string; port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   const plug = port.plug!;
   const isFlowScopeLit = useFactoryStore((state) =>
     Boolean(state.hoveredFlowScope?.ports[`${nodeId}|${port.handleId}`]),
@@ -3569,7 +3546,7 @@ function PlugBlock({ nodeId, port }: { nodeId: string; port: RailPort }) {
   const coveredPct = Math.round(Math.min(Math.max(plug.coveredFraction, 0), 1) * 100);
   return (
     <MinecraftTooltip
-      label={`${port.displayName}: who takes it`}
+      label={trf`${port.displayName}: who takes it`}
       content={() => renderPlugHoverContent(port, nodeId)}
     >
       <span
@@ -3623,6 +3600,8 @@ export function PortChip({
   /** Inside an OutputSocketRow: the row owns the edge anchor and hover scope. */
   plugRow?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const isInput = port.side === "input";
   const { calmMode: calmView } = useBoardView();
   // SOLVE and POOL: every fed port is at nameplate by construction, so the
@@ -3862,8 +3841,7 @@ export function PortChip({
               <HatchSupplyButton nodeId={nodeId} port={port} />
             ) : port.unsupplied ? (
               <span className="block text-[7px] font-black leading-[8px] tracking-[0.5px] text-[var(--verdict-blocked-ink)]">
-                NO SUPPLY
-              </span>
+                {"" + tr("NO SUPPLY") + " "}</span>
             ) : (
               <span className="mt-0.5 flex items-center gap-0.5">
                 <span
@@ -3903,7 +3881,7 @@ export function PortChip({
           data-resource-handle-id={port.handleId}
           // No native title: GlobalTitleTooltip would stamp the handle as a
           // tooltip STOP and the rich port panel would yield to it.
-          aria-label={`${isInput ? "Input" : "Output"}: ${port.displayName}${readOnly ? "" : ". Left click or R for recipes, right click or U for uses, drag to connect"}`}
+          aria-label={`${tr(isInput ? "Input" : "Output")}: ${port.displayName}${readOnly ? "" : tr(". Left click or R for recipes, right click or U for uses, drag to connect")}`} data-ui-label={`${isInput ? "Input" : "Output"}: ${port.displayName}${readOnly ? "" : ". Left click or R for recipes, right click or U for uses, drag to connect"}`}
           className={[
             "resource-slot-handle nodrag !absolute !left-0 !right-auto !top-0 !z-30 !h-full !w-full !min-w-0 !translate-x-0 !translate-y-0",
             "!rounded-none !border-0 !bg-transparent !opacity-0",
@@ -3917,12 +3895,14 @@ export function PortChip({
 }
 
 function HatchSupplyButton({ nodeId, port }: { nodeId: string; port: RailPort }) {
+  const localeRevision = useLocaleRevision();
+
   const locked = useFactoryStore((state) => state.checklistMode || state.isReadOnly);
   return (
     <button
       type="button"
       aria-pressed={port.hatchSupplied === true}
-      aria-label={`${port.supplyHatch} for ${port.displayName}`}
+      aria-label={trf`${port.supplyHatch} for ${port.displayName}`} data-ui-label={`${port.supplyHatch} for ${port.displayName}`}
       disabled={locked}
       data-viewer-disabled="true"
       style={{ fontSize: 7, lineHeight: "10px", fontWeight: 700 }}
@@ -3953,18 +3933,19 @@ function HatchSupplyButton({ nodeId, port }: { nodeId: string; port: RailPort })
 // connect handlers in FactoryFlow spot the `custom-any` resource id and adopt
 // whatever resource the far end carries (the machine side decides direction).
 function CustomRateUniversalPorts({ nodeId }: { nodeId: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     // Four cells: one row of sockets over one line of explanation. The dial
     // sits under this block and takes two more, so an empty card is the same
     // height as a card with one port on it.
     <div className="flex h-[80px] flex-col gap-0">
       <div className="flex h-[40px] items-center justify-between gap-3">
-        <UniversalPortChip nodeId={nodeId} side="input" label="Drain any" />
-        <UniversalPortChip nodeId={nodeId} side="output" label="Supply any" />
+        <UniversalPortChip nodeId={nodeId} side="input" label={tr("Drain any")} />
+        <UniversalPortChip nodeId={nodeId} side="output" label={tr("Supply any")} />
       </div>
       <p className="mx-auto flex max-w-[320px] flex-1 items-center text-center text-[11px] leading-tight text-[var(--mc-ink-muted)]">
-        Wire either socket to a machine and this card becomes that resource.
-      </p>
+        {"" + tr("Wire either socket to a machine and this card becomes that resource.") + " "}</p>
     </div>
   );
 }
@@ -3978,6 +3959,8 @@ function UniversalPortChip({
   side: "input" | "output";
   label: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const isInput = side === "input";
   const handleId = makeResourceHandleId(side, { kind: "item", id: CUSTOM_RATE_ANY_RESOURCE_ID });
   return (
@@ -3997,8 +3980,8 @@ function UniversalPortChip({
         data-resource-handle-id={handleId}
         title={
           isInput
-            ? "Request side: wire a machine output (or tank) here"
-            : "Supply side: wire a machine input (or tank) here"
+            ? tr("Request side: wire a machine output (or tank) here")
+            : tr("Supply side: wire a machine input (or tank) here")
         }
         className={[
           "resource-slot-handle nodrag !absolute !left-0 !right-auto !top-0 !z-30 !h-full !w-full !min-w-0 !translate-x-0 !translate-y-0",
@@ -4023,6 +4006,8 @@ function CustomRatePanel({
   kind: ResourceAmount["kind"];
   perSecond: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const setCustomRateConfig = useFactoryStore((state) => state.setCustomRateConfig);
   // Subscribe so the shown value re-derives when the board unit flips.
   useFactoryStore((state) => state.rateUnit);
@@ -4068,10 +4053,9 @@ function CustomRatePanel({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           className={modeButtonClassName(mode === "supply")}
-          title="Supply"
+          title={tr("Supply")}
         >
-          Supply
-        </button>
+          {"" + tr("Supply") + " "}</button>
         <button
           type="button"
           onClick={(event) => {
@@ -4080,10 +4064,9 @@ function CustomRatePanel({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           className={modeButtonClassName(mode === "request")}
-          title="Request"
+          title={tr("Request")}
         >
-          Request
-        </button>
+          {"" + tr("Request") + " "}</button>
       </div>
       <input
         value={draft}
@@ -4101,8 +4084,8 @@ function CustomRatePanel({
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
         inputMode="decimal"
-        aria-label="Rate"
-        title="Rate"
+        aria-label={tr("Rate")} data-ui-label={"Rate"}
+        title={tr("Rate")}
         // Sized to the number, not the row (`flex-1` would claim every spare
         // pixel). In `ch` on a mono font this is exactly the typed digits.
         style={{ width: `${Math.min(Math.max(draft.length + 2, 5), 16)}ch` }}
@@ -4295,6 +4278,8 @@ function MachineConfigControlPanel({
   onSelect: (controlId: string, nextTier: string) => void;
   compact?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (controls.length === 0 && facts.length === 0) {
     return null;
   }
@@ -4353,6 +4338,8 @@ function PassiveProductionConfigPanel({
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   if (controls.length === 0) {
     return null;
   }
@@ -4388,14 +4375,14 @@ function PassiveProductionConfigPanel({
             // it. Folded, it is the whole panel and centres on its own.
             isFolded ? "" : "mb-1",
           ].join(" ")}
-          title={isFolded ? `Show ${title} settings` : `Hide ${title} settings`}
+          title={isFolded ? trf`Show ${title} settings` : trf`Hide ${title} settings`}
           aria-expanded={!isFolded}
         >
           <ChevronDown
             aria-hidden
             className={["h-3 w-3 shrink-0", isFolded ? "-rotate-90" : ""].join(" ")}
           />
-          <span className="min-w-0 truncate">{title} Settings</span>
+          <span className="min-w-0 truncate">{title} {"" + tr("Settings") + ""}</span>
         </button>
       ) : null}
       {isFolded ? null : (
@@ -4404,16 +4391,16 @@ function PassiveProductionConfigPanel({
             <MinecraftTooltip key={control.id} content={getControlHelp?.(control.id)}>
             <label className="min-w-0">
               <span className="mb-0.5 block truncate text-[10px] font-bold uppercase leading-4 text-[var(--mc-ink-muted)]">
-                {control.label}
+                {tr(control.label)}
               </span>
               <MinecraftSelect
                 value={control.current.key}
-                options={control.tiers}
+                options={control.tiers.map((tier) => ({ ...tier, label: powerLabel(tier.label) }))}
                 onSelect={(key) => onSelect(control.id, key)}
                 disabled={control.tiers.length <= 1}
                 // No native title: it would stop the rich hover above and
                 // show the bare value when the pointer reaches the select.
-                ariaLabel={control.label}
+                ariaLabel={tr(control.label)}
               />
             </label>
             </MinecraftTooltip>
@@ -4463,6 +4450,8 @@ function writeCropFormulasOpen(open: boolean) {
 
 /** The unit's tiny colour mark before its caption, echoing its slot pip. */
 function CropPipSwatch({ color }: { color?: string }) {
+  const localeRevision = useLocaleRevision();
+
   return color ? (
     <span
       aria-hidden
@@ -4500,6 +4489,8 @@ function CropStepperRow({
   onStep: (next: number) => void;
   help?: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const step = (direction: -1 | 1) => {
     const next = Math.max(min, Math.min(max, value + direction));
     if (next !== value) {
@@ -4544,7 +4535,7 @@ function CropStepperRow({
             step(-1);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          aria-label={`Fewer ${label}`}
+          aria-label={trf`Fewer ${label}`} data-ui-label={`Fewer ${label}`}
         >
           <Minus className="h-3 w-3" />
         </button>
@@ -4560,7 +4551,7 @@ function CropStepperRow({
             step(1);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          aria-label={`More ${label}`}
+          aria-label={trf`More ${label}`} data-ui-label={`More ${label}`}
         >
           <Plus className="h-3 w-3" />
         </button>
@@ -4587,6 +4578,8 @@ function CropCycleRow({
   onPick: (option: MachineConfigTierOption, index: number) => void;
   help?: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const index = Math.max(
     0,
     options.findIndex((option) => option.key === currentKey),
@@ -4601,7 +4594,7 @@ function CropCycleRow({
   const row = (
     <div
       className={CROP_TILE_CLASS}
-      title={`${label}: ${current.label}`}
+      title={`${label}: ${powerLabel(current.label)}`}
       onWheel={(event) => {
         if (checklistLocked() || !wheelChangesValues()) return;
         event.stopPropagation();
@@ -4621,12 +4614,12 @@ function CropCycleRow({
             step(-1);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          aria-label={`Previous ${label}`}
+          aria-label={trf`Previous ${label}`} data-ui-label={`Previous ${label}`}
         >
           <Minus className="h-3 w-3" />
         </button>
         <span className="h-5 w-0 min-w-0 flex-1 overflow-hidden whitespace-nowrap border border-[var(--mc-47)] bg-[var(--mc-85)] px-0.5 text-center text-[10px] font-medium leading-[18px] text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-100),inset_-1px_-1px_0_var(--mc-54)]">
-          {current.label}
+          {powerLabel(current.label)}
         </span>
         <button
           type="button"
@@ -4637,7 +4630,7 @@ function CropCycleRow({
             step(1);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          aria-label={`Next ${label}`}
+          aria-label={trf`Next ${label}`} data-ui-label={`Next ${label}`}
         >
           <Plus className="h-3 w-3" />
         </button>
@@ -4658,6 +4651,8 @@ function CropTierChip({
   control: MachineConfigTierControl;
   onPick: (key: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const index = Math.max(
     0,
     control.tiers.findIndex((tier) => tier.key === control.current.key),
@@ -4704,10 +4699,10 @@ function CropTierChip({
               color: "#fff",
             }
       }
-      title={`${control.label}: ${control.current.label}. Click for the next tier, right-click for the previous, wheel for both.`}
-      aria-label={`${control.label} tier`}
+      title={trf`${tr(control.label)}: ${powerLabel(control.current.label)}. Click for the next tier, right-click for the previous, wheel for both.`}
+      aria-label={trf`${tr(control.label)} tier`} data-ui-label={`${tr(control.label)} tier`}
     >
-      {control.current.label}
+      {powerLabel(control.current.label)}
     </button>
   );
 }
@@ -4748,6 +4743,8 @@ function CropConfigPanel({
   onSelectMany: (patch: Record<string, string>) => void;
   getControlHelp?: (controlId: string) => ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [formulasOpen, setFormulasOpen] = useState(readCropFormulasOpen);
   const onToggleFormulas = () => {
     setFormulasOpen((open) => {
@@ -4805,7 +4802,7 @@ function CropConfigPanel({
   ) => (
     <CropStepperRow
       key={control.id}
-      label={control.label}
+      label={tr(control.label)}
       effect={effect}
       value={value}
       min={min}
@@ -4908,8 +4905,8 @@ function CropConfigPanel({
         return (
           <CropCycleRow
             key={control.id}
-            label={control.label}
-            options={control.tiers}
+            label={tr(control.label)}
+            options={control.tiers.map((tier) => ({ ...tier, label: powerLabel(tier.label) }))}
             currentKey={control.current.key}
             onPick={(next, index) => pickWithSound(control.id, next.key, index)}
             help={getControlHelp?.(control.id)}
@@ -4942,10 +4939,9 @@ function CropConfigPanel({
       className="mt-0.5 flex h-[14px] items-center text-[10px] leading-[12px] text-[var(--mc-ink-muted)]"
     >
       <span className="truncate">
-        {crops.toLocaleString()} planted / {capacity.toLocaleString()} per machine
-      </span>
+        {crops.toLocaleString()} {"" + tr("planted /") + " "}{capacity.toLocaleString()} {"" + tr("per machine") + " "}</span>
       <span className="ml-auto shrink-0 text-[var(--mc-ink)]">
-        ×{machines.toLocaleString()} {isFarm ? "Industrial Farm" : "Crop Manager"}
+        ×{machines.toLocaleString()} {isFarm ? tr("Industrial Farm") : tr("Crop Manager")}
         {machines === 1 ? "" : "s"}
       </span>
     </div>
@@ -4969,7 +4965,7 @@ function CropConfigPanel({
           onToggleFormulas();
         }}
         aria-expanded={formulasOpen}
-        title={formulasOpen ? "Hide the worked formulas" : "Show the worked formulas"}
+        title={formulasOpen ? tr("Hide the worked formulas") : tr("Show the worked formulas")}
       >
         <ChevronDown
           aria-hidden
@@ -4979,7 +4975,7 @@ function CropConfigPanel({
             formulasOpen ? "" : "-rotate-90",
           ].join(" ")}
         />
-        <span className="text-[9px] leading-[11px]">Formulas</span>
+        <span className="text-[9px] leading-[11px]">{"" + tr("Formulas") + ""}</span>
       </button>
     );
     if (!formulasOpen) {
@@ -5046,9 +5042,9 @@ function CropConfigPanel({
     const lines: ReactNode[] = [
       line(
         "food",
-        <>(5+{waterBonus}+{fertBonus}+{skyBonus}+{env.biomeBonus})·5 vs {cropStats.tier}·10</>,
+        <>(5+{waterBonus}+{fertBonus}+{skyBonus}+{env.biomeBonus}{"" + tr(")·5 vs") + " "}{cropStats.tier}·10</>,
         <>
-          {supply} vs {demand}{" "}
+          {supply}{" " + tr("vs") + " "}{demand}{" "}
           <span style={{ color: supply >= demand ? "#7fd94a" : "#e06060" }}>
             → {surplusPct}%
           </span>
@@ -5058,7 +5054,7 @@ function CropConfigPanel({
         "grows",
         <>(6+{env.growth})·{surplusPct}%</>,
         <>
-          {rate} pts per {formatCompact(cycleSec)}s
+          {rate} {"" + tr("pts per") + " "}{formatCompact(cycleSec)}s
         </>,
       ),
       line(
@@ -5069,7 +5065,7 @@ function CropConfigPanel({
           // green knob moves, a green number moves here.
           isFarm ? (
             <>
-              ⌈{cropStats.growthPoints}/{rate}⌉·{formatCompact(cycleSec)}s ÷ (1+{growthN}
+              ⌈{cropStats.growthPoints}/{rate}⌉·{formatCompact(cycleSec)}{"" + tr("s ÷ (1+") + ""}{growthN}
               )·(1+0.5·{fertN})·2<sup>{ocN}</sup>
             </>
           ) : (
@@ -5078,9 +5074,9 @@ function CropConfigPanel({
             </>
           )
         ) : (
-          <>too hungry to grow</>
+          <>{"" + tr("too hungry to grow") + ""}</>
         ),
-        rate > 0 ? <>{formatCompact(harvestSec)}s</> : <span style={{ color: "#e06060" }}>never</span>,
+        rate > 0 ? <>{formatCompact(harvestSec)}s</> : <span style={{ color: "#e06060" }}>{tr("never")}</span>,
       ),
       line(
         "drops",
@@ -5100,8 +5096,7 @@ function CropConfigPanel({
       line(
         "output",
         <>
-          {formatCompact(itemsPerHarvest)} ÷ {formatCompact(harvestSec)}s · {crops.toLocaleString()} seeds
-        </>,
+          {formatCompact(itemsPerHarvest)} ÷ {formatCompact(harvestSec)}{"" + tr("s ·") + " "}{crops.toLocaleString()}{" " + tr("seeds")}</>,
         <>{formatCompact(outPerSec)}/s</>,
       ),
     ];
@@ -5127,8 +5122,8 @@ function CropConfigPanel({
       lines.push(
         line(
           "power",
-          <>{(euPerHarvest * 8).toLocaleString()}/8 per crop picked</>,
-          <>{euPerHarvest.toLocaleString()} EU</>,
+          <>{(euPerHarvest * 8).toLocaleString()}{tr("/8 per crop picked")}</>,
+          <>{euPerHarvest.toLocaleString()} {"" + tr("EU") + ""}</>,
         ),
       );
     }
@@ -5192,8 +5187,7 @@ function CropConfigPanel({
                   ))}
                 </span>
                 <span className="ml-auto tabular-nums">
-                  {used}/{slots} slots
-                </span>
+                  {used}/{slots}{" " + tr("slots")}</span>
               </>,
             )}
             <div className="crop-settings-grid grid min-w-0 grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 gap-y-1">
@@ -5224,23 +5218,22 @@ function CropHelpPanel({
   /** Shared "how feeding works" footer for the environment knobs. */
   feeding?: { tier: number };
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="w-[400px]">
       <p className="text-[18px] font-semibold leading-snug text-amber-300">{title}</p>
       <div className="mt-1.5 space-y-2 text-[16px] leading-relaxed text-slate-100">{children}</div>
       {feeding ? (
         <p className="mt-2.5 border-t border-white/10 pt-2 text-[16px] leading-relaxed text-slate-100">
-          Feeding basics: this crop is Tier {feeding.tier}, so it wants{" "}
-          <span className="text-white">{feeding.tier * 10}</span> food out of a possible 275. Every
-          point of extra food makes it grow{" "}
-          <span style={{ color: CROP_HELP_GOOD }}>a little faster</span>; every missing point slows
-          it <span style={{ color: CROP_HELP_BAD }}>four times as hard</span>. If it is 25 or more
-          short, it <span style={{ color: CROP_HELP_BAD }}>stops growing completely</span>.
+          {"" + tr("Feeding basics: this crop is Tier") + " "}{feeding.tier}{"" + tr(", so it wants") + ""}{" "}
+          <span className="text-white">{feeding.tier * 10}</span> {"" + tr("food out of a possible 275. Every point of extra food makes it grow") + ""}{" "}
+          <span style={{ color: CROP_HELP_GOOD }}>{"" + tr("a little faster") + ""}</span>{tr("; every missing point slows it") + " "}<span style={{ color: CROP_HELP_BAD }}>{"" + tr("four times as hard") + ""}</span>{tr(". If it is 25 or more short, it") + " "}<span style={{ color: CROP_HELP_BAD }}>{"" + tr("stops growing completely") + ""}</span>.
         </p>
       ) : null}
       {finePrint ? (
         <p className="mt-2 border-t border-white/10 pt-1.5 text-[13px] leading-relaxed text-slate-400">
-          Formula: {finePrint}
+          {tr("Formula:") + " "}{finePrint}
         </p>
       ) : null}
     </div>
@@ -5265,119 +5258,93 @@ function cropControlHelp(recipe: Recipe, controlId: string): ReactNode {
     case "cropGrowthStat":
       return (
         <CropHelpPanel
-          title="Growth"
+          title={tr("Growth")}
           finePrint={
             <>
-              every 12.8 s the plant gains (6 + Growth) points, scaled by feeding. This crop is
-              ripe at {stats.growthPoints.toLocaleString()} points and restarts from 0 after each
-              harvest.
-            </>
+              {"" + tr("every 12.8 s the plant gains (6 + Growth) points, scaled by feeding. This crop is ripe at") + " "}{stats.growthPoints.toLocaleString()} {"" + tr("points and restarts from 0 after each harvest.") + " "}</>
           }
         >
           <p>
-            The higher the Growth stat, the sooner each harvest comes around. A 31-Growth plant
-            regrows {good("about five times faster")} than a 1-Growth one.
-          </p>
+            {"" + tr("The higher the Growth stat, the sooner each harvest comes around. A 31-Growth plant regrows") + " "}{good("about five times faster")} {"" + tr("than a 1-Growth one.") + " "}</p>
           <p className="text-slate-300">
-            In the game you raise Growth by cross-breeding crops between double crop sticks.
-          </p>
+            {"" + tr("In the game you raise Growth by cross-breeding crops between double crop sticks.") + " "}</p>
         </CropHelpPanel>
       );
     case "cropGainStat":
       return (
         <CropHelpPanel
-          title="Gain"
+          title={tr("Gain")}
           finePrint={
             <>
-              drop rounds = {stats.dropChance.toFixed(3)} × 1.03^Gain, and every successful drop
-              has a (Gain + 1)% chance of one bonus item.
-            </>
+              {tr("drop rounds =") + " "}{stats.dropChance.toFixed(3)} {"" + tr("× 1.03^Gain, and every successful drop has a (Gain + 1)% chance of one bonus item.") + " "}</>
           }
         >
           <p>
-            The higher the Gain stat, the more items each harvest gives. At 31 you collect{" "}
-            {good("roughly 2.5× as much")} as at 1.
-          </p>
+            {"" + tr("The higher the Gain stat, the more items each harvest gives. At 31 you collect") + ""}{" "}
+            {good("roughly 2.5× as much")} {"" + tr("as at 1.") + " "}</p>
           <p className="text-slate-300">
-            Like Growth, it&apos;s raised by cross-breeding. It never changes how fast the plant
-            grows, only how much it drops.
-          </p>
+            {tr("Like Growth, it's raised by cross-breeding. It never changes how fast the plant grows, only how much it drops.")}</p>
         </CropHelpPanel>
       );
     case "cropWater":
       return (
         <CropHelpPanel
-          title="Water"
+          title={tr("Water")}
           feeding={{ tier: stats.tier }}
-          finePrint={<>water bonus = floor((water + 9) ÷ 10): 0 → +1, 50 → +5, 100 → +10.</>}
+          finePrint={<>{tr("water bonus = floor((water + 9) ÷ 10): 0 → +1, 50 → +5, 100 → +10.")}</>}
         >
           <p>
-            Full water is {good("+10 food")}, one of the two biggest boosts you control.
-          </p>
+            {"" + tr("Full water is") + " "}{good("+10 food")}{"" + tr(", one of the two biggest boosts you control.") + " "}</p>
           <p className="text-slate-300">
-            A Crop Manager keeps water at full automatically, so &quot;Full&quot; matches an
-            automated farm.
-          </p>
+            {tr("A Crop Manager keeps water at full automatically, so \"Full\" matches an automated farm.")}</p>
         </CropHelpPanel>
       );
     case "cropFertilizer":
       return (
         <CropHelpPanel
-          title="Fertilizer"
+          title={tr("Fertilizer")}
           feeding={{ tier: stats.tier }}
-          finePrint={<>fertilizer bonus = floor((fertilizer + 9) ÷ 10): 0 → +1, 50 → +5, 100 → +10.</>}
+          finePrint={<>{tr("fertilizer bonus = floor((fertilizer + 9) ÷ 10): 0 → +1, 50 → +5, 100 → +10.")}</>}
         >
           <p>
-            Fertilizer works like water: keeping it full is {good("+10 food")}. Without it a
-            high-tier crop {bad("slows down or stops")}.
+            {"" + tr("Fertilizer works like water: keeping it full is") + " "}{good("+10 food")}{tr(". Without it a high-tier crop") + " "}{bad("slows down or stops")}.
           </p>
           <p className="text-slate-300">
-            Crop Managers and Industrial Farms can supply it for you.
-          </p>
+            {"" + tr("Crop Managers and Industrial Farms can supply it for you.") + " "}</p>
         </CropHelpPanel>
       );
     case "cropSky":
       return (
         <CropHelpPanel
-          title="Sky"
+          title={tr("Sky")}
           feeding={{ tier: stats.tier }}
-          finePrint={<>sky bonus = +2 when the block above the crop can see the sky.</>}
+          finePrint={<>{tr("sky bonus = +2 when the block above the crop can see the sky.")}</>}
         >
           <p>
-            Plants under open sky get a small {good("+2 food")} bonus. Roofed or underground farms
-            lose it. That only matters when the crop is close to being underfed.
-          </p>
+            {"" + tr("Plants under open sky get a small") + " "}{good("+2 food")} {"" + tr("bonus. Roofed or underground farms lose it. That only matters when the crop is close to being underfed.") + " "}</p>
         </CropHelpPanel>
       );
     case "cropBiome":
       return (
         <CropHelpPanel
-          title="Biome"
+          title={tr("Biome")}
           feeding={{ tier: stats.tier }}
           finePrint={
             <>
-              biome bonus = max(humidity, likes): each matching tag +14, capped at 2 tags; humidity
-              scales 0–14 between 50% and 80% biome humidity.
-            </>
+              {tr("biome bonus = max(humidity, likes): each matching tag +14, capped at 2 tags; humidity scales 0–14 between 50% and 80% biome humidity.")}</>
           }
         >
           <p>
             {biomeTags.length > 0 ? (
               <>
-                This crop likes{" "}
-                <span className="text-white">{biomeTags.join(" and ").toLowerCase()}</span> places.
-              </>
+                {"" + tr("This crop likes") + ""}{" "}
+                <span className="text-white">{biomeTags.join(" and ").toLowerCase()}</span>{" " + tr("places.")}</>
             ) : (
-              <>This crop has no favourite biome.</>
+              <>{"" + tr("This crop has no favourite biome.") + ""}</>
             )}{" "}
-            Each matching like is {good("+14 food")}, so matching both is {good("+28")}, the
-            biggest feeding boost there is.
-          </p>
+            {"" + tr("Each matching like is") + " "}{good("+14 food")}{"" + tr(", so matching both is") + " "}{good("+28")}{"" + tr(", the biggest feeding boost there is.") + " "}</p>
           <p className="text-slate-300">
-            Without a matching biome, humidity stands in for one like: the percent options are the
-            biome&apos;s humidity, worth +4 at 60%, +9 at 70% and the full +14 at 80% or wetter
-            (a swamp or jungle). It never stacks with real likes.
-          </p>
+            {tr("Without a matching biome, humidity stands in for one like: the percent options are the biome's humidity, worth +4 at 60%, +9 at 70% and the full +14 at 80% or wetter (a swamp or jungle). It never stacks with real likes.")}</p>
         </CropHelpPanel>
       );
     default:
@@ -5474,6 +5441,8 @@ export function SolvedMachinesStat({
   onPin: (machines: number | undefined) => void;
   inline?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const isPinned = pinned !== undefined && pinned > 0;
@@ -5489,7 +5458,7 @@ export function SolvedMachinesStat({
     }
   };
   return (
-    <MinecraftTooltip content={() => <RecipeTooltip view={{ ...buildCountTooltip(needed, pinned), ...(editing ? { actions: [], reason: "Clear the field to unpin." } : {}) }} />} >
+    <MinecraftTooltip content={() => <RecipeTooltip view={{ ...buildCountTooltip(needed, pinned), ...(editing ? { actions: [], reason: tr("Clear the field to unpin.") } : {}) }} />} >
     <div
       className={`min-w-0 border border-[var(--mc-47)] bg-[var(--mc-71)] px-1 shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)] ${inline ? "flex h-6 items-center gap-2 whitespace-nowrap" : ""}`}
     >
@@ -5517,7 +5486,7 @@ export function SolvedMachinesStat({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           inputMode="decimal"
-          aria-label="Pinned machine count"
+          aria-label={tr("Pinned machine count")} data-ui-label={"Pinned machine count"}
           className={`nodrag h-5 ${inline ? "w-16" : "w-full"} min-w-0 border border-[var(--mc-47)] bg-[var(--mc-85)] px-1 text-center text-[13px] font-medium leading-4 text-[var(--mc-ink)] outline-none focus:border-cyan-700 focus:ring-1 focus:ring-cyan-400`}
         />
       ) : (
@@ -5529,7 +5498,7 @@ export function SolvedMachinesStat({
             setEditing(true);
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          aria-label={isPinned ? "Change the pinned machine count" : "Pin a machine count"}
+          aria-label={isPinned ? tr("Change the pinned machine count") : tr("Pin a machine count")} data-ui-label={isPinned ? "Change the pinned machine count" : "Pin a machine count"}
           className={`group/pin flex ${inline ? "w-auto shrink-0" : "w-full"} min-w-0 items-center gap-[3px] text-left`}
         >
           <span
@@ -5573,6 +5542,8 @@ function Stat({
   value: string;
   valueClassName?: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="min-w-0 border border-[var(--mc-47)] bg-[var(--mc-71)] px-1 shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
       <div className="truncate text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">{label}</div>
@@ -5616,6 +5587,8 @@ function PowerStat({
    */
   sharedDraw?: { peakEuT: number; avgEuT: number; recipes: number };
 }) {
+  const localeRevision = useLocaleRevision();
+
   const stalled = report.state !== "ok";
   // Always EU/t, whatever the board's rate unit: power is a per-tick fact in
   // GT and reads as noise in any other clock. The unit itself is rendered as
@@ -5635,11 +5608,11 @@ function PowerStat({
         powerReadout ? () => <PowerReadout {...powerReadout} /> : sharedDraw ? (
           <RecipeTooltip
             view={{
-              title: "Power",
+              title: tr("Power"),
               rows: [
-                { label: "Peak", value: `${formatPowerValue(powerDisplayFromEuT(sharedDraw.peakEuT))} ${powerDisplaySuffix()}` },
-                { label: "Average", value: `${formatPowerValue(powerDisplayFromEuT(sharedDraw.avgEuT))} ${powerDisplaySuffix()}` },
-                { label: "Supply per machine", value: `${formatPowerValue(powerDisplayFromEuT(report.poolEuT))} ${powerDisplaySuffix()}` },
+                { label: tr("Peak"), value: `${formatPowerValue(powerDisplayFromEuT(sharedDraw.peakEuT))} ${powerDisplaySuffix()}` },
+                { label: tr("Average"), value: `${formatPowerValue(powerDisplayFromEuT(sharedDraw.avgEuT))} ${powerDisplaySuffix()}` },
+                { label: tr("Supply per machine"), value: `${formatPowerValue(powerDisplayFromEuT(report.poolEuT))} ${powerDisplaySuffix()}` },
               ],
               reason: `${sharedDraw.recipes} recipes share this machine. Peak is the hungriest recipe's draw; average weights each by its share of the time.`,
             }}
@@ -5670,14 +5643,13 @@ function PowerStat({
             stalled ? "text-red-400" : "text-[var(--mc-ink-muted)]",
           ].join(" ")}
         >
-          Power
-        </div>
+          {"" + tr("Power") + " "}</div>
         <div className="truncate font-medium tabular-nums">
           {stalled ? (
             report.state === "under-powered" ? (
-              "LOW!"
+              tr("LOW!")
             ) : (
-              "TIER!"
+              tr("TIER!")
             )
           ) : (
             <>
@@ -5729,6 +5701,8 @@ function SteamStat({
   /** A shared machine's litres: peak is the hungriest recipe's, average weighted by share. */
   sharedLitres?: { peak: number; avg: number; recipes: number };
 }) {
+  const localeRevision = useLocaleRevision();
+
   // Same rule as the POWER cell: the figure follows the PEAK/AVG switch;
   // the hover still quotes the per-machine burn.
   const drawLitresPerSecond = sharedLitres
@@ -5742,18 +5716,17 @@ function SteamStat({
   return (
     <MinecraftTooltip
       content={() => <RecipeTooltip view={{
-        title: "Steam",
+        title: tr("Steam"),
         rows: [
-          { label: "Draw per active machine", value: formatCompact(perMachine) + " L/s" },
-          { label: average ? "Card average" : "Card peak", value: formatCompact(drawLitresPerSecond) + " L/s" },
-          ...(report.parallels > 1 ? [{ label: "Parallel operations", value: String(report.parallels) }] : []),
+          { label: tr("Draw per active machine"), value: formatCompact(perMachine) + " L/s" },
+          { label: average ? tr("Card average") : tr("Card peak"), value: formatCompact(drawLitresPerSecond) + " L/s" },
+          ...(report.parallels > 1 ? [{ label: tr("Parallel operations"), value: String(report.parallels) }] : []),
         ],
       }} />}
     >
       <div className="min-w-0 border border-[var(--mc-47)] bg-[var(--mc-71)] px-1 shadow-[inset_1px_1px_0_var(--mc-93),inset_-1px_-1px_0_var(--mc-47)]">
         <div className="truncate text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">
-          Steam
-        </div>
+          {"" + tr("Steam") + " "}</div>
         <div className="truncate font-medium tabular-nums">
           <MotionNumberText
             values={[drawLitresPerSecond]}
@@ -5779,6 +5752,8 @@ function PowerStoryContent({ report, utilization, machines = 1, recipe, node, ac
   recipe?: Recipe; node?: FactoryNode;
   actions?: readonly TooltipAction[];
 }) {
+  const localeRevision = useLocaleRevision();
+
   const mode = useFactoryStore((state) => tooltipMode(state.project));
   const peak = report.drawEuT * machines;
   // The calculator's working, on hover only: the scan behind the next win
@@ -5789,30 +5764,30 @@ function PowerStoryContent({ report, utilization, machines = 1, recipe, node, ac
   );
   const rows = working
     ? [
-        ...(working.nextWin ? [{ label: "Next", value: `+${formatCompact(working.nextWin.euT - report.poolEuT)} EU/t for ${working.nextWin.gain}` }] : []),
+        ...(working.nextWin ? [{ label: tr("Next"), value: trf`+${formatCompact(working.nextWin.euT - report.poolEuT)} EU/t for ${powerText(working.nextWin.gain)}` }] : []),
       ]
     : [
-        { label: "Configured tier", value: report.tier },
-        { label: "Supply per machine", value: `${formatCompact(report.poolEuT)} EU/t` },
-        { label: "Draw per active machine", value: `${formatCompact(report.drawEuT)} EU/t` },
-        ...(report.parallels > 1 ? [{ label: "Parallel operations", value: String(report.parallels) }] : []),
-        { label: "Overclock steps", value: String(report.overclockSteps) },
+        { label: tr("Configured tier"), value: report.tier },
+        { label: tr("Supply per machine"), value: `${formatCompact(report.poolEuT)} EU/t` },
+        { label: tr("Draw per active machine"), value: `${formatCompact(report.drawEuT)} EU/t` },
+        ...(report.parallels > 1 ? [{ label: tr("Parallel operations"), value: String(report.parallels) }] : []),
+        { label: tr("Overclock steps"), value: String(report.overclockSteps) },
       ];
   return <RecipeTooltip view={{
-    title: "Power", mode,
-    subtitle: working ? `${formatCompact(report.poolEuT)} EU/t supplied, ${working.readAs}` : undefined,
+    title: tr("Power"), mode,
+    subtitle: working ? trf`${formatCompact(report.poolEuT)} EU/t supplied, ${working.readAs}` : undefined,
     table: working
       ? {
-          head: ["", "Recipe", `With ${formatCompact(report.poolEuT)}`],
-          rows: working.rows.map((row) => ({ label: row.label, before: row.recipe, after: row.supplied, emphasis: row.emphasis })),
+          head: ["", tr("Recipe"), trf`With ${formatCompact(report.poolEuT)}`],
+          rows: working.rows.map((row) => ({ label: tr(row.label), before: row.recipe, after: powerText(row.supplied), emphasis: row.emphasis })),
         }
       : undefined,
     rows: [
       ...rows,
-      { label: "Card peak", value: `${formatCompact(peak)} EU/t` },
-      ...(utilization === undefined ? [] : [{ label: "Card average", value: `${formatCompact(peak * Math.min(1, Math.max(0, utilization)))} EU/t` }]),
+      { label: tr("Card peak"), value: `${formatCompact(peak)} EU/t` },
+      ...(utilization === undefined ? [] : [{ label: tr("Card average"), value: `${formatCompact(peak * Math.min(1, Math.max(0, utilization)))} EU/t` }]),
     ],
-    reason: report.state === "ok" ? working?.hint : describePowerStall(report),
+    reason: powerText((report.state === "ok" ? working?.hint : describePowerStall(report)) ?? ""),
     actions,
   }} />;
 }
@@ -5830,6 +5805,8 @@ function MachineCountStat({
   onFullFarmsChange?: (checked: boolean) => void;
   onChange: (machineCount: number) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const machineCountText = String(machineCount);
   const [draftState, setDraftState] = useState({
     machineCount,
@@ -5885,10 +5862,10 @@ function MachineCountStat({
       {fullFarms !== undefined ? (
         <label className="nodrag flex items-center gap-1 whitespace-nowrap text-[11px] leading-[13px] text-[var(--mc-ink-muted)]"
           onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-          <input type="checkbox" checked={fullFarms} aria-label="Full farms"
+          <input type="checkbox" checked={fullFarms} aria-label={tr("Full farms")} data-ui-label={"Full farms"}
             className="h-3 w-3 accent-cyan-700"
             onChange={(event) => { if (!checklistLocked()) onFullFarmsChange?.(event.target.checked); }} />
-          Full farms{!fullFarms ? " · Seeds" : ""}
+          {"" + tr("Full farms") + ""}{!fullFarms ? tr(" · Seeds") : ""}
         </label>
       ) : <div className="truncate text-[11px] uppercase leading-[13px] text-[var(--mc-ink-muted)]">{label}</div>}
       <div className="flex min-w-0 items-center gap-0.5">
@@ -5900,12 +5877,12 @@ function MachineCountStat({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           className={stepButtonClassName}
-          title="Remove 1"
-          aria-label={`Decrease ${label.toLowerCase()} count`}
+          title={tr("Remove 1")}
+          aria-label={trf`Decrease ${label.toLowerCase()} count`} data-ui-label={`Decrease ${label.toLowerCase()} count`}
         >
           <Minus className="h-3 w-3" />
         </button>
-        <MinecraftTooltip content={() => <RecipeTooltip view={{ title: "Installed " + label.toLowerCase(), rows: [{ label: "Count", value: String(machineCount) }], actions: [{ gesture: "left", label: "Edit count" }, { gesture: "wheel", label: "Adjust count" }] }} />}>
+        <MinecraftTooltip content={() => <RecipeTooltip view={{ title: tr("Installed ") + label.toLowerCase(), rows: [{ label: tr("Count"), value: String(machineCount) }], actions: [{ gesture: "left", label: tr("Edit count") }, { gesture: "wheel", label: tr("Adjust count") }] }} />}>
         <input
           value={draft}
           onChange={(event) => {
@@ -5921,7 +5898,7 @@ function MachineCountStat({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           inputMode="numeric"
-          aria-label={`${label} count`}
+          aria-label={trf`${label} count`} data-ui-label={`${label} count`}
           className="nodrag h-[21px] w-0 min-w-0 flex-1 border border-[var(--mc-47)] bg-[var(--mc-85)] px-1 text-center text-[14px] font-medium leading-4 text-[var(--mc-ink)] shadow-[inset_1px_1px_0_var(--mc-100),inset_-1px_-1px_0_var(--mc-54)] outline-none focus:border-cyan-700 focus:bg-[var(--mc-100)] focus:ring-1 focus:ring-cyan-400"
         />
         </MinecraftTooltip>
@@ -5933,8 +5910,8 @@ function MachineCountStat({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           className={stepButtonClassName}
-          title="Add 1"
-          aria-label={`Increase ${label.toLowerCase()} count`}
+          title={tr("Add 1")}
+          aria-label={trf`Increase ${label.toLowerCase()} count`} data-ui-label={`Increase ${label.toLowerCase()} count`}
         >
           <Plus className="h-3 w-3" />
         </button>

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { loginCommunityUser, registerCommunityUser } from "@/lib/community/client";
@@ -26,6 +28,8 @@ export function useCommunityUser() {
  * Deliberately minimal: no email, no reset — pick a name, pick a password.
  */
 export function AuthForm({ onSignedIn }: { onSignedIn: (user: CommunityUser) => void }) {
+  const localeRevision = useLocaleRevision();
+
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -64,8 +68,7 @@ export function AuthForm({ onSignedIn }: { onSignedIn: (user: CommunityUser) => 
             checked={mode === "login"}
             onChange={() => setMode("login")}
           />
-          Sign in
-        </label>
+          {"" + tr("Sign in") + " "}</label>
         <label className="flex items-center gap-1.5">
           <input
             type="radio"
@@ -73,13 +76,12 @@ export function AuthForm({ onSignedIn }: { onSignedIn: (user: CommunityUser) => 
             checked={mode === "register"}
             onChange={() => setMode("register")}
           />
-          Create account
-        </label>
+          {"" + tr("Create account") + " "}</label>
       </div>
       <input
         value={username}
         onChange={(event) => setUsername(event.target.value)}
-        placeholder="Username"
+        placeholder={tr("Username")}
         autoComplete="username"
         maxLength={24}
         className="w-full rounded border border-line-strong bg-surface-sunken px-2 py-1.5 text-sm"
@@ -88,19 +90,19 @@ export function AuthForm({ onSignedIn }: { onSignedIn: (user: CommunityUser) => 
         type="password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        placeholder="Password"
+        placeholder={tr("Password")}
         autoComplete={mode === "login" ? "current-password" : "new-password"}
         maxLength={128}
         className="w-full rounded border border-line-strong bg-surface-sunken px-2 py-1.5 text-sm"
       />
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? <p className="text-sm text-red-500">{tr(error)}</p> : null}
       <button
         type="submit"
         disabled={isBusy || username.trim().length < 3 || password.length < 6}
         className="inline-flex items-center gap-2 rounded border border-cyan-700 bg-cyan-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-        {mode === "login" ? "Sign in" : "Create account"}
+        {mode === "login" ? tr("Sign in") : tr("Create account")}
       </button>
     </form>
   );

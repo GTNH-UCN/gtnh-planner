@@ -55,7 +55,7 @@ export function DrawerIcon({
       <span
         className="cd-icon cd-swatch"
         role="img"
-        aria-label={storage.displayName}
+        aria-label={storage.displayName} data-ui-label={storage.displayName}
         style={fluidSwatchStyle({ id: storage.resourceId, dominantColor: color, iconAtlas: art.iconAtlas })}
       />
     );

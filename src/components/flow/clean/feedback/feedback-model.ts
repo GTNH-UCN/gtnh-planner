@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/version";
 import { mixHex } from "../colors";
 
@@ -12,9 +13,9 @@ export type FeedbackKind = "bug" | "idea" | "help";
 export type FeedbackMood = "happy" | "okay" | "sad";
 
 export const KINDS: ReadonlyArray<{ id: FeedbackKind; label: string; colour: string }> = [
-  { id: "bug", label: "Bug", colour: "#E5484D" },
-  { id: "idea", label: "Idea", colour: "#FCD34D" },
-  { id: "help", label: "Help", colour: "#60A5FA" },
+  { id: "bug", get label() { return tr("Bug"); }, colour: "#E5484D" },
+  { id: "idea", get label() { return tr("Idea"); }, colour: "#FCD34D" },
+  { id: "help", get label() { return tr("Help"); }, colour: "#60A5FA" },
 ];
 export const MOODS: readonly FeedbackMood[] = ["happy", "okay", "sad"];
 export const MOOD_INK = ["#5EE9B5", "#E7C35A", "#E57373"] as const;
@@ -22,22 +23,22 @@ export const DISCORD_URL = "https://discord.com/channels/181078474394566657/1531
 
 export function promptFor(kind: FeedbackKind): string {
   return kind === "bug"
-    ? "What happened, and what did you expect?"
+    ? tr("What happened, and what did you expect?")
     : kind === "idea"
-      ? "What would make the planner better?"
-      : "Quick questions do well on the Discord.";
+      ? tr("What would make the planner better?")
+      : tr("Quick questions do well on the Discord.");
 }
 
 /** What goes with the words, as a sentence: the open plan by name, and its picture. */
 export function sendsLine(planName: string | undefined, picture: boolean): string {
   const parts: string[] = [];
   if (planName !== undefined) {
-    parts.push(`the open plan '${planName}'`);
-    if (picture) parts.push("a picture of it");
+    parts.push(trf`the open plan '${planName}'`);
+    if (picture) parts.push(tr("a picture of it"));
   }
-  if (parts.length === 0) return "Nothing goes with it but your words.";
+  if (parts.length === 0) return tr("Nothing goes with it but your words.");
   const last = parts.pop()!;
-  return `Sent with it: ${parts.length ? `${parts.join(", ")} and ${last}` : last}.`;
+  return trf`Sent with it: ${parts.length ? trf`${parts.join(", ")} and ${last}` : last}.`;
 }
 
 /** The issue's title: the first line written, cut at a word (the mod's rule). */
@@ -73,11 +74,11 @@ export function deviceId(): string {
 }
 
 function osName(): string {
-  if (typeof navigator === "undefined") return "Web";
+  if (typeof navigator === "undefined") return tr("Web");
   const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
   const raw = nav.userAgentData?.platform || nav.platform || "Web";
   const clean = raw.replace(/[^A-Za-z0-9 ._()/+-]/g, "").trim().slice(0, 100);
-  return clean || "Web";
+  return clean || tr("Web");
 }
 
 export function versions(): { mod: string; pack: string; java: string; os: string } {

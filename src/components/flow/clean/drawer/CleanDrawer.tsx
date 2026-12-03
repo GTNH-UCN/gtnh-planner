@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../clean.css";
 import "./drawer.css";
 
@@ -18,7 +20,7 @@ import { makeResourceKey } from "@/lib/model";
 import type { FactoryStorage } from "@/lib/model/types";
 import type { StorageRole } from "@/lib/model/storage-role";
 import { rateMultiplierForKind } from "@/lib/model/rate-unit";
-import { resourceLabel } from "@/lib/model/resources";
+
 import { getCategoryPresentation } from "@/lib/model/category-presentation";
 import { playBoardSound, suppressBoardSound } from "@/lib/board-sounds";
 import { useFactoryStore } from "@/store/factory-store";
@@ -88,6 +90,8 @@ export function CleanDrawer({
   selected: boolean;
   role: StorageRole;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { storage, result } = data;
   const fontEpoch = useFontEpoch();
   useEffect(() => ensureInteractionHost(), []);
@@ -142,7 +146,7 @@ export function CleanDrawer({
       buildDrawerView({ storage, role, label, result, unanchored, unmet, linked: role !== "idle", spill }),
     // The rate and power dials change the strings (the units are read inside).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [storage, role, label, result, unanchored, unmet, spill, rateUnit, powerUnit, fontEpoch],
+    [storage, role, label, result, unanchored, unmet, spill, rateUnit, powerUnit, fontEpoch, localeRevision],
   );
   // "Set rate" blinks off the board's one clock (virtual/prompt-phase.ts).
   useEffect(() => {
@@ -275,7 +279,7 @@ export function CleanDrawer({
       for (const step of RULE_STEPS) {
         rows.push({
           mark: RULE_MARK[step],
-          label: RULE_NAME[step],
+          label: tr(RULE_NAME[step]),
           on: step === rule.shownMode,
           muted: false,
           run: () => chooseRule(step),
@@ -401,7 +405,7 @@ export function CleanDrawer({
           tabIndex={0}
           className="cd-del"
           {...tipAttrs(view.tips.del)}
-          aria-label="Delete drawer"
+          aria-label={tr("Delete drawer")} data-ui-label={"Delete drawer"}
           onPointerDownCapture={pressed}
           onClick={(event) => {
             event.stopPropagation();
@@ -414,7 +418,7 @@ export function CleanDrawer({
             tabIndex={0}
             className="cd-flip"
             {...tipAttrs(view.flip)}
-            aria-label={view.flip.title}
+            aria-label={view.flip.title} data-ui-label={view.flip.title}
             onPointerDownCapture={pressed}
             onClick={(event) => {
               event.stopPropagation();
@@ -454,7 +458,7 @@ export function CleanDrawer({
             data-resource-handle="true"
             data-resource-node-id={storage.id}
             data-resource-handle-id={outputHandleId}
-            aria-label={`${label}${readOnly ? "" : ". Drag to connect, R for recipes, U for uses"}`}
+            aria-label={`${label}${readOnly ? "" : tr(". Drag to connect, R for recipes, U for uses")}`} data-ui-label={`${label}${readOnly ? "" : ". Drag to connect, R for recipes, U for uses"}`}
             className="nodrag"
             style={WELL_HANDLE}
           />
@@ -497,7 +501,7 @@ export function CleanDrawer({
               {...tipAttrs(view.tips.rule)}
               aria-haspopup="menu"
               aria-expanded={rule.open}
-              aria-label={`Rule: ${view.kind === "trash" ? "Trash" : RULE_NAME[view.rule]}`}
+              aria-label={trf`Rule: ${tr(view.kind === "trash" ? "Trash" : RULE_NAME[view.rule])}`} data-ui-label={`Rule: ${view.kind === "trash" ? "Trash" : RULE_NAME[view.rule]}`}
               onPointerDown={(event) => event.stopPropagation()}
               onMouseDown={middleDown}
               onAuxClick={middle}
@@ -529,6 +533,10 @@ export function CleanDrawer({
               data-editing={editing ? "" : undefined}
               {...(view.kind === "trash" ? tipAttrs(view.tips.body) : tipAttrs(view.tips.rate))}
               aria-label={
+                view.target
+                  ? trf`Your rate: ${view.target.number} ${view.target.unit}`
+                  : tr("Your rate: none")
+              } data-ui-label={
                 view.target
                   ? `Your rate: ${view.target.number} ${view.target.unit}`
                   : "Your rate: none"
@@ -576,7 +584,7 @@ export function CleanDrawer({
             <span className="cd-forced-num" data-unit={view.spill.unit}>
               {view.spill.number}
             </span>
-            <span className="cd-forced-name">Forced out</span>
+            <span className="cd-forced-name">{"" + tr("Forced out") + ""}</span>
           </div>
         ) : null}
         {rowBrowse.menu}
@@ -585,7 +593,7 @@ export function CleanDrawer({
         <BoardMenu
           x={menu.left}
           y={menu.bottom + 2}
-          label="Rule"
+          label={tr("Rule")}
           width={210}
           onClose={() => rule.setOpen(false)}
         >
@@ -593,11 +601,11 @@ export function CleanDrawer({
         </BoardMenu>
       ) : null}
       {context ? (
-        <BoardMenu x={context.x} y={context.y} label="Drawer" onClose={() => setContext(undefined)}>
+        <BoardMenu x={context.x} y={context.y} label={tr("Drawer")} onClose={() => setContext(undefined)}>
           {ruleRows(() => setContext(undefined))}
           {menuRows.length > 0 ? <MenuLine /> : null}
           <MenuRow
-            label="Delete drawer"
+            label={tr("Delete drawer")}
             danger
             onClick={() => {
               setContext(undefined);
@@ -612,13 +620,15 @@ export function CleanDrawer({
 
 /** The rate box while it is typed into: a number, `2.5k`, `1M` or `1/3` in the board's unit. */
 function RateField({ rule, onCommit }: { rule: RateRule; onCommit: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <input
       autoFocus
       value={rule.draft}
       inputMode="text"
-      aria-label="Your rate"
-      placeholder="rate"
+      aria-label={tr("Your rate")} data-ui-label={"Your rate"}
+      placeholder={tr("rate")}
       className="nodrag"
       onChange={(event) => rule.setDraft(event.target.value)}
       onBlur={onCommit}
@@ -654,6 +664,8 @@ export function CleanDrawerFace({
   role: StorageRole;
   net?: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const category = useFactoryStore((state) =>
     getCategoryPresentation(state.project.recipes, storage.kind, storage.resourceId),
   );

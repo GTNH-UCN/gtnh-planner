@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Bookmark, Factory, Folder, FolderPlus, LayoutGrid, Star, Users } from "lucide-react";
 import {
   useCallback,
@@ -50,16 +52,18 @@ const POSTS_MAX_PAGES = 6;
 type SortKey = "edited" | "name" | "created" | "tier" | "power" | "lowPower" | "machines";
 
 const SORTS: { value: SortKey; label: string }[] = [
-  { value: "edited", label: "Last edited" },
-  { value: "name", label: "Name" },
-  { value: "created", label: "Newest" },
-  { value: "tier", label: "Highest tier" },
-  { value: "power", label: "Highest power" },
-  { value: "lowPower", label: "Lowest power" },
-  { value: "machines", label: "Most machines" },
+  { value: "edited", get label() { return tr("Last edited"); } },
+  { value: "name", get label() { return tr("Name"); } },
+  { value: "created", get label() { return tr("Newest"); } },
+  { value: "tier", get label() { return tr("Highest tier"); } },
+  { value: "power", get label() { return tr("Highest power"); } },
+  { value: "lowPower", get label() { return tr("Lowest power"); } },
+  { value: "machines", get label() { return tr("Most machines"); } },
 ];
 
 export function LibraryPage() {
+  const localeRevision = useLocaleRevision();
+
   const library = useLibraryTab();
   const everyDesign = useDesignStore((state) => state.designs);
   // Copies of plans shared with us live under Shared with me, not among ours.
@@ -291,7 +295,7 @@ export function LibraryPage() {
       }, 0);
       if (over === "new") {
         void (async () => {
-          const folder = await createFolder("New collection");
+          const folder = await createFolder(tr("New collection"));
           for (const id of ids) {
             await moveDesignToFolder(id, folder.id);
           }
@@ -413,30 +417,30 @@ export function LibraryPage() {
                 playBoardSound("shelfTick");
                 setLibraryView(railView(value));
               }}
-              aria-label="Where in Plans"
+              aria-label={tr("Where in Plans")} data-ui-label={"Where in Plans"}
               className="h-9 w-full border-2 border-[var(--mc-33)] bg-[#17191d] px-2 text-[13px] font-bold text-neutral-100 outline-none shadow-[inset_2px_2px_0_#30343b,inset_-2px_-2px_0_#050607]"
             >
-              <option value="all">My designs ({designs.length})</option>
+              <option value="all">{"" + tr("My designs (") + ""}{designs.length})</option>
               <option value="favorites">
-                Favorites ({designs.filter((design) => design.favorite).length})
+                {"" + tr("Favorites (") + ""}{designs.filter((design) => design.favorite).length})
               </option>
               {folders.map((folder) => (
                 <option key={folder.id} value={`folder:${folder.id}`}>
                   {folder.name} ({perFolder.get(folder.id) ?? 0})
                 </option>
               ))}
-              <option value="new">New collection…</option>
+              <option value="new">{"" + tr("New collection…") + ""}</option>
               {showShared ? (
-                <option value="shared">Shared with me ({sharedCount ?? 0})</option>
+                <option value="shared">{"" + tr("Shared with me (") + ""}{sharedCount ?? 0})</option>
               ) : null}
-              <option value="public">Community</option>
-              <option value="saved">Saved ({savedIds.length})</option>
+              <option value="public">{"" + tr("Community") + ""}</option>
+              <option value="saved">{"" + tr("Saved (") + ""}{savedIds.length})</option>
             </select>
           </div>
           <aside className="flex w-[184px] shrink-0 flex-col gap-1 overflow-y-auto bg-[#101215] px-2 py-2 compact:hidden">
             <RailItem
               icon={LayoutGrid}
-              label="My designs"
+              label={tr("My designs")}
               count={designs.length}
               selected={library.view.kind === "all"}
               onClick={() => setLibraryView({ kind: "all" })}
@@ -445,7 +449,7 @@ export function LibraryPage() {
                 not a name, and cannot be deleted or renamed. */}
             <RailItem
               icon={Star}
-              label="Favorites"
+              label={tr("Favorites")}
               nested
               count={designs.filter((design) => design.favorite).length}
               selected={library.view.kind === "favorites"}
@@ -482,7 +486,7 @@ export function LibraryPage() {
                 <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--mc-ink-muted)]" aria-hidden />
                 <InlineName
                   initialName=""
-                  placeholder="Collection name"
+                  placeholder={tr("Collection name")}
                   onCommit={(name) => {
                     setNamingFolder(false);
                     if (name.trim()) {
@@ -507,13 +511,13 @@ export function LibraryPage() {
               ].join(" ")}
             >
               <FolderPlus className="h-3.5 w-3.5" aria-hidden />
-              <span className="whitespace-nowrap text-[12px] font-bold">New collection</span>
+              <span className="whitespace-nowrap text-[12px] font-bold">{"" + tr("New collection") + ""}</span>
             </button>
 
             {showShared ? (
               <RailItem
                 icon={Users}
-                label="Shared with me"
+                label={tr("Shared with me")}
                 count={sharedCount}
                 selected={library.view.kind === "shared"}
                 onClick={() => setLibraryView({ kind: "shared" })}
@@ -523,13 +527,13 @@ export function LibraryPage() {
             <div className="mx-1 my-2 border-t-2 border-[#23262d] compact:mx-2 compact:my-0 compact:h-4 compact:border-l compact:border-t-0" />
             <RailItem
               icon={Factory}
-              label="Community"
+              label={tr("Community")}
               selected={library.view.kind === "public"}
               onClick={() => setLibraryView({ kind: "public" })}
             />
             <RailItem
               icon={Bookmark}
-              label="Saved"
+              label={tr("Saved")}
               nested
               count={savedIds.length}
               selected={library.view.kind === "saved"}
@@ -567,7 +571,7 @@ export function LibraryPage() {
                   },
                   commentsPlanId: detailPost?.id,
                   primary: {
-                    label: "Open",
+                    label: tr("Open"),
                     onClick: () => {
                       setDetailId(undefined);
                       open(detailDesign.id);
@@ -597,12 +601,12 @@ export function LibraryPage() {
                     ...(detailPost
                       ? [
                           {
-                            label: "Copy the share link",
+                            label: tr("Copy the share link"),
                             icon: "link" as const,
                             onClick: () => void copyLink(detailDesign),
                           },
                           {
-                            label: detailPost.isPublic ? "Make it private" : "Make it public",
+                            label: detailPost.isPublic ? tr("Make it private") : tr("Make it public"),
                             icon: detailPost.isPublic ? ("private" as const) : ("public" as const),
                             onClick: () => void setPostVisibility(detailDesign, !detailPost.isPublic),
                           },
@@ -610,7 +614,7 @@ export function LibraryPage() {
                       : signedIn
                         ? [
                             {
-                              label: "Post as a public setup",
+                              label: tr("Post as a public setup"),
                               icon: "post" as const,
                               onClick: () => {
                                 setDetailId(undefined);
@@ -620,7 +624,7 @@ export function LibraryPage() {
                           ]
                         : []),
                     {
-                      label: "Delete this design",
+                      label: tr("Delete this design"),
                       icon: "delete" as const,
                       confirm: detailPost
                         ? `Delete "${detailDesign.name}"? Its post comes down with it. This cannot be undone.`
@@ -638,20 +642,19 @@ export function LibraryPage() {
               <>
                 <SetupsFilterBar
                   filters={filters}
-                  placeholder="Search your designs (#tag)"
+                  placeholder={tr("Search your designs (#tag)")}
                   sortOptions={SORTS}
                   knownTags={knownTags}
                 />
 
                 {visibleSelected.size > 0 ? (
                   <div className="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--mc-33)] bg-cyan-500/10 px-4 text-xs text-[var(--mc-ink)] compact:px-2">
-                    <span className="font-bold text-cyan-200">{visibleSelected.size} selected</span>
+                    <span className="font-bold text-cyan-200">{visibleSelected.size}{" " + tr("selected")}</span>
                     <span className="text-[var(--mc-ink-muted)] compact:hidden">
-                      Ctrl-click to add, Shift-click for a run
-                    </span>
+                      {"" + tr("Ctrl-click to add, Shift-click for a run") + " "}</span>
                     <span className="ml-auto flex items-center gap-1.5">
                       {selectedIds.some((id) => !designs.find((d) => d.id === id)?.closed) ? (
-                        <BarButton onClick={() => void closeSelected()}>Close tabs</BarButton>
+                        <BarButton onClick={() => void closeSelected()}>{"" + tr("Close tabs") + ""}</BarButton>
                       ) : null}
                       {folders.length > 0 ? (
                         <select
@@ -662,16 +665,16 @@ export function LibraryPage() {
                               void fileSelected(value === "none" ? undefined : value);
                             }
                           }}
-                          aria-label="Add the selection to a collection"
+                          aria-label={tr("Add the selection to a collection")} data-ui-label={"Add the selection to a collection"}
                           className="h-6 border-2 border-[var(--mc-33)] bg-[#17191d] px-1 text-xs text-neutral-100 outline-none shadow-[inset_2px_2px_0_#30343b,inset_-2px_-2px_0_#050607]"
                         >
-                          <option value="">Add to collection…</option>
+                          <option value="">{"" + tr("Add to collection…") + ""}</option>
                           {folders.map((folder) => (
                             <option key={folder.id} value={folder.id}>
                               {folder.name}
                             </option>
                           ))}
-                          <option value="none">No collection</option>
+                          <option value="none">{"" + tr("No collection") + ""}</option>
                         </select>
                       ) : null}
                       <BarButton
@@ -684,24 +687,24 @@ export function LibraryPage() {
                           }
                         }}
                       >
-                        {bulkDeleteArmed ? `Confirm delete ${visibleSelected.size}` : "Delete"}
+                        {bulkDeleteArmed ? trf`Confirm delete ${visibleSelected.size}` : tr("Delete")}
                       </BarButton>
-                      <BarButton onClick={clearSelection}>Clear</BarButton>
+                      <BarButton onClick={clearSelection}>{"" + tr("Clear") + ""}</BarButton>
                     </span>
                   </div>
                 ) : null}
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 compact:px-2">
-                  {error ? <p className="mb-2 text-[11px] text-red-400">{error}</p> : null}
+                  {error ? <p className="mb-2 text-[11px] text-red-400">{tr(error)}</p> : null}
                   {shown.length === 0 ? (
                     <p className="px-0.5 pt-1 text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
                       {search || maxTier
-                        ? "No designs match."
+                        ? tr("No designs match.")
                         : viewFolderId
-                          ? "Nothing here yet. Drag a design onto this collection, or use Add to collection in its menu."
+                          ? tr("Nothing here yet. Drag a design onto this collection, or use Add to collection in its menu.")
                           : favoritesOnly
-                            ? "Nothing starred yet. Click the star on a design to put it here."
-                            : "Nothing here yet. Press + on the tab strip to start one."}
+                            ? tr("Nothing starred yet. Click the star on a design to put it here.")
+                            : tr("Nothing here yet. Press + on the tab strip to start one.")}
                     </p>
                   ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
@@ -788,11 +791,11 @@ export function LibraryPage() {
         <LibraryMenu
           left={tileMenu.left}
           top={tileMenu.top}
-          label={`Options for ${menuDesign.name}`}
+          label={trf`Options for ${menuDesign.name}`}
           onClose={closeMenus}
         >
           <MenuItem
-            label="Open"
+            label={tr("Open")}
             onClick={() => {
               closeMenus();
               open(menuDesign.id);
@@ -800,7 +803,7 @@ export function LibraryPage() {
           />
           {!menuDesign.closed ? (
             <MenuItem
-              label="Close tab"
+              label={tr("Close tab")}
               onClick={() => {
                 closeMenus();
                 void closeDesign(menuDesign.id);
@@ -808,14 +811,14 @@ export function LibraryPage() {
             />
           ) : null}
           <MenuItem
-            label="Rename"
+            label={tr("Rename")}
             onClick={() => {
               closeMenus();
               setRenamingId(menuDesign.id);
             }}
           />
           <MenuItem
-            label="Duplicate"
+            label={tr("Duplicate")}
             onClick={() => {
               closeMenus();
               void copyDesign(menuDesign.id);
@@ -823,7 +826,7 @@ export function LibraryPage() {
           />
           {folders.length > 0 ? (
             <>
-              <MenuHeading>Add to collection</MenuHeading>
+              <MenuHeading>{"" + tr("Add to collection") + ""}</MenuHeading>
               {folders.map((folder) => (
                 <MenuItem
                   key={folder.id}
@@ -845,14 +848,14 @@ export function LibraryPage() {
           {menuPost ? (
             <>
               <MenuItem
-                label="Copy link"
+                label={tr("Copy link")}
                 onClick={() => {
                   closeMenus();
                   void copyLink(menuDesign);
                 }}
               />
               <MenuItem
-                label={menuPost.isPublic ? "Make private" : "Make public"}
+                label={menuPost.isPublic ? tr("Make private") : tr("Make public")}
                 onClick={() => {
                   closeMenus();
                   void setPostVisibility(menuDesign, !menuPost.isPublic);
@@ -861,7 +864,7 @@ export function LibraryPage() {
             </>
           ) : signedIn ? (
             <MenuItem
-              label="Post as a public setup"
+              label={tr("Post as a public setup")}
               onClick={() => {
                 closeMenus();
                 void postDesign(menuDesign.id);
@@ -869,7 +872,7 @@ export function LibraryPage() {
             />
           ) : null}
           <ArmedMenuItem
-            label="Delete"
+            label={tr("Delete")}
             armedLabel={menuPost ? "Confirm delete (the post comes down too)" : "Confirm delete"}
             armed={armed?.id === menuDesign.id && armed.what === "delete"}
             onArm={() => setArmed({ id: menuDesign.id, what: "delete" })}
@@ -885,7 +888,7 @@ export function LibraryPage() {
 
       {iconEditId ? (
         <IconPicker
-          title="Pick an icon"
+          title={tr("Pick an icon")}
           suggestions={iconSuggestionsFromStats(detailPost?.needs, detailPost?.outputs)}
           onPick={(icon) => {
             const id = iconEditId;
@@ -915,18 +918,18 @@ export function LibraryPage() {
         <LibraryMenu
           left={folderMenu.left}
           top={folderMenu.top}
-          label={`Options for collection ${menuFolder.name}`}
+          label={trf`Options for collection ${menuFolder.name}`}
           onClose={closeMenus}
         >
           <MenuItem
-            label="Rename"
+            label={tr("Rename")}
             onClick={() => {
               closeMenus();
               setRenamingFolderId(menuFolder.id);
             }}
           />
           <ArmedMenuItem
-            label="Delete collection"
+            label={tr("Delete collection")}
             armedLabel="Confirm delete (designs stay)"
             armed={armed?.id === menuFolder.id && armed.what === "delete"}
             onArm={() => setArmed({ id: menuFolder.id, what: "delete" })}
@@ -955,6 +958,8 @@ interface TileDrag {
 
 /** The little card that rides the pointer while a tile is dragged. */
 function DragGhost({ drag }: { drag: TileDrag }) {
+  const localeRevision = useLocaleRevision();
+
   if (typeof document === "undefined") {
     return null;
   }
@@ -993,6 +998,8 @@ function BarButton({
   tone?: "danger";
   children: string;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
@@ -1153,6 +1160,8 @@ function RailItem({
   /** Under a head entry: stepped in, so the rail reads as a tree. */
   nested?: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       role="button"
@@ -1194,7 +1203,7 @@ function RailItem({
       {onMenu ? (
         <button
           type="button"
-          aria-label={`Options for collection ${label}`}
+          aria-label={trf`Options for collection ${label}`} data-ui-label={`Options for collection ${label}`}
           onClick={(event) => {
             event.stopPropagation();
             const rect = event.currentTarget.getBoundingClientRect();

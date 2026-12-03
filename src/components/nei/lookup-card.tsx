@@ -1,5 +1,8 @@
 "use client";
 
+import { powerLabel } from "@/lib/i18n/power-label";
+import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../flow/clean/clean.css";
 import "./nei-recipe.css";
 
@@ -23,7 +26,7 @@ import {
 } from "@/lib/model";
 import type { ResourceAmount } from "@/lib/model/types";
 import { energyPerUnitSuffix, type TimeRateUnit } from "@/lib/model/rate-unit";
-import { formatCompact, resourceLabel } from "@/lib/model/resources";
+import { formatCompact } from "@/lib/model/resources";
 import {
   getRecipeProgrammedCircuit,
   isProgrammedCircuitResource,
@@ -180,6 +183,8 @@ export const LookupRecipeCard = memo(function LookupRecipeCard({
   onCardMenu: (event: ReactMouseEvent, add: () => void) => void;
   handlers: LookupHandlers;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const preview = useMemo(
     () => contextualizePreviewRecipe(summaryToPreviewRecipe(recipe), contextResource),
     [contextResource, recipe],
@@ -317,7 +322,7 @@ export const LookupRecipeCard = memo(function LookupRecipeCard({
     const keptHere = !isRecipeInputConsumed(chip.raw);
     const free = keptHere && isFreeRecipeInput(chip.raw) && !isControllerSlotInput(chip.raw);
     const amount: ChipAmount = keptHere
-      ? { text: free ? "free" : "not used up" }
+      ? { text: free ? "free" : tr("not used up") }
       : rateView === "eu"
         ? formatChipEnergy(chip.resource, "input", eut, durationTicks)
         : formatChipAmount(chip.resource, rateView, durationTicks, ratioDivisor);
@@ -328,7 +333,7 @@ export const LookupRecipeCard = memo(function LookupRecipeCard({
         resource={chip.resource}
         amount={amount}
         kept={keptHere}
-        tip={keptHere ? (free ? "Free: nothing is spent" : "Not used up") : undefined}
+        tip={keptHere ? (free ? tr("Free: nothing is spent") : tr("Not used up")) : undefined}
         picker={picker}
         onCycle={
           picker
@@ -364,12 +369,12 @@ export const LookupRecipeCard = memo(function LookupRecipeCard({
       <CardHead
         add={add}
         readOnly={isReadOnly}
-        label="Add recipe node"
+        label={tr("Add recipe node")}
         tier={tier}
         circuit={circuit}
         press={headPress}
       >
-        <div className="cc-name nrw-card-time">{`${formatRate(seconds, seconds >= 10 ? 0 : 1)} s`}</div>
+        <div className="cc-name nrw-card-time">{trf`${formatRate(seconds, seconds >= 10 ? 0 : 1)} s`}</div>
       </CardHead>
       <div className="cc-rail" data-side="input">
         {byKind(used, (chip) => chip.resource.kind).map((chip, index) =>
@@ -420,6 +425,8 @@ export function LookupPowerCard({
   onCardMenu: (event: ReactMouseEvent) => void;
   handlers: LookupHandlers;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const headPress = useLongPress(onCardMenu);
   const model = useMemo(() => {
     try {
@@ -428,7 +435,7 @@ export function LookupPowerCard({
       return undefined;
     }
   }, [hit]);
-  const name = headName(hit.source.name, hit.source.unlock !== undefined);
+  const name = headName(powerLabel(hit.source.name), hit.source.unlock !== undefined);
   const flowRow = (direction: "takes" | "makes", flow: { name: string; perSecond: number }) => {
     const resolved = resolvePowerResource(flow.name);
     const resource = resolved
@@ -472,7 +479,7 @@ export function LookupPowerCard({
     >
       <CardHead
         add={onPlace}
-        label={`Add ${hit.source.name}`}
+        label={trf`Add ${powerLabel(hit.source.name)}`}
         tier={hit.source.unlock}
         press={headPress}
       >
@@ -481,7 +488,7 @@ export function LookupPowerCard({
           data-wrap={name.wrap ? "" : undefined}
           style={{ "--cc-name-size": `${name.size}px` } as CSSProperties}
         >
-          {hit.source.name}
+          {powerLabel(hit.source.name)}
         </div>
       </CardHead>
       <div className="cc-rail" data-side="input">
@@ -500,6 +507,8 @@ export function LookupPowerCard({
 
 /** A card still on its way: the head and two empty tiles, breathing on a stagger. */
 export function LookupSkeletonCard({ delay }: { delay: number }) {
+  const localeRevision = useLocaleRevision();
+
   // NEGATIVE delay: a positive one leaves the card at full base opacity until its turn, then snaps it into the cycle.
   // Starting every card mid-cycle gives the same ripple with nothing to snap.
   const delayStyle: CSSProperties = { animationDelay: `-${delay}ms`, width: CARD_WIDTH };
@@ -537,6 +546,8 @@ function CardHead({
   press: ReturnType<typeof useLongPress>;
   children: ReactNode;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const chip = tier ? tierChipColors(tier) : undefined;
   const number = circuit ? circuitNumber(circuit) : undefined;
   return (
@@ -546,9 +557,9 @@ function CardHead({
         tabIndex={readOnly ? -1 : 0}
         className="cc-key"
         data-glyph="plus"
-        aria-label={label}
+        aria-label={label} data-ui-label={label}
         aria-disabled={readOnly || undefined}
-        title={readOnly ? "Open a copy to add recipes" : undefined}
+        title={readOnly ? tr("Open a copy to add recipes") : undefined}
         onClick={(event) => {
           event.stopPropagation();
           if (press.consumeClick() || readOnly) {
@@ -566,7 +577,7 @@ function CardHead({
       {children}
       <span className="nrw-grow" />
       {circuit?.resource ? (
-        <span className="nrw-card-circuit" title={number ? `Circuit ${number}` : "Circuit"}>
+        <span className="nrw-card-circuit" title={number ? trf`Circuit ${number}` : tr("Circuit")}>
           <ResourceIcon
             itemZoom={1.5}
             resource={{ ...circuit.resource, amount: 1, chance: undefined }}
@@ -610,6 +621,8 @@ function PowerRow({
   unit: string;
   side?: "input" | "output";
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="cc-row" data-power="" data-side={side}>
       <span className="cc-bolt" />
@@ -620,13 +633,15 @@ function PowerRow({
       >
         {number}
       </span>
-      <span className="cc-pname">Power</span>
+      <span className="cc-pname">{"" + tr("Power") + ""}</span>
     </div>
   );
 }
 
 /** NEI's progress arrow where the machine's well would be. */
 function CardArrow() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <span className="nrw-card-arrow" aria-hidden>
       <svg viewBox="0 0 22 15" width="22" height="15" fill="currentColor">
@@ -664,6 +679,8 @@ function LookupRow({
   onCycle?: (step: 1 | -1) => void;
   handlers: LookupHandlers;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { onBrowseResource, onChipMenu, onChipDragStart, onHoverSlot } = handlers;
   // The wheel listener is attached by hand, non-passive: React's synthetic wheel cannot preventDefault, and without it
   // every cycle also turns the page.
@@ -715,7 +732,7 @@ function LookupRow({
       ...(consumeText ? [consumeText] : []),
     ];
     const out = itemTipLines({ name, id: resource.id, tooltip: resource.tooltip, extra });
-    if (picker) out.splice(1, 0, { text: "Scroll to change it", tone: "hint" });
+    if (picker) out.splice(1, 0, { text: tr("Scroll to change it"), tone: "hint" });
     return out;
   }, [
     amount.text,
@@ -729,7 +746,7 @@ function LookupRow({
     resource.id,
     resource.tooltip,
     tip,
-  ]);
+  , localeRevision]);
 
   return (
     <div
@@ -741,7 +758,7 @@ function LookupRow({
       data-side={side}
       data-kept={kept ? "" : undefined}
       data-choice={picker ? "" : undefined}
-      aria-label={name}
+      aria-label={name} data-ui-label={name}
       {...press.handlers}
       onPointerDown={(event) => {
         press.handlers.onPointerDown(event);
@@ -802,6 +819,8 @@ function LookupRow({
 
 /** A row's picture, as the card draws it: an item's sprite, a fluid's flat square in its own colour. */
 function RowIcon({ resource }: { resource: ResourceAmount }) {
+  const localeRevision = useLocaleRevision();
+
   if (resource.kind === "fluid") {
     const color =
       resource.dominantColor ??
@@ -811,7 +830,7 @@ function RowIcon({ resource }: { resource: ResourceAmount }) {
       <span
         className="cc-icon cc-swatch"
         role="img"
-        aria-label={resource.displayName}
+        aria-label={resource.displayName} data-ui-label={resource.displayName}
         style={fluidSwatchStyle({ ...resource, dominantColor: color })}
       />
     );

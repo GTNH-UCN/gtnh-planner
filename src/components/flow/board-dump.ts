@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 /**
  * A diagnostic dump of the board, or of the selected cards, written to be
  * PASTED (into a bug report, a chat, a text file) and read by someone who
@@ -302,11 +303,11 @@ function dumpMachine(
 function explainVerdict(verdict: NodeVerdict, refs: Map<string, string>): string | undefined {
   switch (verdict.kind) {
     case "off":
-      return "switched off";
+      return tr("switched off");
     case "no-recipe":
-      return "no recipe on the card";
+      return tr("no recipe on the card");
     case "unwired":
-      return "nothing wired to it";
+      return tr("nothing wired to it");
     case "starved":
     case "blocked":
     case "bottleneck": {
@@ -318,45 +319,45 @@ function explainVerdict(verdict: NodeVerdict, refs: Map<string, string>): string
         return describeDeficit(verdict);
       }
       const tied = binding.tiedWithNames?.length
-        ? `, tied with ${binding.tiedWithNames.join(", ")}`
+        ? trf`, tied with ${binding.tiedWithNames.join(", ")}`
         : "";
       const upstream = binding.upstream
-        ? `; fix at ${binding.upstream.name} (${binding.upstream.kind}, ${round(binding.upstream.pct, 1)}%${
+        ? trf`; fix at ${binding.upstream.name} (${tr(binding.upstream.kind)}, ${round(binding.upstream.pct, 1)}%${
             binding.upstream.machinesToAdd
-              ? `, add ${binding.upstream.machinesToAdd} machines`
+              ? trf`, add ${binding.upstream.machinesToAdd} machines`
               : ""
           })`
         : binding.upstreamName
-          ? `; fix at ${binding.upstreamName}`
+          ? trf`; fix at ${binding.upstreamName}`
           : "";
-      return `short of ${binding.displayName}: gets ${round(binding.suppliedPerSecond)}/s, needs ${round(
+      return trf`short of ${binding.displayName}: gets ${round(binding.suppliedPerSecond)}/s, needs ${round(
         binding.neededPerSecond,
       )}/s${tied}${upstream}`;
     }
     case "clogged": {
       const clog = verdict.clog;
       return clog
-        ? `${clog.displayName} has nowhere to go: makes ${round(clog.madePerSecond)}/s, only ${round(
+        ? trf`${clog.displayName} has nowhere to go: makes ${round(clog.madePerSecond)}/s, only ${round(
             clog.takenPerSecond,
           )}/s is taken, so the card is held ${round(clog.heldBackPct, 1)} points below full`
         : undefined;
     }
     case "dead-loop":
       return verdict.spiral
-        ? `trapped in a ring with ${verdict.spiral.nodeIds
+        ? trf`trapped in a ring with ${verdict.spiral.nodeIds
             .map((id) => refs.get(id) ?? id)
             .join(", ")}: nothing outside it supplies the ring, so it never starts`
         : undefined;
     case "clog-lock":
       return verdict.clogLock
-        ? `clog-locked with ${verdict.clogLock.machineIds
+        ? trf`clog-locked with ${verdict.clogLock.machineIds
             .map((id) => refs.get(id) ?? id)
             .join(", ")}: ${verdict.clogLock.vents
             .map((vent) => `${vent.resourceName} ${round(vent.perSecond)}/s`)
             .join(", ")} has nowhere to go, and the jam holds every member at 0`
         : undefined;
     case "demand-set":
-      return "nothing asks for more";
+      return tr("nothing asks for more");
     case "paced":
       return "inputs covered, nothing jammed; the machines around it set the speed";
     case "balanced":
@@ -372,7 +373,7 @@ function describeDeficit(verdict: NodeVerdict): string | undefined {
     return undefined;
   }
   const advice = deficit.machinesToAdd ? `; add ${deficit.machinesToAdd} machines` : "";
-  return `running flat out and still ${round(deficit.missingPerSecond)}/s short of ${
+  return trf`running flat out and still ${round(deficit.missingPerSecond)}/s short of ${
     deficit.displayName
   }${advice}`;
 }
@@ -462,7 +463,7 @@ function resolveScope(project: FactoryProject, selectedIds: readonly string[]) {
         isSelection: true,
         selectedIds,
         itemIds,
-        label: `${itemIds.size} selected card(s) out of ${totalCards} on the plan`,
+        label: trf`${itemIds.size} selected card(s) out of ${totalCards} on the plan`,
       };
     }
   }
@@ -474,7 +475,7 @@ function resolveScope(project: FactoryProject, selectedIds: readonly string[]) {
     isSelection: false,
     selectedIds,
     itemIds,
-    label: `the whole plan, ${totalCards} card(s)`,
+    label: trf`the whole plan, ${totalCards} card(s)`,
   };
 }
 

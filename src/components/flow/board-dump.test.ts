@@ -122,7 +122,7 @@ describe("buildBoardDump", () => {
   it("dumps the whole plan when nothing is selected", () => {
     const dump = dumpOf([]);
 
-    expect(dump.scope).toContain("the whole plan");
+    expect(dump.scope).toContain("整个计划");
     expect(dump.machines).toHaveLength(2);
     expect(dump.drawers).toHaveLength(2);
     expect(dump.links).toHaveLength(3);
@@ -157,14 +157,14 @@ describe("buildBoardDump", () => {
     const bender = dumpOf([]).machines[1];
 
     expect(bender.verdict).toBe("starved");
-    expect(bender.why).toContain("short of Ingot");
-    expect(bender.why).toContain("fix at");
+    expect(bender.why).toContain("Ingot不足");
+    expect(bender.why).toContain("请处理 Test Smelter");
   });
 
   it("scopes to the selection, and reads the severed wire as a need", () => {
     const dump = dumpOf(["bender"]);
 
-    expect(dump.scope).toBe("1 selected card(s) out of 4 on the plan");
+    expect(dump.scope).toBe("已选择 1 张卡片，计划共 4 张");
     expect(dump.machines).toHaveLength(1);
     expect(dump.drawers).toBeUndefined();
     // Scoped alone, the bender's supply arrives from outside the box.

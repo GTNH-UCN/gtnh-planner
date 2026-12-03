@@ -1,60 +1,29 @@
-import fs from "node:fs/promises";
+import { writeAtomic } from "./dataset-json-stream.mjs";
 
 export async function writeDatasetJson(filePath, dataset) {
-  const handle = await fs.open(filePath, "w");
-  try {
-    await handle.write("{\n");
-    const entries = Object.entries(dataset);
-    for (let index = 0; index < entries.length; index += 1) {
-      const [key, value] = entries[index];
-      await writeJsonProperty(handle, key, value, index === 0);
+  function* chunks() {
+    yield "{\n";
+    let first = true;
+    for (const [key, value] of Object.entries(dataset)) {
+      if (value === undefined) continue;
+      yield `${first ? "" : ",\n"}  ${JSON.stringify(key)}: `;
+      first = false;
+      if (Array.isArray(value)) {
+        yield "[";
+        for (let index = 0; index < value.length; index++)
+          yield `${index ? ",\n" : "\n"}    ${JSON.stringify(value[index])}`;
+        yield value.length ? "\n  ]" : "]";
+      } else if (value && typeof value === "object" && Object.keys(value).length > 32) {
+        yield "{";
+        let firstEntry = true;
+        for (const [entryKey, entryValue] of Object.entries(value)) {
+          yield `${firstEntry ? "\n" : ",\n"}    ${JSON.stringify(entryKey)}: ${JSON.stringify(entryValue)}`;
+          firstEntry = false;
+        }
+        yield "\n  }";
+      } else yield JSON.stringify(value);
     }
-    await handle.write("\n}\n");
-  } finally {
-    await handle.close();
+    yield "\n}\n";
   }
-}
-
-async function writeJsonProperty(handle, key, value, first = false) {
-  await handle.write(`${first ? "" : ",\n"}  ${JSON.stringify(key)}: `);
-
-  if (Array.isArray(value)) {
-    await writeJsonArray(handle, value);
-    return;
-  }
-
-  if (isPlainObject(value) && shouldStreamObject(value)) {
-    await writeJsonObject(handle, value);
-    return;
-  }
-
-  await handle.write(JSON.stringify(value));
-}
-
-async function writeJsonArray(handle, values) {
-  await handle.write("[");
-  for (let index = 0; index < values.length; index += 1) {
-    await handle.write(`${index === 0 ? "\n" : ",\n"}    ${JSON.stringify(values[index])}`);
-  }
-  await handle.write(values.length > 0 ? "\n  ]" : "]");
-}
-
-async function writeJsonObject(handle, value) {
-  const entries = Object.entries(value);
-  await handle.write("{");
-  for (let index = 0; index < entries.length; index += 1) {
-    const [entryKey, entryValue] = entries[index];
-    await handle.write(
-      `${index === 0 ? "\n" : ",\n"}    ${JSON.stringify(entryKey)}: ${JSON.stringify(entryValue)}`,
-    );
-  }
-  await handle.write(entries.length > 0 ? "\n  }" : "}");
-}
-
-function shouldStreamObject(value) {
-  return Object.keys(value).length > 32;
-}
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && value.constructor === Object;
+  await writeAtomic(filePath, chunks());
 }

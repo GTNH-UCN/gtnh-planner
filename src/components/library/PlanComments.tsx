@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCommunityUser } from "@/components/community/auth";
@@ -15,6 +17,8 @@ import { openLibrary } from "@/lib/library/library-tab";
  * comment on your own post, can be deleted. Signed out you can read.
  */
 export function PlanComments({ planId }: { planId: string }) {
+  const localeRevision = useLocaleRevision();
+
   const { user } = useCommunityUser();
   const [loaded, setLoaded] = useState<{ planId: string; comments: CommunityComment[] }>();
   const [error, setError] = useState<string>();
@@ -91,20 +95,19 @@ export function PlanComments({ planId }: { planId: string }) {
     // and the box to write in as a strip along the bottom.
     <section className="flex min-w-0 flex-col border border-[var(--mc-33)] bg-[var(--mc-25)] p-2">
       <div className="mb-1 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--mc-ink)]">
-        Comments
-        {comments ? (
+        {"" + tr("Comments") + " "}{comments ? (
           <span className="ml-1.5 font-medium text-[var(--mc-ink-muted)]">{comments.length}</span>
         ) : null}
       </div>
 
-      {error ? <p className="text-[11px] text-red-400">{error}</p> : null}
+      {error ? <p className="text-[11px] text-red-400">{tr(error)}</p> : null}
 
       {!comments ? (
         <div className="flex h-8 items-center">
-          <LoaderCircle className="h-4 w-4 animate-spin text-neutral-400" aria-label="Loading" />
+          <LoaderCircle className="h-4 w-4 animate-spin text-neutral-400" aria-label={tr("Loading")} data-ui-label={"Loading"} />
         </div>
       ) : comments.length === 0 ? (
-        <div className="py-1 text-[11px] text-[var(--mc-ink-muted)]">Nothing yet</div>
+        <div className="py-1 text-[11px] text-[var(--mc-ink-muted)]">{"" + tr("Nothing yet") + ""}</div>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {comments.map((comment) => (
@@ -128,8 +131,8 @@ export function PlanComments({ planId }: { planId: string }) {
                     type="button"
                     disabled={deletingId === comment.id}
                     onClick={() => void remove(comment)}
-                    aria-label="Delete this comment"
-                    title="Delete"
+                    aria-label={tr("Delete this comment")} data-ui-label={"Delete this comment"}
+                    title={tr("Delete")}
                     className="ml-auto text-[var(--mc-ink-muted)] opacity-0 hover:text-red-300 focus:opacity-100 group-hover:opacity-100 disabled:opacity-50"
                   >
                     {deletingId === comment.id ? (
@@ -164,8 +167,8 @@ export function PlanComments({ planId }: { planId: string }) {
               void post();
             }
           }}
-          placeholder={user ? "Add a comment" : "Sign in to comment"}
-          aria-label="Your comment"
+          placeholder={user ? tr("Add a comment") : tr("Sign in to comment")}
+          aria-label={tr("Your comment")} data-ui-label={"Your comment"}
           className="h-9 min-w-0 flex-1 bg-transparent px-2.5 text-[12px] text-neutral-100 outline-none placeholder:text-[var(--mc-ink-muted)] disabled:cursor-default"
         />
         <button
@@ -175,8 +178,7 @@ export function PlanComments({ planId }: { planId: string }) {
           className="flex shrink-0 items-center gap-1.5 border-l border-[var(--mc-33)] bg-[var(--mc-61)] px-3 text-[12px] font-bold text-[var(--mc-ink)] hover:bg-[var(--mc-85)] disabled:opacity-40 disabled:hover:bg-[var(--mc-61)]"
         >
           {posting ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-          Post
-        </button>
+          {"" + tr("Post") + " "}</button>
       </div>
     </section>
   );

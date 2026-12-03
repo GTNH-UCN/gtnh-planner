@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceName, tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
@@ -25,6 +27,8 @@ export function RatioSplitPreview({
   side: "input" | "output" | "export";
   locked: boolean;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const project = useFactoryStore((s) => s.project);
   const view = useMemo(() => {
     const edge = project.edges.find((edge) => edge.id === edgeId);
@@ -38,7 +42,7 @@ export function RatioSplitPreview({
         const recipe = recipes.get(node.recipeId);
         return [
           node.id,
-          recipe ? getSelectedMachineHandler(recipe, node).label || recipe.machineType : "Machine",
+          recipe ? getSelectedMachineHandler(recipe, node).label || recipe.machineType : tr("Machine"),
         ];
       }),
     );
@@ -67,15 +71,15 @@ export function RatioSplitPreview({
       const branches = getProjectRatioBranches(project, section).get(storage.id) ?? [];
       const counts = new Map<string, number>();
       for (const branch of branches) {
-        const name = names.get(branch.targetId) ?? "Machine";
+        const name = names.get(branch.targetId) ?? tr("Machine");
         counts.set(name, (counts.get(name) ?? 0) + 1);
       }
       const seen = new Map<string, number>();
       return {
         side: section,
-        title: section === "input" ? "Incoming" : "Outgoing",
+        title: section === "input" ? tr("Incoming") : tr("Outgoing"),
         rows: branches.map((branch) => {
-          const name = names.get(branch.targetId) ?? "Machine";
+          const name = names.get(branch.targetId) ?? tr("Machine");
           const ordinal = (seen.get(name) ?? 0) + 1;
           seen.set(name, ordinal);
           return {
@@ -88,13 +92,13 @@ export function RatioSplitPreview({
       };
     });
     return { storage, sections };
-  }, [project, edgeId, storageId, side]);
+  }, [project, edgeId, storageId, side, localeRevision]);
   if (!view) return null;
   return (
     <div
       data-ratio-preview
       role="tooltip"
-      aria-label="Ratio split"
+      aria-label={tr("Ratio split")} data-ui-label={"Ratio split"}
       className="w-[220px] max-w-[calc(100vw-40px)] text-[10px] font-normal leading-[14px] text-fg-subtle"
     >
       <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-fg">
@@ -106,11 +110,11 @@ export function RatioSplitPreview({
           iconPixelSize={24}
           className="!h-3.5 !w-3.5 shrink-0"
         />
-        <span className="truncate">{view.storage.displayName ?? view.storage.resourceId}</span>
+        <span className="truncate">{resourceName(view.storage)}</span>
       </div>
       <div className="grid grid-cols-2 gap-3">
         {view.sections.map((section) => (
-          <section key={section.side} aria-label={section.title}>
+          <section key={section.side} aria-label={section.title} data-ui-label={section.title}>
             <div className="mb-0.5 text-[11px] font-semibold text-fg-muted">{section.title}</div>
             {section.rows.map((row) => (
               <div
@@ -129,8 +133,7 @@ export function RatioSplitPreview({
               >
                 <span className="flex items-center gap-0.5 text-[9px]">
                   <ArrowUpRight aria-hidden className="h-2.5 w-2.5" />
-                  Setup output
-                </span>
+                  {"" + tr("Setup output") + " "}</span>
                 <span className="shrink-0 tabular-nums">
                   {formatRatioShare(ratioExportShare(view.storage))}
                 </span>
@@ -141,11 +144,11 @@ export function RatioSplitPreview({
       </div>
       {!locked && (
         <div className="mt-1 flex items-center gap-1 border-t border-line pt-1 text-[9px] leading-3 text-fg-muted">
-          <span role="img" aria-label="Mouse wheel" className="[&_svg]:h-3.5 [&_svg]:w-3">
+          <span role="img" aria-label={tr("Mouse wheel")} data-ui-label={"Mouse wheel"} className="[&_svg]:h-3.5 [&_svg]:w-3">
             <MouseIcon gesture="wheel" />
           </span>
           <span>↑ +1% · ↓ −1%</span>
-          <span className="ml-auto">Shift: 10%</span>
+          <span className="ml-auto">{"" + tr("Shift: 10%") + ""}</span>
         </div>
       )}
     </div>

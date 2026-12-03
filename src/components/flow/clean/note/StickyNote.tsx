@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useReactFlow, useStore, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { snapToGrid } from "@/lib/board-grid";
@@ -37,17 +39,17 @@ const measure = (text: string, fontPx: number) => measureClean(text, fontPx, 400
 /** The mod's tips (`NoteCard.tip`), by what the pointer is on. */
 const TIPS: Record<NotePart, Omit<TipSpec, "id">> = {
   body: {
-    title: "Sticky note",
+    get title() { return tr("Sticky note"); },
     actions: [
-      { input: "left", label: "Click: write" },
-      { input: "drag", label: "Move" },
-      { input: "right", label: "Colour, text size, delete" },
+      { input: "left", get label() { return tr("Click: write"); } },
+      { input: "drag", get label() { return tr("Move"); } },
+      { input: "right", get label() { return tr("Colour, text size, delete"); } },
     ],
   },
-  delete: { title: "Delete note" },
-  smaller: { title: "Smaller text" },
-  bigger: { title: "Bigger text" },
-  resize: { title: "Resize", actions: [{ input: "drag", label: "Drag the corner or an edge" }] },
+  delete: { get title() { return tr("Delete note"); } },
+  smaller: { get title() { return tr("Smaller text"); } },
+  bigger: { get title() { return tr("Bigger text"); } },
+  resize: { get title() { return tr("Resize"); }, actions: [{ input: "drag", get label() { return tr("Drag the corner or an edge"); } }] },
 };
 
 const CURSORS = { nwse: "nwse-resize", ew: "ew-resize", ns: "ns-resize" } as const;
@@ -70,6 +72,8 @@ function caretOffsetAt(display: HTMLElement | null, x: number, y: number): numbe
 }
 
 function StickyNoteComponent({ data, selected, width, height }: NodeProps<StickyNoteFlowNode>) {
+  const localeRevision = useLocaleRevision();
+
   const { annotation } = data;
   useFontEpoch();
   const updateAnnotation = useFactoryStore((state) => state.updateAnnotation);
@@ -325,7 +329,7 @@ function StickyNoteComponent({ data, selected, width, height }: NodeProps<Sticky
           />
         ) : (
           <div ref={displayRef} className="sn-text" data-empty={noText ? "" : undefined}>
-            {noText ? "Double-click to write" : text}
+            {noText ? tr("Double-click to write") : text}
           </div>
         )}
         {fits ? (

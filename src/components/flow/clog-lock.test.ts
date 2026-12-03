@@ -115,10 +115,10 @@ describe("findClogLocks", () => {
     // why it is frozen and names the machine to go fix, so twenty cards
     // never share one generic sentence with no address in it.
     const culprit = describeClogLockForNode(locks[0]!, "m2");
-    expect(culprit.title).toContain("nowhere to go");
-    expect(culprit.detail).toContain("drawer");
+    expect(culprit.title).toContain("没有去向");
+    expect(culprit.detail).toContain("抽屉");
     const victim = describeClogLockForNode(locks[0]!, "m1");
-    expect(victim.title).toBe("Frozen by a clog lock");
+    expect(victim.title).toBe("因循环堵塞而停机");
     expect(victim.detail).toContain("unravel");
 
     // The card wears it as its verdict, so the strip and hover explain it.
@@ -457,6 +457,6 @@ describe("a fed card held by its second output", () => {
     const quicklime = deriveNodeVerdict(proj, result, sectionNodeId(reactor, 1));
     expect(quicklime.kind).toBe("clogged");
     expect(quicklime.clog?.displayName).toBe("Carbon Dioxide");
-    expect(quicklime.clog?.heldTakerName).toBe("The Alumina Dust recipe on this machine");
+    expect(quicklime.clog?.heldTakerName).toBe("此机器上的Alumina Dust配方");
   });
 });

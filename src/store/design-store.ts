@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { tr } from "@/lib/i18n";
 import { createNewProject } from "@/examples";
 import {
   UNTITLED_DESIGN_NAME,
@@ -420,7 +421,7 @@ function withStats(record: DesignRecord): DesignRecord {
 function isBlankDesign(record: DesignRecord): boolean {
   const { project } = record;
   return (
-    record.name === UNTITLED_DESIGN_NAME &&
+    (record.name === UNTITLED_DESIGN_NAME || record.name === "未命名设计") &&
     project.nodes.length === 0 &&
     (project.storages?.length ?? 0) === 0 &&
     (project.annotations?.length ?? 0) === 0 &&
@@ -589,7 +590,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const { activeDesignId, designs } = get();
     await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
 
-    const record = createDesignRecord(createNewProject(), UNTITLED_DESIGN_NAME);
+    const record = createDesignRecord(createNewProject(), tr(UNTITLED_DESIGN_NAME));
     await writeDesign(record);
     landOnDesign(set, record);
     leaveLibrary();
@@ -603,7 +604,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const record = createDesignRecord(
       { ...createNewProject(), primaryView: "tasks" },
       makeUniqueDesignName(
-        TASK_BOARD_NAME,
+        tr(TASK_BOARD_NAME),
         designs.map((design) => design.name),
       ),
     );
@@ -618,7 +619,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const { activeDesignId, designs } = get();
     await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
 
-    const record = createDesignRecord(project, name || UNTITLED_DESIGN_NAME);
+    const record = createDesignRecord(project, name?.trim() || tr(UNTITLED_DESIGN_NAME));
     await writeDesign(record);
     landOnDesign(set, record);
     // A plan that arrives is a plan meant to be LOOKED at, whichever door it
@@ -645,7 +646,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const { activeDesignId, designs } = get();
     await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
     const record: DesignRecord = {
-      ...createDesignRecord(project, name || UNTITLED_DESIGN_NAME),
+      ...createDesignRecord(project, name?.trim() || tr(UNTITLED_DESIGN_NAME)),
       id: sharedDesignLocalId(ref),
       cloud: ref,
     };
@@ -693,7 +694,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     // own stamp) does not, so sync sends the name without the plan.
     const renamed: DesignSummary = touchDesignMeta({
       ...summary,
-      name: normalizeDesignName(name),
+      name: normalizeDesignName(name.trim() || tr(UNTITLED_DESIGN_NAME)),
     });
 
     // Only the metadata is rewritten: the stored plan can be megabytes, and a
@@ -787,7 +788,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     if (library.designs.length === 0) {
       // A library with nothing in it is seeded rather than shown empty: the
       // canvas has to belong to some record for autosave to have a home.
-      const seeded = createDesignRecord(createNewProject(), UNTITLED_DESIGN_NAME);
+      const seeded = createDesignRecord(createNewProject(), tr(UNTITLED_DESIGN_NAME));
       await writeDesign(seeded);
       library = { ...library, designs: [seeded] };
       landOnDesign(set, seeded, library);
@@ -858,7 +859,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   },
 
   createFolder: async (name) => {
-    const folder = createFolderRecord(name);
+    const folder = createFolderRecord(name.trim() || tr("New folder"));
     await writeDesignFolder(folder);
     set({ folders: sortFolders([...get().folders, folder]) });
     return folder;
@@ -871,7 +872,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     }
     const renamed: DesignFolder = {
       ...folder,
-      name: normalizeFolderName(name),
+      name: normalizeFolderName(name.trim() || tr("New folder")),
       updatedAt: new Date().toISOString(),
     };
     await writeDesignFolder(renamed);
@@ -1139,7 +1140,7 @@ async function seedFirstDesign(): Promise<DesignSummary> {
   const legacy = readLegacyProject();
   const record = createDesignRecord(
     legacy ?? createNewProject(),
-    legacy?.name ?? UNTITLED_DESIGN_NAME,
+    legacy?.name?.trim() || tr(UNTITLED_DESIGN_NAME),
   );
   await writeDesign(record);
   return record;

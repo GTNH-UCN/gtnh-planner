@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCommunityUser } from "@/components/community/auth";
@@ -29,18 +31,18 @@ import { LibraryTile, TagEditor } from "./LibraryTile";
 import { SetupsFilterBar, useSetupFilters, type SetupFilters } from "./SetupsFilterBar";
 
 export const SETUP_SORTS: Array<{ value: CommunityPlanSort; label: string }> = [
-  { value: "active", label: "Recently active" },
-  { value: "new", label: "Newest" },
-  { value: "top", label: "Top voted" },
-  { value: "downloads", label: "Most downloaded" },
-  { value: "views", label: "Most viewed" },
-  { value: "machines", label: "Most machines" },
-  { value: "nodes", label: "Most nodes" },
-  { value: "power", label: "Highest power" },
-  { value: "lowPower", label: "Lowest power" },
-  { value: "tier", label: "Highest tier" },
-  { value: "commented", label: "Latest comment" },
-  { value: "comments", label: "Most commented" },
+  { value: "active", get label() { return tr("Recently active"); } },
+  { value: "new", get label() { return tr("Newest"); } },
+  { value: "top", get label() { return tr("Top voted"); } },
+  { value: "downloads", get label() { return tr("Most downloaded"); } },
+  { value: "views", get label() { return tr("Most viewed"); } },
+  { value: "machines", get label() { return tr("Most machines"); } },
+  { value: "nodes", get label() { return tr("Most nodes"); } },
+  { value: "power", get label() { return tr("Highest power"); } },
+  { value: "lowPower", get label() { return tr("Lowest power"); } },
+  { value: "tier", get label() { return tr("Highest tier"); } },
+  { value: "commented", get label() { return tr("Latest comment"); } },
+  { value: "comments", get label() { return tr("Most commented"); } },
 ];
 
 const PAGE_SIZE = 60;
@@ -97,6 +99,8 @@ export function SetupsGrid({
   /** Told how many setups the shelf found. */
   onTotal?: (total: number) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const savedIds = useSavedSetups();
   const { user, isLoading: isAuthLoading } = useCommunityUser();
   const ownFilters = useSetupFilters("active");
@@ -479,35 +483,35 @@ export function SetupsGrid({
             editTags: true,
             onPickIcon: detailPlan.isMine ? () => setIconEditId(detailPlan.id) : undefined,
             primary: {
-              label: detailPlan.isMine ? "Open" : "Open a copy",
+              label: detailPlan.isMine ? tr("Open") : tr("Open a copy"),
               onClick: () => {
                 void open(detailPlan);
               },
             },
             secondary: detailPlan.isMine
               ? {
-                  label: "Open a copy",
+                  label: tr("Open a copy"),
                   onClick: () => void open(detailPlan, true),
                 }
               : undefined,
             actionBusy: busyId === detailPlan.id,
             keys: [
               {
-                label: detailPlan.myVote === 1 ? "Take back your vote" : "Vote this up",
+                label: detailPlan.myVote === 1 ? tr("Take back your vote") : tr("Vote this up"),
                 icon: "vote",
                 active: detailPlan.myVote === 1,
                 count: detailPlan.score,
                 onClick: () => void vote(detailPlan),
               },
               {
-                label: "Copy the share link",
+                label: tr("Copy the share link"),
                 icon: "link",
                 onClick: () => void copyLink(detailPlan),
               },
               ...(detailPlan.isMine
                 ? [
                     {
-                      label: detailPlan.isPublic ? "Make it private" : "Make it public",
+                      label: detailPlan.isPublic ? tr("Make it private") : tr("Make it public"),
                       icon: detailPlan.isPublic ? ("private" as const) : ("public" as const),
                       onClick: () => void setVisibility(detailPlan),
                     },
@@ -525,10 +529,10 @@ export function SetupsGrid({
         filters={filters}
         placeholder={
           scope === "mine"
-            ? "Search my posts (#tag, @name)"
+            ? tr("Search my posts (#tag, @name)")
             : scope === "saved"
-              ? "Search saved setups"
-              : "Search public setups (#tag, @name)"
+              ? tr("Search saved setups")
+              : tr("Search public setups (#tag, @name)")
         }
         sortOptions={SETUP_SORTS}
         knownTags={knownTags}
@@ -552,27 +556,25 @@ export function SetupsGrid({
           }
         }}
       >
-        {error ? <p className="mb-2 text-[11px] text-red-400">{error}</p> : null}
+        {error ? <p className="mb-2 text-[11px] text-red-400">{tr(error)}</p> : null}
         {needsAccount && !isAuthLoading ? (
           <p className="text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
-            Sign in (top right) to see your posts here. Share a design with the Share button
-            in the header, then manage it from this page.
-          </p>
+            {"" + tr("Sign in (top right) to see your posts here. Share a design with the Share button in the header, then manage it from this page.") + " "}</p>
         ) : isLoading && plans.length === 0 ? (
           // Loading is a moment the whole page is about, so it sits in the
           // middle, large, and breathes: not a whisper in the corner.
           <div className="flex h-full min-h-[240px] items-center justify-center">
-            <LoaderCircle className="h-14 w-14 animate-spin text-neutral-200" aria-label="Loading" />
+            <LoaderCircle className="h-14 w-14 animate-spin text-neutral-200" aria-label={tr("Loading")} data-ui-label={"Loading"} />
           </div>
         ) : plans.length === 0 && !error ? (
           <p className="text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
             {search
-              ? "No setups match."
+              ? tr("No setups match.")
               : scope === "mine"
-                ? "Nothing posted yet. Share a design with the Share button in the header."
+                ? tr("Nothing posted yet. Share a design with the Share button in the header.")
                 : scope === "saved"
-                  ? "Nothing saved yet. Click the ribbon on a public setup to keep it here."
-                  : "Nothing shared yet."}
+                  ? tr("Nothing saved yet. Click the ribbon on a public setup to keep it here.")
+                  : tr("Nothing shared yet.")}
           </p>
         ) : (
           <>
@@ -631,7 +633,7 @@ export function SetupsGrid({
               // The next page comes on its own as this sentinel scrolls into
               // view; the spinner is only there to say so.
               <div ref={moreRef} className="mt-3 flex h-10 items-center justify-center">
-                <LoaderCircle className="h-5 w-5 animate-spin text-neutral-400" aria-label="Loading more" />
+                <LoaderCircle className="h-5 w-5 animate-spin text-neutral-400" aria-label={tr("Loading more")} data-ui-label={"Loading more"} />
               </div>
             ) : null}
           </>
@@ -644,18 +646,18 @@ export function SetupsGrid({
         <LibraryMenu
           left={menu.left}
           top={menu.top}
-          label={`Options for ${menuPlan.name}`}
+          label={trf`Options for ${menuPlan.name}`}
           onClose={closeMenu}
         >
           <MenuItem
-            label={menuPlan.isMine ? "Open" : "Open a copy"}
+            label={menuPlan.isMine ? tr("Open") : tr("Open a copy")}
             onClick={() => {
               closeMenu();
               void open(menuPlan);
             }}
           />
           <MenuItem
-            label="Copy link"
+            label={tr("Copy link")}
             onClick={() => {
               closeMenu();
               void copyLink(menuPlan);
@@ -665,28 +667,28 @@ export function SetupsGrid({
             <>
               <MenuRule />
               <MenuItem
-                label={menuPlan.isPublic ? "Make private" : "Make public"}
+                label={menuPlan.isPublic ? tr("Make private") : tr("Make public")}
                 onClick={() => {
                   closeMenu();
                   void setVisibility(menuPlan);
                 }}
               />
               <MenuItem
-                label="Edit tags"
+                label={tr("Edit tags")}
                 onClick={() => {
                   setTagEdit({ id: menuPlan.id, left: menu.left, top: menu.top });
                   closeMenu();
                 }}
               />
               <MenuItem
-                label="Change icon"
+                label={tr("Change icon")}
                 onClick={() => {
                   closeMenu();
                   setIconEditId(menuPlan.id);
                 }}
               />
               {hasEditableDesign ? <ArmedMenuItem
-                label={`Replace with "${activeTabName}"`}
+                label={trf`Replace with "${activeTabName}"`}
                 armedLabel="Confirm: replace the post"
                 armed={armed?.id === menuPlan.id && armed.what === "overwrite"}
                 onArm={() => setArmed({ id: menuPlan.id, what: "overwrite" })}
@@ -696,7 +698,7 @@ export function SetupsGrid({
                 }}
               /> : null}
               <ArmedMenuItem
-                label="Take down"
+                label={tr("Take down")}
                 armedLabel="Confirm: take it down for everyone"
                 armed={armed?.id === menuPlan.id && armed.what === "takedown"}
                 onArm={() => setArmed({ id: menuPlan.id, what: "takedown" })}
@@ -724,7 +726,7 @@ export function SetupsGrid({
 
       {iconEditId ? (
         <IconPicker
-          title="Pick an icon"
+          title={tr("Pick an icon")}
           suggestions={iconSuggestionsFromStats(
             plans.find((entry) => entry.id === iconEditId)?.needs,
             plans.find((entry) => entry.id === iconEditId)?.outputs,

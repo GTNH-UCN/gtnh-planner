@@ -1,3 +1,4 @@
+import { tr, trf } from "@/lib/i18n";
 /**
  * How the board says why an Up to card runs less than its count (docs/up-to.md): one short word and a colour, shared
  * by the overview and the tooltips. Pure.
@@ -36,19 +37,19 @@ export function shownReason(upTo: PlanUpTo | undefined): Reason | undefined {
 export function upToSentence(upTo: PlanUpTo | undefined): string | undefined {
   switch (upTo?.reason) {
     case "FULL":
-      return "Every machine runs flat out.";
+      return tr("Every machine runs flat out.");
     case "BOTTLENECK":
       return upTo.wants !== undefined
-        ? `The plan would use ${round(upTo.wants)}.`
-        : "The plan would use more.";
+        ? trf`The plan would use ${round(upTo.wants)}.`
+        : tr("The plan would use more.");
     case "STARVED":
-      return "An input is short.";
+      return tr("An input is short.");
     case "CLOGGED":
-      return "An output has nowhere to go.";
+      return tr("An output has nowhere to go.");
     case "UNUSED":
-      return "Nothing uses what it makes.";
+      return tr("Nothing uses what it makes.");
     case "LIMITED":
-      return "The plan holds it back.";
+      return tr("The plan holds it back.");
     default:
       return undefined;
   }

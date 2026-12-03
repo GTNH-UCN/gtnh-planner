@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mockLoops } from "@/lib/solver/plan/__fixtures__/mock-extras";
 import { makePortKey } from "@/lib/solver/plan/port-key";
 import { buildNotices } from "./rail/notices";
@@ -84,3 +86,7 @@ describe("a ring's notice", () => {
     ]);
   });
 });
+
+// 英文文案断言显式选择英文；默认中文另有覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

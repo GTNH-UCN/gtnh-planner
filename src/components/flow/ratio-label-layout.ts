@@ -1,3 +1,4 @@
+import { trf } from "@/lib/i18n";
 type Point = { x: number; y: number };
 export type RatioLabelWire = {
   id: string;
@@ -127,7 +128,7 @@ export function layoutRatioLabels(wires: readonly RatioLabelWire[]): Map<string,
     const both = wire.input !== undefined && wire.output !== undefined;
     const candidates =
       both && length < 160
-        ? [{ key: "both", text: `Out ${wire.output}\nIn ${wire.input}` }]
+        ? [{ key: "both", text: trf`Out ${wire.output}\nIn ${wire.input}` }]
         : (["output", "input"] as const).flatMap((key) =>
             wire[key] === undefined
               ? []

@@ -1,5 +1,7 @@
 "use client";
 
+import { tr, trf } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./tasks.css";
 import "./task-box.css";
 
@@ -129,12 +131,14 @@ function useBoxSize(): { w: number; h: number; rect?: DOMRect } {
 }
 
 export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void }) {
+  const localeRevision = useLocaleRevision();
+
   const editTasks = useFactoryStore((state) => state.editTasks);
   const isReadOnly = useFactoryStore((state) => state.isReadOnly);
   const project = useFactoryStore((state) => state.project);
   const boardName = useDesignStore((state) => {
     const design = state.designs.find((entry) => entry.id === state.activeDesignId);
-    return design?.name?.trim() ? design.name : "Task board";
+    return design?.name?.trim() ? design.name : tr("Task board");
   });
   const ownPlan = useDesignStore((state) => {
     const design = state.designs.find((entry) => entry.id === state.activeDesignId);
@@ -273,24 +277,24 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
   const thingMenu = (thing: Shown, anchor: ChromeAnchor, rewrite: () => void) => {
     const entries: MenuEntry[] = [];
     if (thing.kind === "machine" && thing.link)
-      entries.push({ label: "Show on its plan", onSelect: () => act(thing) });
+      entries.push({ label: tr("Show on its plan"), onSelect: () => act(thing) });
     else if (thing.kind === "location")
-      entries.push({ label: "Copy where it is", onSelect: () => copyPlace(thing) });
+      entries.push({ label: tr("Copy where it is"), onSelect: () => copyPlace(thing) });
     else if (thing.kind === "picture")
-      entries.push({ label: "See it big", onSelect: () => act(thing) });
-    else entries.push({ label: "Change the words", disabled: isReadOnly, onSelect: rewrite });
+      entries.push({ label: tr("See it big"), onSelect: () => act(thing) });
+    else entries.push({ label: tr("Change the words"), disabled: isReadOnly, onSelect: rewrite });
     entries.push({
-      label: thing.item.done ? "Mark not done" : "Mark done",
+      label: thing.item.done ? tr("Mark not done") : tr("Mark done"),
       disabled: isReadOnly,
       onSelect: () => toggle(thing),
     });
     entries.push({
-      label: "Take it off the task",
+      label: tr("Take it off the task"),
       tone: "red",
       disabled: isReadOnly,
       onSelect: () => takeOff(thing),
     });
-    setMenu({ entries, anchor, label: "Thing" });
+    setMenu({ entries, anchor, label: tr("Thing") });
   };
 
   const post = () => {
@@ -321,19 +325,19 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
 
   function askDelete(anchor: ChromeAnchor) {
     setMenu({
-      title: "Delete this task for good?",
-      label: "Delete task",
+      title: tr("Delete this task for good?"),
+      label: tr("Delete task"),
       anchor,
       entries: [
         {
-          label: "Delete it",
+          label: tr("Delete it"),
           tone: "red",
           onSelect: () => {
             onClose();
             editTasks((plan) => deleteTask(plan, task.id));
           },
         },
-        { label: "Keep it", onSelect: () => {} },
+        { label: tr("Keep it"), onSelect: () => {} },
       ],
     });
   }
@@ -352,7 +356,7 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
         <div
           className="tbx"
           role="dialog"
-          aria-label={`Task: ${task.title}`}
+          aria-label={trf`Task: ${task.title}`} data-ui-label={`Task: ${task.title}`}
           data-task-panel={task.id}
           data-wide={wide ? "" : undefined}
           style={{
@@ -372,8 +376,8 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
             <button
               type="button"
               className="tbx-close"
-              aria-label="Close the task"
-              {...tipAttrs({ id: "task-box|close", title: "Close (Esc)" })}
+              aria-label={tr("Close the task")} data-ui-label={"Close the task"}
+              {...tipAttrs({ id: "task-box|close", title: tr("Close (Esc)") })}
               onClick={onClose}
             >
               <svg
@@ -392,11 +396,10 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
             <div className="tbx-main">
               <TitleField task={task} readOnly={isReadOnly} />
               {wide ? null : <div className="tbx-side-under">{side}</div>}
-              <div className="tbx-label">Notes</div>
+              <div className="tbx-label">{"" + tr("Notes") + ""}</div>
               <NotesField task={task} readOnly={isReadOnly} />
               <div className="tbx-label tbx-things-head" data-task-things-head="">
-                Things
-                {things.length > 0 ? (
+                {"" + tr("Things") + " "}{things.length > 0 ? (
                   <>
                     <i>
                       {done}/{things.length}
@@ -424,26 +427,26 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
                 }
               />
               {things.length === 0 ? (
-                <p className="tbx-faint tbx-nothing">Nothing on it yet.</p>
+                <p className="tbx-faint tbx-nothing">{"" + tr("Nothing on it yet.") + ""}</p>
               ) : null}
               {gone ? (
                 <p className="tbx-gone" role="status" data-task-link-gone="">
                   {gone}
                 </p>
               ) : null}
-              <p className="tbx-faint tbx-hint">Add machines from a card&apos;s menu.</p>
+              <p className="tbx-faint tbx-hint">{tr("Add machines from a card's menu.")}</p>
               <div className="tbx-label tbx-comments-head" data-task-comments="">
-                Comments{comments.length > 0 ? <i>{comments.length}</i> : null}
+                {"" + tr("Comments") + ""}{comments.length > 0 ? <i>{comments.length}</i> : null}
               </div>
               {comments.length === 0 ? (
-                <p className="tbx-faint tbx-nothing">No comments yet.</p>
+                <p className="tbx-faint tbx-nothing">{"" + tr("No comments yet.") + ""}</p>
               ) : null}
               {comments.map((entry) => (
                 <div key={entry.id} className="tbx-comment" data-task-comment="">
                   <TaskFace id={entry.by} name={entry.byName || nameOf(entry.by)} />
                   <div className="tbx-comment-body">
                     <div className="tbx-comment-head">
-                      <span>{entry.byName || "Someone"}</span>
+                      <span>{entry.byName || tr("Someone")}</span>
                       <i>{agoText(entry.at)}</i>
                       {(entry.by === author.id || entry.by === "local") && !isReadOnly ? (
                         <button
@@ -451,12 +454,11 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
                           className="tbx-comment-delete"
                           {...tipAttrs({
                             id: `task-box|comment|${entry.id}`,
-                            title: "Delete your comment",
+                            title: tr("Delete your comment"),
                           })}
                           onClick={() => editTasks((plan) => deleteTaskComment(plan, entry.id))}
                         >
-                          Delete
-                        </button>
+                          {"" + tr("Delete") + " "}</button>
                       ) : null}
                     </div>
                     <p>{entry.text}</p>
@@ -474,11 +476,10 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
                   type="button"
                   className="tb-key tbx-post"
                   data-any={comment.trim() ? "" : undefined}
-                  {...tipAttrs({ id: "task-box|post", title: "Add your comment" })}
+                  {...tipAttrs({ id: "task-box|post", title: tr("Add your comment") })}
                   onClick={post}
                 >
-                  Comment
-                </button>
+                  {"" + tr("Comment") + " "}</button>
                 {wide ? (
                   <button
                     type="button"
@@ -486,12 +487,11 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
                     data-tone="red"
                     {...tipAttrs({
                       id: "task-box|delete",
-                      title: "Delete this task with its things and comments",
+                      title: tr("Delete this task with its things and comments"),
                     })}
                     onClick={(event) => askDelete(chromeAnchorOf(event.currentTarget))}
                   >
-                    Delete task
-                  </button>
+                    {"" + tr("Delete task") + " "}</button>
                 ) : null}
               </>
             )}
@@ -518,7 +518,7 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
 
 /** A machine thing's words when its card is here: its card's machine. */
 function linkWords(state: LinkState | undefined): string {
-  return state?.label ?? "A machine";
+  return state?.label ?? tr("A machine");
 }
 
 // ---------------------------------------------------------------------------
@@ -540,6 +540,8 @@ function useGrow(
 }
 
 function TitleField({ task, readOnly }: { task: PlanTask; readOnly: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const editTasks = useFactoryStore((state) => state.editTasks);
   const [draft, setDraft] = useState<string>();
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -553,8 +555,8 @@ function TitleField({ task, readOnly }: { task: PlanTask; readOnly: boolean }) {
       rows={1}
       maxLength={PLAN_TASK_LIMITS.titleLength}
       readOnly={readOnly}
-      placeholder="Name this task"
-      aria-label="Task title"
+      placeholder={tr("Name this task")}
+      aria-label={tr("Task title")} data-ui-label={"Task title"}
       spellCheck={false}
       onChange={(event) => setDraft(event.target.value.replace(/\n/g, " "))}
       onKeyDown={(event) => {
@@ -575,6 +577,8 @@ function TitleField({ task, readOnly }: { task: PlanTask; readOnly: boolean }) {
 }
 
 function NotesField({ task, readOnly }: { task: PlanTask; readOnly: boolean }) {
+  const localeRevision = useLocaleRevision();
+
   const editTasks = useFactoryStore((state) => state.editTasks);
   const [draft, setDraft] = useState<string>();
   const timer = useRef<number | undefined>(undefined);
@@ -593,8 +597,8 @@ function NotesField({ task, readOnly }: { task: PlanTask; readOnly: boolean }) {
       value={value}
       maxLength={PLAN_TASK_LIMITS.textLength}
       readOnly={readOnly}
-      placeholder="Add notes"
-      aria-label="Task notes"
+      placeholder={tr("Add notes")}
+      aria-label={tr("Task notes")} data-ui-label={"Task notes"}
       onChange={(event) => {
         const text = event.target.value;
         setDraft(text);
@@ -620,6 +624,8 @@ function CommentField({
   onPost: () => void;
   mainW: number;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const ref = useRef<HTMLTextAreaElement>(null);
   useGrow(ref, value, 22, 52);
   return (
@@ -629,8 +635,8 @@ function CommentField({
       style={{ width: mainW - 62 - 6 }}
       value={value}
       maxLength={PLAN_TASK_LIMITS.commentTextLength}
-      placeholder="Write a comment"
-      aria-label="New comment"
+      placeholder={tr("Write a comment")}
+      aria-label={tr("New comment")} data-ui-label={"New comment"}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -669,6 +675,8 @@ function ThingList({
   onRewrite: (thing: Shown, text: string) => void;
   onMove: (thing: Shown, index: number) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const listRef = useRef<HTMLDivElement>(null);
   const [carrying, setCarrying] = useState<{ id: string; drop: number }>();
   const [writing, setWriting] = useState<string>();
@@ -804,6 +812,8 @@ function ThingRow({
   onMenu: (anchor: ChromeAnchor) => void;
   onRewrite: (text: string) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const { item, kind } = thing;
   let words = item.text;
   let parts: string[] = [];
@@ -836,7 +846,7 @@ function ThingRow({
       : kind === "location"
         ? { action: "Copy where it is", title: words }
         : kind === "picture"
-          ? { action: "See it big", title: "Screenshot" }
+          ? { action: "See it big", title: tr("Screenshot") }
           : { action: "Change the words", title: words };
   const anchorOf = (event: React.MouseEvent) => ({
     left: event.clientX,
@@ -867,8 +877,8 @@ function ThingRow({
         title: tip.title,
         actions: [
           ...(gone ? [] : [{ input: "left" as const, label: tip.action }]),
-          ...(thing.loose ? [] : [{ input: "drag" as const, label: "Move it" }]),
-          { input: "right" as const, label: "More" },
+          ...(thing.loose ? [] : [{ input: "drag" as const, label: tr("Move it") }]),
+          { input: "right" as const, label: tr("More") },
         ],
       })}
     >
@@ -876,12 +886,12 @@ function ThingRow({
         type="button"
         role="checkbox"
         aria-checked={item.done}
-        aria-label={`Done: ${words}`}
+        aria-label={trf`Done: ${words}`} data-ui-label={`Done: ${words}`}
         className="tbx-box"
         disabled={readOnly}
         {...tipAttrs({
           id: `task-thing|box|${item.id}`,
-          title: item.done ? "Not done after all" : "Tick it off",
+          title: item.done ? tr("Not done after all") : tr("Tick it off"),
         })}
         onClick={onToggle}
       >
@@ -906,7 +916,7 @@ function ThingRow({
             autoFocus
             defaultValue={item.text}
             maxLength={PLAN_TASK_LIMITS.itemTextLength}
-            aria-label="Change the words"
+            aria-label={tr("Change the words")} data-ui-label={"Change the words"}
             onBlur={(event) => onRewrite(event.currentTarget.value.trim())}
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
@@ -931,8 +941,8 @@ function ThingRow({
         <button
           type="button"
           className="tb-key tbx-show"
-          aria-label="Show it on its plan"
-          {...tipAttrs({ id: `task-thing|show|${item.id}`, title: "Show it on its plan" })}
+          aria-label={tr("Show it on its plan")} data-ui-label={"Show it on its plan"}
+          {...tipAttrs({ id: `task-thing|show|${item.id}`, title: tr("Show it on its plan") })}
           onClick={onAct}
         >
           <PixelIcon name="card" style={{ color: "#22d3ee" }} />
@@ -942,23 +952,22 @@ function ThingRow({
         <button
           type="button"
           className="tb-key tbx-show"
-          aria-label="Copy where it is"
+          aria-label={tr("Copy where it is")} data-ui-label={"Copy where it is"}
           {...tipAttrs({
             id: `task-thing|copy|${item.id}`,
-            title: "Copy where it is",
-            sub: "Its x y z, to paste in the game",
+            title: tr("Copy where it is"),
+            sub: tr("Its x y z, to paste in the game"),
           })}
           onClick={onCopy}
         >
-          Copy
-        </button>
+          {"" + tr("Copy") + " "}</button>
       ) : null}
       {readOnly ? null : (
         <button
           type="button"
           className="tbx-off"
-          aria-label={`Take it off the task: ${words}`}
-          {...tipAttrs({ id: `task-thing|off|${item.id}`, title: "Take it off the task" })}
+          aria-label={trf`Take it off the task: ${words}`} data-ui-label={`Take it off the task: ${words}`}
+          {...tipAttrs({ id: `task-thing|off|${item.id}`, title: tr("Take it off the task") })}
           onClick={onTakeOff}
         >
           <Cross />
@@ -969,6 +978,8 @@ function ThingRow({
 }
 
 function Cross() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg
       width="7"
@@ -985,6 +996,8 @@ function Cross() {
 
 /** A machine's picture, 16 pixels: its machine's icon, or a tile with a card on it. */
 function MachinePicture({ state }: { state: LinkState | undefined }) {
+  const localeRevision = useLocaleRevision();
+
   const icons = useMachineHandlerIcons();
   const icon = state?.powerSourceId
     ? getPowerMachineIcon(state.powerSourceId)
@@ -1026,6 +1039,8 @@ function PictureView({
   rect: DOMRect | undefined;
   onClose: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const ago = agoText(picture.takenAt);
   const said = `${ago ? `Taken ${ago}` : "Screenshot"}. The full shot is on the computer that took it`;
   return (
@@ -1039,10 +1054,10 @@ function PictureView({
         }
       >
         <div className="tbp">
-          <img src={picture.thumb} alt="Screenshot" draggable={false} />
+          <img src={picture.thumb} alt={tr("Screenshot")} draggable={false} />
           <div className="tbp-caption">
             <span>{said}</span>
-            <i>Click to close</i>
+            <i>{"" + tr("Click to close") + ""}</i>
           </div>
         </div>
       </div>
@@ -1080,6 +1095,8 @@ function SidePanel({
   onOpen: (id: string) => void;
   onDelete: (anchor: ChromeAnchor) => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const editTasks = useFactoryStore((state) => state.editTasks);
   const isReadOnly = useFactoryStore((state) => state.isReadOnly);
   const project = useFactoryStore((state) => state.project);
@@ -1094,7 +1111,7 @@ function SidePanel({
 
   const pickStatus = (event: React.MouseEvent<HTMLElement>) =>
     onMenu({
-      label: "Status",
+      label: tr("Status"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: TASK_STATUSES.map((status) => ({
         label: TASK_STATUS_LABEL[status],
@@ -1105,7 +1122,7 @@ function SidePanel({
     });
   const pickPriority = (event: React.MouseEvent<HTMLElement>) =>
     onMenu({
-      label: "Priority",
+      label: tr("Priority"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: TASK_PRIORITIES.map((each) => ({
         label: TASK_PRIORITY_LABEL[each],
@@ -1126,14 +1143,14 @@ function SidePanel({
       return;
     }
     onMenu({
-      label: "Who is on it",
-      title: "Who is on it",
+      label: tr("Who is on it"),
+      title: tr("Who is on it"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: people.map((person) => {
         const on = assignees.includes(person.id);
         return {
-          label: person.id === me.id ? "You" : person.username,
-          detail: on ? "On it" : "",
+          label: person.id === me.id ? tr("You") : person.username,
+          detail: on ? tr("On it") : "",
           current: on,
           onSelect: () =>
             editTasks((plan) =>
@@ -1156,15 +1173,15 @@ function SidePanel({
       return;
     }
     onMenu({
-      label: "Waiting on",
-      title: "Waiting on",
+      label: tr("Waiting on"),
+      title: tr("Waiting on"),
       anchor: chromeAnchorOf(event.currentTarget),
       entries: others.map((other) => {
         const loops = wouldLoop(project, task.id, other.id);
         return {
           label: other.title,
           dot: TASK_STATUS_COLOR[other.status],
-          detail: loops ? "waits on this" : "",
+          detail: loops ? tr("waits on this") : "",
           onSelect: () => {
             if (loops) {
               onRefuse("That task already waits on this one.");
@@ -1184,7 +1201,7 @@ function SidePanel({
       data-task-status-picker=""
       disabled={isReadOnly}
       style={{ ["--pick" as string]: TASK_STATUS_COLOR[task.status] }}
-      {...tipAttrs({ id: "task-box|status", title: "Move it to another column" })}
+      {...tipAttrs({ id: "task-box|status", title: tr("Move it to another column") })}
       onClick={pickStatus}
     >
       <StatusDot status={task.status} />
@@ -1199,7 +1216,7 @@ function SidePanel({
       data-task-priority-picker=""
       disabled={isReadOnly}
       style={{ ["--pick" as string]: TASK_PRIORITY_COLOR[priority] }}
-      {...tipAttrs({ id: "task-box|priority", title: "How pressing it is" })}
+      {...tipAttrs({ id: "task-box|priority", title: tr("How pressing it is") })}
       onClick={pickPriority}
     >
       <PriorityIcon priority={priority} />
@@ -1213,7 +1230,7 @@ function SidePanel({
         assignees.map((id) => (
           <div key={id} className="tbx-person">
             <TaskFace id={id} name={id === me.id ? me.username : nameOf(id)} />
-            <span>{id === me.id || id === "local" ? "You" : (nameOf(id) ?? "Someone")}</span>
+            <span>{id === me.id || id === "local" ? tr("You") : (nameOf(id) ?? tr("Someone"))}</span>
           </div>
         ))
       ) : assignees.length > 0 ? (
@@ -1225,15 +1242,14 @@ function SidePanel({
       ) : null}
       {!user ? (
         <>
-          {assignees.length === 0 ? <p className="tbx-faint">No one yet.</p> : null}
+          {assignees.length === 0 ? <p className="tbx-faint">{"" + tr("No one yet.") + ""}</p> : null}
           <button
             type="button"
             className="tbx-sign-in"
-            {...tipAttrs({ id: "task-box|sign-in", title: "Sign in to your account" })}
+            {...tipAttrs({ id: "task-box|sign-in", title: tr("Sign in to your account") })}
             onClick={() => document.querySelector<HTMLElement>('[data-mb="account"]')?.click()}
           >
-            Sign in to assign
-          </button>
+            {"" + tr("Sign in to assign") + " "}</button>
         </>
       ) : isReadOnly ? null : (
         <button
@@ -1241,11 +1257,11 @@ function SidePanel({
           className="tb-key tbx-assign"
           {...tipAttrs({
             id: "task-box|assign",
-            title: shared ? "Choose who is on it" : "Put yourself on it or take yourself off",
+            title: shared ? tr("Choose who is on it") : tr("Put yourself on it or take yourself off"),
           })}
           onClick={assign}
         >
-          {shared ? "Assign" : assignees.includes(me.id) ? "Unassign me" : "Assign me"}
+          {shared ? tr("Assign") : assignees.includes(me.id) ? tr("Unassign me") : tr("Assign me")}
         </button>
       )}
     </div>
@@ -1256,7 +1272,7 @@ function SidePanel({
         <TaskLinkRow
           key={other.id}
           task={other}
-          tip="This task waits on it"
+          tip={tr("This task waits on it")}
           onOpen={() => onOpen(other.id)}
           onRemove={
             isReadOnly
@@ -1269,12 +1285,11 @@ function SidePanel({
         <button
           type="button"
           className="tb-key tbx-add-blocker"
-          {...tipAttrs({ id: "task-box|add-blocker", title: "Add a task it waits on" })}
+          {...tipAttrs({ id: "task-box|add-blocker", title: tr("Add a task it waits on") })}
           onClick={pickBlocker}
         >
           <PixelIcon name="plus" style={{ color: "#22d3ee" }} />
-          Add
-        </button>
+          {"" + tr("Add") + " "}</button>
       )}
       {refused ? (
         <p className="tbx-refused" role="status" data-task-refused="">
@@ -1285,12 +1300,12 @@ function SidePanel({
   );
   const unblocksField = (
     <div className="tbx-links" data-task-unblocks="">
-      {unblocks.length === 0 ? <p className="tbx-faint">Nothing waits on it.</p> : null}
+      {unblocks.length === 0 ? <p className="tbx-faint">{"" + tr("Nothing waits on it.") + ""}</p> : null}
       {unblocks.map((other) => (
         <TaskLinkRow
           key={other.id}
           task={other}
-          tip="It waits on this task"
+          tip={tr("It waits on this task")}
           onOpen={() => onOpen(other.id)}
         />
       ))}
@@ -1338,7 +1353,7 @@ function SidePanel({
       <div className="tbx-narrow-foot">
         <span className="tbx-parts">
           <span>{boardName}</span>
-          <span>{made === "Not known" ? inColumnShort(task) : `made by ${made}`}</span>
+          <span>{made === "Not known" ? inColumnShort(task) : trf`made by ${made}`}</span>
           {made === "Not known" ? null : <span>{inColumnShort(task)}</span>}
         </span>
         {isReadOnly ? null : (
@@ -1348,12 +1363,11 @@ function SidePanel({
             data-tone="red"
             {...tipAttrs({
               id: "task-box|delete",
-              title: "Delete this task with its things and comments",
+              title: tr("Delete this task with its things and comments"),
             })}
             onClick={(event) => onDelete(chromeAnchorOf(event.currentTarget))}
           >
-            Delete task
-          </button>
+            {"" + tr("Delete task") + " "}</button>
         )}
       </div>
     </div>
@@ -1372,10 +1386,12 @@ function madeText(task: PlanTask, me: string, nameOf: (id: string) => string | u
   let text = by ?? "";
   if (when) text = text ? `${text}, ${when}` : when;
   if (task.status === "done" && task.doneAt) text += `. Done ${agoText(task.doneAt)}`;
-  return text || "Not known";
+  return text || tr("Not known");
 }
 
 function Item({ name, children }: { name: string; children: ReactNode }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="tbx-item">
       <div className="tbx-item-label">{name.toUpperCase()}</div>
@@ -1385,6 +1401,8 @@ function Item({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function Fact({ name, value }: { name: string; value: string }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div className="tbx-fact">
       <span>{name}</span>
@@ -1394,6 +1412,8 @@ function Fact({ name, value }: { name: string; value: string }) {
 }
 
 function Caret() {
+  const localeRevision = useLocaleRevision();
+
   return (
     <svg
       className="tbx-caret"
@@ -1421,6 +1441,8 @@ function TaskLinkRow({
   onOpen: () => void;
   onRemove?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <div
       className="tbx-link"
@@ -1432,7 +1454,7 @@ function TaskLinkRow({
         id: `task-box|link|${task.id}|${tip}`,
         title: task.title,
         sub: `${TASK_STATUS_LABEL[task.status]}. ${tip}`,
-        actions: [{ input: "left", label: "Open it" }],
+        actions: [{ input: "left", label: tr("Open it") }],
       })}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("button")) return;
@@ -1448,8 +1470,8 @@ function TaskLinkRow({
         <button
           type="button"
           className="tbx-off"
-          aria-label={`It waits on ${task.title} no more`}
-          {...tipAttrs({ id: `task-box|unblock|${task.id}`, title: "It waits on this no more" })}
+          aria-label={trf`It waits on ${task.title} no more`} data-ui-label={`It waits on ${task.title} no more`}
+          {...tipAttrs({ id: `task-box|unblock|${task.id}`, title: tr("It waits on this no more") })}
           onClick={onRemove}
         >
           <Cross />

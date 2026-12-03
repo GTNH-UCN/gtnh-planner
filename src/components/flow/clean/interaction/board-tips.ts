@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { TipSpec } from "./tip-spec";
 
 /**
@@ -6,14 +7,14 @@ import type { TipSpec } from "./tip-spec";
  * first, so the same key says the same thing as in the game. Pure data: the host adds the id.
  */
 const BY_LABEL: Array<{ match: RegExp; title: string; sub?: string }> = [
-  { match: /^Undo$/, title: "Undo (Ctrl+Z)" },
-  { match: /^Redo$/, title: "Redo (Ctrl+Shift+Z or Ctrl+Y)" },
-  { match: /^Rate unit\b/, title: "Rate unit: per tick, second, minute or hour" },
-  { match: /^Power unit\b/, title: "Show power as EU/t, or as amps at each machine's tier" },
-  { match: /^Fit the plan on the screen$/, title: "Zoom to fit the whole plan" },
-  { match: /^Open Plans$/, title: "Plans: every plan you have, and the plans shared with you" },
-  { match: /^Share this setup$/, title: "Share a copy of this plan: a link, a code or a file" },
-  { match: /^Open settings$/, title: "Settings" },
+  { match: /^Undo$/, get title() { return tr("Undo (Ctrl+Z)"); } },
+  { match: /^Redo$/, get title() { return tr("Redo (Ctrl+Shift+Z or Ctrl+Y)"); } },
+  { match: /^Rate unit\b/, get title() { return tr("Rate unit: per tick, second, minute or hour"); } },
+  { match: /^Power unit\b/, get title() { return tr("Show power as EU/t, or as amps at each machine's tier"); } },
+  { match: /^Fit the plan on the screen$/, get title() { return tr("Zoom to fit the whole plan"); } },
+  { match: /^Open Plans$/, get title() { return tr("Plans: every plan you have, and the plans shared with you"); } },
+  { match: /^Share this setup$/, get title() { return tr("Share a copy of this plan: a link, a code or a file"); } },
+  { match: /^Open settings$/, get title() { return tr("Settings"); } },
 ];
 
 /** The mod's tip for a key by its aria-label, or undefined to let its own title stand. */
@@ -28,16 +29,16 @@ export function planTabTip(id: string, name: string): TipSpec {
   return {
     id,
     title: name,
-    notes: [{ text: "Middle-click to close, right-click for more", tone: "muted" }],
+    notes: [{ text: tr("Middle-click to close, right-click for more"), tone: "muted" }],
   };
 }
 
 /** A tab's close key. */
 export function closeTabTip(id: string): TipSpec {
-  return { id, title: "Close tab (the plan is kept in My plans)" };
+  return { id, title: tr("Close tab (the plan is kept in My plans)") };
 }
 
 /** The tab strip's + key. */
 export function newTabTip(id: string): TipSpec {
-  return { id, title: "New plan, or open an existing one" };
+  return { id, title: tr("New plan, or open an existing one") };
 }

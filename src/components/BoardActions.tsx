@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 
 import {
@@ -60,6 +62,8 @@ export function BoardActions({
   onShare,
   onExportImage,
 }: BoardActionsProps = {}) {
+  const localeRevision = useLocaleRevision();
+
   const isReadOnly = useFactoryStore((state) => state.isReadOnly);
   const projectInputRef = useRef<HTMLInputElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -91,12 +95,12 @@ export function BoardActions({
   const selectedCardCount = selectedBoardIds.length;
   const diagnosticsLabel =
     diagnosticsState === "copied"
-      ? "Copied to clipboard"
+      ? tr("Copied to clipboard")
       : diagnosticsState === "failed"
-        ? "Could not reach the clipboard"
+        ? tr("Could not reach the clipboard")
         : selectedCardCount > 0
           ? `Copy diagnostics (${selectedCardCount} selected)`
-          : "Copy diagnostics (whole plan)";
+          : tr("Copy diagnostics (whole plan)");
 
   /**
    * Copies every selected card's machine, tier, config, overclock, rates and
@@ -234,7 +238,7 @@ export function BoardActions({
         ) : null}
         <MenuAction
           icon={Trash2}
-          label="Clean the board"
+          label={tr("Clean the board")}
           onClick={() => {
             requestCleanBoard();
             onAction?.();
@@ -242,7 +246,7 @@ export function BoardActions({
         />
         <MenuAction
           icon={Upload}
-          label="Import a plan"
+          label={tr("Import a plan")}
           disabled={isProjectImporting}
           onClick={() => {
             projectInputRef.current?.click();
@@ -251,7 +255,7 @@ export function BoardActions({
         />
         <MenuAction
           icon={ClipboardPaste}
-          label="Paste a copied plan"
+          label={tr("Paste a copied plan")}
           onClick={() => setPastingPlan(true)}
         />
         <MenuAction
@@ -263,7 +267,7 @@ export function BoardActions({
         />
         <MenuAction
           icon={Download}
-          label="Export as JSON"
+          label={tr("Export as JSON")}
           disabled={Boolean(pendingExport)}
           onClick={() => {
             void exportJson();
@@ -273,7 +277,7 @@ export function BoardActions({
         {onExportImage ? (
           <MenuAction
             icon={ImageDown}
-            label="Export an image"
+            label={tr("Export an image")}
             onClick={() => {
               onExportImage();
               onAction?.();
@@ -303,8 +307,8 @@ export function BoardActions({
           <button
             type="button"
             onClick={() => setExportMenuOpen((isOpen) => !isOpen)}
-            title="Plan: share, import, export"
-            aria-label="Plan menu: share, import, export"
+            title={tr("Plan: share, import, export")}
+            aria-label={tr("Plan menu: share, import, export")} data-ui-label={"Plan menu: share, import, export"}
             aria-expanded={isExportMenuOpen}
             aria-busy={pendingExport ? true : undefined}
             disabled={Boolean(pendingExport)}
@@ -333,7 +337,7 @@ export function BoardActions({
               ) : null}
               <ExportMenuItem
                 icon={Upload}
-                label="Import a plan..."
+                label={tr("Import a plan...")}
                 disabled={isProjectImporting}
                 onClick={() => {
                   setExportMenuOpen(false);
@@ -342,7 +346,7 @@ export function BoardActions({
               />
               <ExportMenuItem
                 icon={ClipboardPaste}
-                label="Paste a copied plan..."
+                label={tr("Paste a copied plan...")}
                 onClick={() => {
                   setExportMenuOpen(false);
                   setPastingPlan(true);
@@ -359,7 +363,7 @@ export function BoardActions({
               <div className="my-1 border-t border-line-strong" />
               <ExportMenuItem
                 icon={Download}
-                label="Export plan JSON"
+                label={tr("Export plan JSON")}
                 onClick={() => {
                   void exportJson();
                 }}
@@ -367,7 +371,7 @@ export function BoardActions({
               {onExportImage ? (
                 <ExportMenuItem
                   icon={ImageDown}
-                  label="Export an image..."
+                  label={tr("Export an image...")}
                   onClick={() => {
                     setExportMenuOpen(false);
                     onExportImage();
@@ -400,6 +404,8 @@ function MenuAction({
   disabled?: boolean;
   onClick: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"
@@ -430,6 +436,8 @@ function ExportMenuItem({
   disabled?: boolean;
   onClick: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
     <button
       type="button"

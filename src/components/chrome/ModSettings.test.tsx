@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setLocale } from "@/lib/i18n";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -37,6 +38,7 @@ describe("the settings box", () => {
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
     expect(sections()).toEqual(["Board", "Minimap", "Sound", "Controls"]);
     expect(rowLabels()).toEqual([
+      "Language",
       "Size",
       "Names when zoomed out",
       "Zoomed-out view",
@@ -175,3 +177,7 @@ describe("the settings box", () => {
     expect(close).toHaveBeenCalledTimes(2);
   });
 });
+
+// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
+beforeEach(() => setLocale("en-US"));
+afterEach(() => setLocale("zh-CN"));

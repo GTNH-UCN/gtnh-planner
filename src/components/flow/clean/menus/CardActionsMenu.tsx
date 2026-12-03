@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
+import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useFactoryStore } from "@/store/factory-store";
 import { BoardMenu, MenuLine, MenuRow } from "./BoardMenu";
 import { useCardRecipeRows } from "./card-recipe-rows";
@@ -26,6 +28,8 @@ export function CardRows({
   onAddToTask?: () => void;
   close: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   const recipeRows = useCardRecipeRows(nodeId);
   const run = (action: () => void) => () => {
     close();
@@ -33,22 +37,22 @@ export function CardRows({
   };
   return (
     <>
-      <MenuRow label="Clone node" onClick={run(onClone)} />
+      <MenuRow label={tr("Clone node")} onClick={run(onClone)} />
       {recipeRows.addRecipe ? (
         <MenuRow
-          label="Add another recipe"
+          label={tr("Add another recipe")}
           onClick={run(() => useFactoryStore.getState().browseMachineRecipes(nodeId))}
         />
       ) : null}
       {recipeRows.replace ? (
         <MenuRow
-          label="Replace the recipe"
+          label={tr("Replace the recipe")}
           onClick={run(() => useFactoryStore.getState().beginRecipeRefactor(nodeId))}
         />
       ) : null}
-      {onAddToTask ? <MenuRow label="Add to a task" onClick={run(onAddToTask)} /> : null}
+      {onAddToTask ? <MenuRow label={tr("Add to a task")} onClick={run(onAddToTask)} /> : null}
       <MenuLine />
-      <MenuRow label="Delete node" danger onClick={run(onDelete)} />
+      <MenuRow label={tr("Delete node")} danger onClick={run(onDelete)} />
     </>
   );
 }
@@ -69,8 +73,10 @@ export function CardActionsMenu({
   onDelete: () => void;
   onAddToTask?: () => void;
 }) {
+  const localeRevision = useLocaleRevision();
+
   return (
-    <BoardMenu x={anchor.left} y={anchor.bottom + 2} label="Card actions" onClose={onClose}>
+    <BoardMenu x={anchor.left} y={anchor.bottom + 2} label={tr("Card actions")} onClose={onClose}>
       <CardRows
         nodeId={nodeId}
         onClone={onClone}
