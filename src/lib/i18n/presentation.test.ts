@@ -33,10 +33,12 @@ it("应用合成机器名有显式译文，导出资源名不参与机器词典"
   expect(machineName({ machineType: "Furnace" })).toBe("熔炉");
   expect(machineName({ machineType: "Electric Furnace" })).toBe("电炉");
   expect(machineName({ machineType: "Auto Workbench" })).toBe("自动工作台");
+  expect(machineName({ machineType: "Crafting Table" })).toBe("工作台");
   expect(machineName({ machineType: "Shaped Crafting" })).toBe("有序合成");
   expect(machineName({ machineType: "machine:test", label: "玩家可见的真实导出名" })).toBe("玩家可见的真实导出名");
   setLocale("en-US");
   expect(machineName({ machineType: "Auto Workbench" })).toBe("Auto Workbench");
+  expect(machineName({ machineType: "Crafting Table" })).toBe("Crafting Table");
 });
 
 it("已知配方添加错误保留插入名称，公式结果保留数值并支持英文回退", () => {

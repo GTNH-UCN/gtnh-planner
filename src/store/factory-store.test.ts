@@ -3,6 +3,7 @@ import { getStorageRole } from "@/lib/model/storage-role";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
 import { applyMachineHandlerToRecipe, getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
 import { factoryProjectSchema } from "@/lib/model/schemas";
+import { parseFactoryProjectJson, serializeFactoryProject } from "@/lib/import-export";
 import { makeResourceHandleId } from "@/components/flow/resource-handles";
 import { captureBoardSelection, useFactoryStore } from "./factory-store";
 import { allowLegacyModesForTests } from "@/lib/model/project-normalize";
@@ -1156,6 +1157,19 @@ describe("factory resource links", () => {
       "apiary",
       "magic-apiary",
     ]);
+    useFactoryStore.getState().setProject(parseFactoryProjectJson(serializeFactoryProject(after)));
+    useFactoryStore.getState().refreshProjectRecipes([{ ...dataset, metadata: { upstream: "new" } }]);
+    const reloaded = useFactoryStore.getState().project;
+    expect(reloaded.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe("apiary");
+    const refreshed = reloaded.recipes.find((recipe) => recipe.id === dataset.id)!;
+    expect(refreshed.machineHandlers?.map((handler) => handler.id)).toEqual(["apiary", "magic-apiary"]);
+    expect(refreshed.metadata).toEqual({ upstream: "new", "gtnhplanner:gameOnlyMachineHandlerIds": ["apiary"] });
+    useFactoryStore.getState().addNodeForRecipeObject(dataset);
+    const added = useFactoryStore.getState().project;
+    expect(added.nodes.filter((entry) => entry.recipeId === dataset.id)).toHaveLength(2);
+    expect(added.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(apiary.id);
+    expect(added.recipes.find((recipe) => recipe.id === dataset.id)?.machineHandlers?.map((handler) => handler.id))
+      .toEqual(["apiary", "magic-apiary"]);
   });
 
   it("replaces a game's legacy handler with its dataset identity while keeping game-only machines", () => {
@@ -1184,6 +1198,19 @@ describe("factory resource links", () => {
     expect(after.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(canonical.id);
     expect(after.recipes.find((recipe) => recipe.id === dataset.id)?.machineHandlers?.map((handler) => handler.id))
       .toEqual([gameOnly.id, "single:bender", canonical.id]);
+    useFactoryStore.getState().updateNode(node.id, { machineHandlerId: gameOnly.id });
+    useFactoryStore.getState().setProject(parseFactoryProjectJson(
+      serializeFactoryProject(useFactoryStore.getState().project),
+    ));
+    const promoted = { ...gameOnly, id: "machine:game-only", legacyIds: [gameOnly.id] };
+    useFactoryStore.getState().refreshProjectRecipes([{ ...dataset,
+      machineHandlers: [...dataset.machineHandlers, promoted], metadata: { upstream: "promoted" } }]);
+    const promotedProject = useFactoryStore.getState().project;
+    expect(promotedProject.nodes.find((entry) => entry.id === node.id)?.machineHandlerId).toBe(promoted.id);
+    const promotedRecipe = promotedProject.recipes.find((recipe) => recipe.id === dataset.id)!;
+    expect(promotedRecipe.machineHandlers?.map((handler) => handler.id))
+      .toEqual(["single:bender", canonical.id, promoted.id]);
+    expect(promotedRecipe.metadata).toEqual({ upstream: "promoted" });
   });
 
   it.each(["Shaped Crafting", "Shapeless Crafting"])(
@@ -1243,6 +1270,18 @@ describe("factory resource links", () => {
     expect(applyMachineHandlerToRecipe(refreshed, card)).toMatchObject({
       machineType: expected.machineType, durationTicks: expected.durationTicks, eut: expected.eut,
     });
+    useFactoryStore.getState().setProject(parseFactoryProjectJson(serializeFactoryProject(after)));
+    useFactoryStore.getState().refreshProjectRecipes([dataset]);
+    const reloaded = useFactoryStore.getState().project;
+    const reloadedCard = reloaded.nodes.find((entry) => entry.id === node.id)!;
+    const reloadedRecipe = reloaded.recipes.find((recipe) => recipe.id === dataset.id)!;
+    expect(reloadedCard.machineHandlerId).toBe(selected.id);
+    expect(getRecipeMachineHandlers(reloadedRecipe).map((handler) => handler.id))
+      .toEqual([gameOnly.id, ...candidates.map((handler) => handler.id)]);
+    expect(applyMachineHandlerToRecipe(reloadedRecipe, reloadedCard)).toMatchObject({
+      machineType: expected.machineType, durationTicks: expected.durationTicks, eut: expected.eut,
+    });
+    expect(reloadedRecipe.metadata?.["gtnhplanner:gameOnlyMachineHandlerIds"]).toEqual([gameOnly.id]);
   });
 
   it("undoes and redoes structural project edits", () => {

@@ -25,6 +25,7 @@ import {
 } from "@/lib/model/edge-identity";
 import { applySettingMemory } from "@/lib/model/setting-memory";
 import { getRecipeMachineHandlers, getSelectedMachineHandler, recipeMapName } from "@/lib/model/recipe-rules";
+import { mergeRefreshedRecipe } from "@/lib/model/recipe-refresh";
 import {
   edgeSectionAt,
   getSharedMachineHandlers,
@@ -5699,39 +5700,17 @@ function buildRecipeInputOverrides(
 }
 
 function mergeRecipe(existing: Recipe, incoming: Recipe): Recipe {
+  const refreshed = mergeRefreshedRecipe(incoming, existing);
   return {
     ...existing,
-    ...incoming,
+    ...refreshed,
     inputs: incoming.inputs.length > 0 ? incoming.inputs : existing.inputs,
     outputs: incoming.outputs.length > 0 ? incoming.outputs : existing.outputs,
     nei: incoming.nei ?? existing.nei,
-    machineHandlers: incoming.machineHandlers ?? existing.machineHandlers,
+    machineHandlers: refreshed.machineHandlers ?? existing.machineHandlers,
     machineConfigControls: incoming.machineConfigControls ?? existing.machineConfigControls,
   };
 }
-
-/**
- * The dataset's body for a stored recipe. A recipe the game wrote (`gtnhplanner:<card>`) keeps the machines it names
- * that the dataset does not list, ahead of the dataset's (the plain Apiary a bee card runs in, which the dataset has no
- * handler for), so its card keeps the machine the game chose.
- */
-function mergeRefreshedRecipe(incoming: Recipe, stored?: Recipe): Recipe {
-  if (!stored?.id.startsWith(GAME_RECIPE_PREFIX) || !stored.machineHandlers?.length) {
-    return { ...incoming };
-  }
-  // 有效候选含工作台等动态项；旧游戏别名也不能被当作游戏专属机器重复保留。
-  const incomingHandlers = getRecipeMachineHandlers(incoming);
-  const listed = new Set(incomingHandlers.flatMap(
-    (handler) => [handler.id, ...(handler.legacyIds ?? [])],
-  ));
-  const gameOnly = stored.machineHandlers.filter((handler) => !listed.has(handler.id));
-  return gameOnly.length > 0
-    ? { ...incoming, machineHandlers: [...gameOnly, ...incomingHandlers] }
-    : { ...incoming };
-}
-
-/** The id prefix of a recipe the game wrote for one of its cards (its `FfPlan.GAME_RECIPE_PREFIX`). */
-const GAME_RECIPE_PREFIX = "gtnhplanner:";
 
 function buildRecipeInputOverridesFromContextualRecipeInputs(
   existingRecipe: Recipe,

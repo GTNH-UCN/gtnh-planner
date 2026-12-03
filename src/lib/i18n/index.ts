@@ -139,6 +139,7 @@ const SYNTHESIZED_MACHINE_NAMES: Record<string, string> = {
   "Furnace": "熔炉",
   "Electric Furnace": "电炉",
   "Auto Workbench": "自动工作台",
+  "Crafting Table": "工作台",
   "Shaped Crafting": "有序合成",
   "Shapeless Crafting": "无序合成",
   "Crop Manager": "作物管理机",

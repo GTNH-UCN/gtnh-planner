@@ -15,6 +15,7 @@ import {
 } from "@/components/flow/resource-handles";
 import { sectionNodeView } from "@/lib/model/shared-machine";
 import { getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
+import { mergeRefreshedRecipe } from "@/lib/model/recipe-refresh";
 import { extractProjectJsonFromPng, extractProjectJsonFromSvg } from "@/lib/import-export/plan-image";
 import { isPowerRecipe } from "@/lib/power/power-recipe";
 import { pickRecipeRefMatch, recipeContentRef } from "@/lib/import-export/recipe-ref-match";
@@ -106,7 +107,7 @@ export async function hydrateImportedProjectRecipes(
             exact: contentMatch?.exact ?? false,
           });
           recipeIdMigration.set(recipe.id, migratedRecipe.id);
-          return migratedRecipe;
+          return mergeRefreshedRecipe(migratedRecipe, recipe);
         }
 
         // Nothing in the dataset is close enough to stand in for it: the
@@ -115,7 +116,10 @@ export async function hydrateImportedProjectRecipes(
         return recipe;
       }
 
-      return getRecipeDatasetRecipe(DEFAULT_DATASET_MANIFEST_URL, version, recipe.id);
+      return mergeRefreshedRecipe(
+        await getRecipeDatasetRecipe(DEFAULT_DATASET_MANIFEST_URL, version, recipe.id),
+        recipe,
+      );
     }),
   );
   const hydratedProject = {

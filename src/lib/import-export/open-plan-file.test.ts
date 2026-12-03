@@ -3,6 +3,7 @@ import { getRecipeDatasetRecipe, getRecipeDatasetRecipeIds, resolveRecipeDataset
 import type { DatasetVersion } from "@/lib/datasets";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
 import { applyMachineHandlerToRecipe } from "@/lib/model/recipe-rules";
+import { parseFactoryProjectJson, serializeFactoryProject } from "@/lib/import-export";
 import { hydrateImportedProjectRecipes, looksLikePlanJson } from "./open-plan-file";
 
 vi.mock("@/lib/datasets/browser-loader", () => ({
@@ -27,8 +28,7 @@ function importedProject(recipe: Recipe, machineHandlerId: string): FactoryProje
   };
 }
 
-async function migrateRecipe(recipe: Recipe, machineHandlerId: string) {
-  const incoming = { ...recipe, id: "new-recipe" };
+async function hydrateRecipe(recipe: Recipe, machineHandlerId: string, incoming: Recipe = { ...recipe, id: "new-recipe" }) {
   vi.mocked(getRecipeDatasetRecipeIds).mockResolvedValue([incoming.id]);
   vi.mocked(resolveRecipeDatasetRecipes).mockResolvedValue({
     matches: [{ importedId: recipe.id, recipeId: incoming.id, exact: true }],
@@ -59,7 +59,7 @@ describe("open-plan-file", () => {
             label: "工业卷板机", machineType: "Industrial Bending Machine", minimumTier: "LV" },
         ],
       };
-      const { project, migratedRecipes } = await migrateRecipe(recipe, machineHandlerId);
+      const { project, migratedRecipes } = await hydrateRecipe(recipe, machineHandlerId);
       expect(migratedRecipes).toMatchObject([{ fromId: recipe.id, toId: "new-recipe", exact: true }]);
       expect(project.nodes[0]).toMatchObject({ recipeId: "new-recipe",
         machineHandlerId: "machine:gregtech:gt.blockmachines@15553" });
@@ -75,7 +75,7 @@ describe("open-plan-file", () => {
         id: "old-crafting", name: "Craft", machineType: "Shaped Crafting", minimumTier: "LV",
         durationTicks: 1, eut: 0, inputs: [], outputs: [{ kind: "item", id: "plate", amount: 1 }],
       };
-      const { project } = await migrateRecipe(recipe, machineHandlerId);
+      const { project } = await hydrateRecipe(recipe, machineHandlerId);
       expect(project.nodes[0]).toMatchObject({ recipeId: "new-recipe", machineHandlerId });
     },
   );
@@ -85,8 +85,47 @@ describe("open-plan-file", () => {
       id: "old-recipe", name: "Plate", machineType: "Bending Machine", minimumTier: "LV",
       durationTicks: 20, eut: 32, inputs: [], outputs: [{ kind: "item", id: "plate", amount: 1 }],
     };
-    const { project } = await migrateRecipe(recipe, "unavailable-machine");
+    const { project } = await hydrateRecipe(recipe, "unavailable-machine");
     expect(project.nodes[0]?.recipeId).toBe("new-recipe");
     expect(project.nodes[0]?.machineHandlerId).toBeUndefined();
+  });
+
+  const provenanceKey = "gtnhplanner:gameOnlyMachineHandlerIds";
+  const apiary = { id: "apiary", label: "Apiary", machineType: "Apiary", minimumTier: "LV" };
+  const dataset: Recipe = {
+    id: "dataset-bee", name: "Bee", machineType: "Bee Produce", minimumTier: "LV", durationTicks: 20, eut: 0,
+    inputs: [], outputs: [{ kind: "item", id: "honey", amount: 1 }], metadata: { upstream: "new" },
+    machineHandlers: [{ id: "magic-apiary", label: "Magic Apiary", machineType: "Magic Apiary", minimumTier: "LV" }],
+  };
+
+  it.each(["game", "same-id", "migrated"])("preserves game-only provenance across %s hydration", async (path) => {
+    const stored: Recipe = { ...dataset,
+      id: path === "game" ? "gtnhplanner:card" : path === "same-id" ? dataset.id : "old-bee",
+      machineHandlers: path === "game" ? [apiary] : [apiary,
+        { id: "stale-dataset", label: "Stale", machineType: "Stale", minimumTier: "LV" }],
+      metadata: path === "game" ? undefined : { [provenanceKey]: [apiary.id] },
+    };
+    const saved = parseFactoryProjectJson(serializeFactoryProject(importedProject(stored, apiary.id)));
+    const { project } = await hydrateRecipe(saved.recipes[0]!, apiary.id, dataset);
+    expect(project.nodes[0]).toMatchObject({ recipeId: dataset.id, machineHandlerId: apiary.id });
+    expect(project.recipes[0]?.machineHandlers?.map((handler) => handler.id)).toEqual([apiary.id, "magic-apiary"]);
+    expect(project.recipes[0]?.metadata).toEqual({ upstream: "new", [provenanceKey]: [apiary.id] });
+  });
+
+  it("replaces an unmarked stale dataset machine during hydration", async () => {
+    const stored = { ...dataset, machineHandlers: [apiary], metadata: undefined };
+    const { project } = await hydrateRecipe(stored, apiary.id, dataset);
+    expect(project.recipes[0]?.machineHandlers).toEqual(dataset.machineHandlers);
+    expect(project.recipes[0]?.metadata?.[provenanceKey]).toBeUndefined();
+  });
+
+  it("retires game-only provenance when content migration promotes its legacy id", async () => {
+    const stored = { ...dataset, id: "old-bee", machineHandlers: [apiary], metadata: { [provenanceKey]: [apiary.id] } };
+    const promoted = { ...apiary, id: "machine:apiary", legacyIds: [apiary.id] };
+    const incoming = { ...dataset, machineHandlers: [promoted] };
+    const { project } = await hydrateRecipe(stored, apiary.id, incoming);
+    expect(project.nodes[0]).toMatchObject({ recipeId: incoming.id, machineHandlerId: promoted.id });
+    expect(project.recipes[0]?.machineHandlers).toEqual([promoted]);
+    expect(project.recipes[0]?.metadata).toEqual(dataset.metadata);
   });
 });
