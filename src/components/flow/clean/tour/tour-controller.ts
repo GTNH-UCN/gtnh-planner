@@ -8,6 +8,7 @@ import { resetPointerState } from "./input";
 import { enterSandbox, leaveSandbox } from "./sandbox";
 import { STEPS } from "./script";
 import { getTour, markTourOffered, resetTour, setTour } from "./tour-store";
+import { preloadTourResources } from "./resource-targets";
 
 /**
  * The tour's one running instance: the sandbox, the cursor, the director. `startTour` is what the ? key's
@@ -19,6 +20,9 @@ let cursor: Cursor | undefined;
 let director: Director | undefined;
 let note: NoteSpec | null = null;
 let starting = false;
+let startup: AbortController | undefined;
+let sandboxEntry: Promise<void> | undefined;
+let leaving = false;
 const noteListeners = new Set<() => void>();
 
 function setNote(next: NoteSpec | null) {
@@ -53,39 +57,70 @@ export function tourAvailable(): boolean {
 }
 
 export async function startTour(step = 0): Promise<void> {
-  if (starting || getTour().phase !== "idle" || !tourAvailable()) return;
+  if (starting || leaving || getTour().phase !== "idle" || !tourAvailable()) return;
   starting = true;
+  const request = new AbortController();
+  startup = request;
   markTourOffered();
   try {
     setTour({ phase: "playing", index: 0, total: STEPS.length, noteReady: false });
-    await enterSandbox();
+    await preloadTourResources(request.signal);
+    if (request.signal.aborted || getTour().phase !== "playing") return;
+    const entering = enterSandbox();
+    sandboxEntry = entering;
+    try {
+      await entering;
+    } finally {
+      if (sandboxEntry === entering) sandboxEntry = undefined;
+    }
+    if (request.signal.aborted || getTour().phase !== "playing") return;
     cursor = new Cursor(layer!);
     director = new Director(STEPS, cursor, {
       onNote: setNote,
       onLeave: () => void leaveTour(),
     });
     await draws(3);
+    if (request.signal.aborted || getTour().phase !== "playing") return;
     if (step > 0) await director.jump(step);
     else await director.play(0);
   } catch (error) {
-    console.error("[tour] could not start", error);
-    await leaveTour();
+    if (!request.signal.aborted) {
+      console.error("[tour] could not start", error);
+      await leaveTour();
+    }
   } finally {
+    if (startup === request) startup = undefined;
     starting = false;
   }
 }
 
 export async function leaveTour(): Promise<void> {
+  if (leaving) return;
+  startup?.abort();
+  startup = undefined;
   const d = director;
   if (!d && getTour().phase === "idle") return;
-  d?.stop();
-  director = undefined;
-  cursor?.destroy();
-  cursor = undefined;
-  setNote(null);
-  resetPointerState();
-  resetTour();
-  await leaveSandbox();
+  leaving = true;
+  try {
+    d?.stop();
+    director = undefined;
+    cursor?.destroy();
+    cursor = undefined;
+    setNote(null);
+    resetPointerState();
+    resetTour();
+    // 建立沙盒过程中退出时，先等创建完成，再统一恢复，避免导览计划在退出后重新出现。
+    if (sandboxEntry) {
+      try {
+        await sandboxEntry;
+      } catch (error) {
+        console.error("[tour] sandbox could not open", error);
+      }
+    }
+    await leaveSandbox();
+  } finally {
+    leaving = false;
+  }
 }
 
 export function tourNext(): void {

@@ -208,8 +208,8 @@ const mouseAround: Step = {
     fit,
     A.wait(300),
     A.drag(boardSpot(0.25, 0.72), boardSpot(0.33, 0.6), { label: "pan" }),
-    A.wheel(boardSpot(0.5, 0.5), -240, { times: 2, get label() { return tr("zoom in"); } }),
-    A.wheel(boardSpot(0.5, 0.5), 240, { times: 2, get label() { return tr("zoom out"); } }),
+    A.wheel(clearBeside(card(0), 70), -240, { times: 2, get label() { return tr("zoom in"); } }),
+    A.wheel(clearBeside(card(0), 70), 240, { times: 2, get label() { return tr("zoom out"); } }),
     fit,
   ],
   note: {

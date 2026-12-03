@@ -149,7 +149,9 @@ export function machineName(recipe: { machineType: string; machineDisplayName?: 
   const name = getLocale() === "zh-CN" || /:/.test(recipe.machineType) || /^[a-z0-9_.-]+$/.test(recipe.machineType)
     ? (recipe.machineDisplayName ?? recipe.label ?? recipe.machineType)
     : recipe.machineType;
-  return getLocale() === "zh-CN" ? (SYNTHESIZED_MACHINE_NAMES[name] ?? name) : name;
+  return getLocale() === "zh-CN" && Object.hasOwn(SYNTHESIZED_MACHINE_NAMES, name)
+    ? SYNTHESIZED_MACHINE_NAMES[name]
+    : name;
 }
 
 /** 展示抽屉资源与角色；不改写模型中的资源匹配名。 */

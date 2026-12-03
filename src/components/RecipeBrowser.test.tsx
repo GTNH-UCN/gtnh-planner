@@ -13,6 +13,7 @@ import { PROJECT_SCHEMA_VERSION } from "@/lib/model/types";
 import { useFactoryStore } from "@/store/factory-store";
 import { RecipeBrowser, contextualizePreviewRecipe } from "./RecipeBrowser";
 import { queryRecipeDatasetRecipes } from "@/lib/datasets/browser-loader";
+import { addRecipe as tourAddRecipe } from "./flow/clean/tour/script-targets";
 
 const datasetVersion: DatasetVersion = {
   id: "test-version",
@@ -188,13 +189,33 @@ describe("RecipeBrowser", () => {
     expect(useFactoryStore.getState().project).toBe(project);
     expect(useFactoryStore.getState().lastResult).toBe(result);
     expect(vi.mocked(queryRecipeDatasetRecipes).mock.calls).toHaveLength(requests);
-    fireEvent.mouseMove(screen.getByRole("tab", { name: "Coke Oven" }), { clientX: 10, clientY: 10 });
+    fireEvent.mouseMove(screen.getByRole("tab", { name: "焦炉" }), { clientX: 10, clientY: 10 });
     expect(screen.getByText("1 个配方")).toBeTruthy();
     act(() => setLocale("en-US"));
     expect(screen.getByText("Page 1/1")).toBeTruthy();
     expect(screen.getByText("1 recipe")).toBeTruthy();
     view.unmount();
     cleanup();
+  });
+
+  it("导览在简中和英文均能定位实际查询卡片并添加配方", async () => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 260, 100));
+    try {
+      setLocale("zh-CN");
+      render(<RecipeBrowser onLoadDatasetVersion={() => {}} />);
+      await screen.findByText("第 1/1 页");
+      const add = tourAddRecipe(/Coke Oven/)();
+      expect(add).not.toBeNull();
+      expect(add?.getAttribute("data-ui-label")).toBe("Add recipe node");
+      expect(add?.getAttribute("aria-label")).not.toBe("Add recipe node");
+      act(() => setLocale("en-US"));
+      expect(tourAddRecipe(/Coke Oven/)()).toBe(add);
+      expect(add?.getAttribute("aria-label")).toBe("Add recipe node");
+      fireEvent.click(add!);
+      await waitFor(() => expect(useFactoryStore.getState().project.nodes).toHaveLength(1));
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("空工程和空 catalog 的查询材料携带双语名进入 stencil，切语言不重新查询", async () => {

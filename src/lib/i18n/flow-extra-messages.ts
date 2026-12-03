@@ -1,6 +1,11 @@
 /** 画布、抽屉与流量说明。占位符保留资源名、机器名和数值。 */
 export const FLOW_EXTRA_MESSAGES: Record<string, string> = Object.fromEntries(`
 Ratio	比例
+Finish	完成
+No {0} match.	没有匹配的{0}。
+Could not load the pick.	无法加载所选配方。
+No circuit setting required.	无需配置电路。
+Goes in the machine's controller slot. Never used up. Click to put in another mob.	放入机器控制器槽位，不会消耗。点击可更换生物。
 People	成员
 Unblocks	解除阻塞
 Created	创建信息

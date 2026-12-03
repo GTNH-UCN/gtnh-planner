@@ -274,7 +274,8 @@ export function RecipeListPicker({
           })}
           {filtered.length === 0 ? (
             <div className="col-span-5 px-2 py-3 text-[12px] font-bold text-[var(--mc-ink-muted)]">
-              {"" + tr("No") + " "}{noun}{" " + tr("match.")}</div>
+              {trf`No ${tr(noun)} match.`}
+            </div>
           ) : null}
         </div>
       )}

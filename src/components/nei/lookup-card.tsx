@@ -1,7 +1,7 @@
 "use client";
 
 import { powerLabel } from "@/lib/i18n/power-label";
-import { tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { sourcePhrase, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../flow/clean/clean.css";
 import "./nei-recipe.css";
@@ -557,7 +557,7 @@ function CardHead({
         tabIndex={readOnly ? -1 : 0}
         className="cc-key"
         data-glyph="plus"
-        aria-label={label} data-ui-label={label}
+        aria-label={label} data-ui-label={sourcePhrase(label)}
         aria-disabled={readOnly || undefined}
         title={readOnly ? tr("Open a copy to add recipes") : undefined}
         onClick={(event) => {

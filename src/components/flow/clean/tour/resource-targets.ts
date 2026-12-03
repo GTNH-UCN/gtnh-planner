@@ -1,4 +1,6 @@
 import { useFactoryStore } from "@/store/factory-store";
+import { queryRecipeDatasetResources } from "@/lib/datasets/browser-loader";
+import { DEFAULT_DATASET_MANIFEST_URL } from "@/lib/datasets/remote";
 
 /** 导览通过注册名和矿辞识别示例资源，显示名可以来自任何语言的导出。 */
 const IDENTITIES: Record<string, { ore?: string; id?: string }> = {
@@ -36,6 +38,30 @@ export function registerTourResources(resources: readonly TourResource[], versio
     }
   }
   queryRevision++;
+}
+
+/** 导览开始前只查询九种示例的真实元数据，使尚未添加的配方也能按身份识别。 */
+export async function preloadTourResources(signal: AbortSignal): Promise<void> {
+  const state = useFactoryStore.getState();
+  const version = state.datasetManifest?.versions.find((entry) => entry.id === state.selectedDatasetVersionId);
+  if (!version) throw new Error("Tour needs a selected dataset version.");
+  await Promise.all(Object.values(IDENTITIES).map(async (identity) => {
+    const answer = await queryRecipeDatasetResources(
+      state.datasetManifestUrl ?? DEFAULT_DATASET_MANIFEST_URL,
+      version,
+      { query: identity.id ?? identity.ore!, offset: 0, limit: 120 },
+      { signal },
+    );
+    signal.throwIfAborted();
+    registerTourResources(answer.resources, version.id);
+  }));
+  signal.throwIfAborted();
+  if (useFactoryStore.getState().selectedDatasetVersionId !== version.id) {
+    throw new Error(`Tour dataset changed while loading ${version.id}. Start the tour again.`);
+  }
+  for (const name of Object.keys(IDENTITIES)) {
+    if (tourResourceIds(name).size === 0) throw new Error(`Tour resource ${name} is missing from dataset ${version.id}.`);
+  }
 }
 
 function resetQueryVersion(): void {

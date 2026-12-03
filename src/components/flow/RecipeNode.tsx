@@ -1215,7 +1215,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
         <div className="pool-editor-controls pool-editor-heading">
           <div className="pool-machine-identity">
             {isCropFarmNode ? <div className="pool-crop-picker">
-              <MinecraftTooltip content={cropTitle ? "Change crop: " + cropTitle : "Pick a crop"}>
+              <MinecraftTooltip content={cropTitle ? tr("Change crop: ") + cropTitle : tr("Pick a crop")}>
                 <button type="button" className="pool-machine-icon-button pool-crop-button" data-crop-picker-toggle
                   aria-label={cropTitle ? tr("Change crop: ") + cropTitle : tr("Pick a crop")} data-ui-label={cropTitle ? "Change crop: " + cropTitle : "Pick a crop"} aria-expanded={isCropMenuOpen}
                   onClick={() => setCropMenuOpen((open) => !open)}>
@@ -1226,7 +1226,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
               {isCropMenuOpen ? <CropPickerMenu nodeId={projectNode.id} onClose={() => setCropMenuOpen(false)} /> : null}
             </div> : null}
             {isEecNode ? <div className="pool-crop-picker">
-              <MinecraftTooltip content={"Change mob: " + recipeChoiceName(recipe.name)}>
+              <MinecraftTooltip content={tr("Change mob: ") + recipeChoiceName(recipe.name)}>
                 <button type="button" className="pool-machine-icon-button pool-crop-button" data-mob-picker-toggle
                   aria-label={tr("Change mob: ") + recipeChoiceName(recipe.name)} data-ui-label={"Change mob: " + recipeChoiceName(recipe.name)} aria-expanded={isMobMenuOpen}
                   onClick={() => setMobMenuOpen((open) => !open)}>
@@ -2228,7 +2228,7 @@ export function CircuitChip({ circuit, small = false, bare = false }: { circuit:
   const { setting, resource } = circuit;
   return (
     <MinecraftTooltip
-      content={() => <RecipeTooltip view={{ title: tr("Programmed circuit"), rows: setting ? [{ label: tr("Required setting"), value: String(setting) }] : [], reason: setting ? "Not consumed." : "No circuit setting required." }} />}
+      content={() => <RecipeTooltip view={{ title: tr("Programmed circuit"), rows: setting ? [{ label: tr("Required setting"), value: String(setting) }] : [], reason: setting ? tr("Not consumed.") : tr("No circuit setting required.") }} />}
     >
       <div
         aria-label={setting ? trf`Programmed circuit ${setting}` : tr("No circuit setting")} data-ui-label={setting ? `Programmed circuit ${setting}` : "No circuit setting"}
@@ -3009,8 +3009,8 @@ function ControllerSlotRow({ nodeId, port }: { nodeId: string; port: RailPort })
         subtitle: tr("Controller slot"),
         rows: [],
         reason: locked
-          ? "Goes in the machine's controller slot. Never used up."
-          : "Goes in the machine's controller slot. Never used up. Click to put in another mob.",
+          ? tr("Goes in the machine's controller slot. Never used up.")
+          : tr("Goes in the machine's controller slot. Never used up. Click to put in another mob."),
       }} />}>
         <button
           type="button"

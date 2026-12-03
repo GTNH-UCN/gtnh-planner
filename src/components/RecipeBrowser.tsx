@@ -1,6 +1,7 @@
 "use client";
 
 import { tr } from "@/lib/i18n";
+import { recipeMapDisplayName } from "@/lib/i18n/recipe-map-names";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { RailKey } from "@/components/flow/clean/rail/rail-controls";
 import "@/components/flow/clean/rail/rail.css";
@@ -229,7 +230,7 @@ export function RecipeBrowser({ onLoadDatasetVersion }: RecipeBrowserProps) {
 
   const recipeMapTabs = useMemo(
     () => buildRecipeMapTabs(recipeMaps, recipeMapIcons),
-    [recipeMapIcons, recipeMaps],
+    [recipeMapIcons, recipeMaps, localeRevision],
   );
 
   const recipeMapChips = useMemo<RecipeMapChip[]>(
@@ -1107,7 +1108,7 @@ function buildRecipeMapTabs(
     const resource = icons[recipeMap];
     return {
       id: recipeMap,
-      label: recipeMap,
+      label: recipeMapDisplayName(recipeMap),
       icon: resource
         ? {
             kind: resource.kind,
