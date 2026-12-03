@@ -55,6 +55,20 @@ describe("中英名称与拼音使用同一候选和评分链路", () => {
   it("错误查询不会被无条件当成已找到", () => {
     expect(search("notarealresource").results).toEqual([]);
   });
+
+  it.each(["constructor", "Constructor", "CONSTRUCTOR", "constructors"])("%s 只作为搜索词进入候选和评分，不读取继承属性", (text) => {
+    const resources = [
+      buildNameSearchFields({ id: "test:constructor", displayName: "Constructor" }),
+      buildNameSearchFields(plate),
+    ];
+    const candidates = buildTokenSearchIndex(resources.map(searchEntryTokens), [0, 1]);
+    const query = parseSearchQuery(text);
+    expect(query.terms[0].variants.every(variant => Array.isArray(variant.tokens))).toBe(true);
+    const matching = (queryTextSearchIndex(candidates, query) ?? [0, 1])
+      .filter(id => matchSearchEntry(query, resources[id]) !== undefined);
+    expect(matching).toEqual([0]);
+    expect(query.terms[0].raw).toBe(text.toLowerCase());
+  });
 });
 
 describe("配方扁平文本中的拼音索引", () => {

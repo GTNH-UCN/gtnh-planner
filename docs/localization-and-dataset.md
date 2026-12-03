@@ -84,7 +84,8 @@ node tools/dataset-pipeline/scripts/extract-english-metadata.mjs English-oracle.
 
 校验器同时验证本版本图标和应用自带的 `/nei/` 静态图标；后者需要匹配的应用源码，
 不会随数据归档重复分发。修图入口使用相同的路径规则。
-旧计划载入刷新时先将 `legacyIds` 解析为稳定机器 ID，避免清空原有机器选择。
+旧计划载入刷新时按界面实际可选机器校验，并将 `legacyIds` 解析为稳定机器 ID，避免清空原有选择。
+工作台的手动与自动选项由应用按配方图生成，配方刷新仍保留所选模式及其耗电、耗时。
 抽屉与浏览历史保留真实语言名称；概览及菜单只在显示时切换语言。
 
 本次最终数据目录为 `scratch/rebuilt-search/gtnh/`，归档为 `scratch/gtnh-dataset-rebuilt-final.tar`，

@@ -90,6 +90,11 @@ describe("the card's tip wording", () => {
     expect(openBoxTip(port(), true).sub).toBe("Rate set");
     expect(openBoxTip(port({ side: "output" }), false).rows?.[0]?.label).toBe("Gives");
     expect(openBoxTip(port(), true).actions?.[0]?.label).toBe("Change its rate");
+    expect(openBoxTip(port(), true).notes?.[0]?.text).toBe("Set it and the machine runs so this input takes exactly that.");
+    expect(openBoxTip(port({ side: "output" }), true).notes?.[0]?.text).toBe("Set it and the machine runs so this output gives exactly that.");
+    setLocale("zh-CN");
+    expect(openBoxTip(port(), true).notes?.[0]?.text).toBe("设定后，机器按此输入速率运行。");
+    expect(openBoxTip(port({ side: "output" }), true).notes?.[0]?.text).toBe("设定后，机器按此输出速率运行。");
   });
 
   it("forced row: ships out or comes in", () => {

@@ -2,6 +2,7 @@
 export const FLOW_EXTRA_MESSAGES: Record<string, string> = Object.fromEntries(`
 Ratio	比例
 Finish	完成
+{0}% of runs	{0}% 概率
 No {0} match.	没有匹配的{0}。
 Could not load the pick.	无法加载所选配方。
 No circuit setting required.	无需配置电路。
@@ -157,6 +158,7 @@ Set: the machine runs so this output gives exactly its rate.	已设定：机器�
 The plan decides this {0}'s rate.	此{0}的速率由计划决定。
 Set it to what it is now	设为当前值
 Set it and the machine runs so this output gives exactly that.	设定后，机器按此输出速率运行。
+Set it and the machine runs so this input takes exactly that.	设定后，机器按此输入速率运行。
 Set its rate	设定速率
 Forced output: {0}	强制输出：{0}
 The buffer's users take less than this makes. The extra is forced out here.	缓冲区下游的需求小于此处产量，多余物料在此处强制输出。

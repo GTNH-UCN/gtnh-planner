@@ -629,6 +629,23 @@ it("puts the circuit in the well's corner: its own icon and its tip, no number d
   );
 });
 
+it("输入消耗概率的实际端口提示随语言切换，保留原始概率和流量", () => {
+  const view = referenceView();
+  const input = view.inputs[0]!;
+  const resource = { ...input.port.resource!, consumeChance: 0.12345 };
+  input.port = { ...input.port, resource };
+  const { container } = renderCard(view);
+  const value = () => JSON.parse(container.querySelector('.cc-row[data-side="input"]')!.getAttribute("data-tip")!).rows[1].value;
+  expect(value()).toBe("12.35% of runs");
+  act(() => setLocale("zh-CN"));
+  expect(value()).toBe("12.35% 概率");
+  act(() => setLocale("en-US"));
+  expect(value()).toBe("12.35% of runs");
+  expect(input.port.resource).toBe(resource);
+  expect(resource.consumeChance).toBe(0.12345);
+  expect(input.number).toBe("900");
+});
+
 it("draws the bar as one element: tone, word, line and fraction", () => {
   const { container } = renderCard(upToView());
   const foot = container.querySelector<HTMLElement>(".cc-foot")!;

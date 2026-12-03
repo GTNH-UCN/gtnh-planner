@@ -24,7 +24,7 @@ import {
   findDuplicateEdge,
 } from "@/lib/model/edge-identity";
 import { applySettingMemory } from "@/lib/model/setting-memory";
-import { recipeMapName } from "@/lib/model/recipe-rules";
+import { getRecipeMachineHandlers, recipeMapName } from "@/lib/model/recipe-rules";
 import {
   edgeSectionAt,
   getSharedMachineHandlers,
@@ -1374,8 +1374,8 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
             recipe,
             refreshedRecipe,
           );
-          // 旧计划的显示名 slug 已改为稳定机器身份；刷新时先解析别名，避免丢掉选择。
-          const selectedMachineHandler = (refreshedRecipe.machineHandlers ?? []).find(
+          // 有效机器还包括工作台等动态合成项；旧选择通过别名迁移，不能只校验导出列表。
+          const selectedMachineHandler = getRecipeMachineHandlers(refreshedRecipe).find(
             (handler) => handler.id === node.machineHandlerId ||
               handler.legacyIds?.includes(node.machineHandlerId ?? ""),
           );

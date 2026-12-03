@@ -237,11 +237,11 @@ function toSearchTerm(raw: string): SearchTerm {
   }
 
   for (const key of singular ? [raw, singular] : [raw]) {
-    const alias = TERM_ALIASES[key];
+    const alias = Object.hasOwn(TERM_ALIASES, key) ? TERM_ALIASES[key] : undefined;
     if (alias) {
       addVariant(variants, { tokens: alias, weight: ALIAS_WEIGHT });
     }
-    for (const related of RELATED_TERMS[key] ?? []) {
+    for (const related of Object.hasOwn(RELATED_TERMS, key) ? RELATED_TERMS[key] : []) {
       addVariant(variants, { tokens: [related], weight: RELATED_WEIGHT });
     }
   }

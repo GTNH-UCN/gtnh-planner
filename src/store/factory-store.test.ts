@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getStorageRole } from "@/lib/model/storage-role";
-import { PROJECT_SCHEMA_VERSION, type FactoryProject } from "@/lib/model/types";
+import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
+import { applyMachineHandlerToRecipe } from "@/lib/model/recipe-rules";
 import { factoryProjectSchema } from "@/lib/model/schemas";
 import { makeResourceHandleId } from "@/components/flow/resource-handles";
 import { captureBoardSelection, useFactoryStore } from "./factory-store";
@@ -1238,6 +1239,39 @@ describe("factory resource links", () => {
 });
 
 describe("project recipe refresh", () => {
+  it.each([
+    ["Shaped Crafting", "shaped-crafting", false],
+    ["Shapeless Crafting", "shapeless-crafting", false],
+    ["Shaped Crafting", "auto-workbench", true],
+    ["Shapeless Crafting", "auto-workbench", true],
+  ] as const)("preserves %s handler %s and its calculation after refresh", (machineType, machineHandlerId, automatic) => {
+    const recipe: Recipe = {
+      id: "crafting:test", name: `${machineType}: Test`, machineType,
+      minimumTier: "NONE", durationTicks: 1, eut: 0,
+      inputs: [{ kind: "item", id: "minecraft:planks", amount: 1 }],
+      outputs: [{ kind: "item", id: "test:crafted", amount: 1 }],
+      source: { recipeMap: machineType },
+    };
+    useFactoryStore.getState().setProject({
+      schemaVersion: PROJECT_SCHEMA_VERSION, id: "crafting-refresh", name: "Crafting refresh",
+      fuelProfiles: [], recipes: [recipe], edges: [],
+      nodes: [{ id: "crafting-node", recipeId: recipe.id, machineHandlerId,
+        overclockTier: automatic ? "LV" : "NONE", machineCount: 1, parallel: 1,
+        enabled: true, position: { x: 0, y: 0 } }],
+    });
+    const before = structuredClone(useFactoryStore.getState().project.nodes[0]);
+    const expected = { machineType: automatic ? "Auto Workbench" : machineType,
+      eut: automatic ? 32 : 0, durationTicks: automatic ? 64 : 1 };
+    expect(applyMachineHandlerToRecipe(recipe, before)).toMatchObject(expected);
+
+    // Oracle 的合成配方没有导出 machineHandlers，界面仍有手动和自动工作台两种有效选择。
+    expect(recipe.machineHandlers).toBeUndefined();
+    useFactoryStore.getState().refreshProjectRecipes([recipe]);
+    const refreshed = useFactoryStore.getState().project;
+    expect(refreshed.nodes[0]).toEqual(before);
+    expect(applyMachineHandlerToRecipe(refreshed.recipes[0], refreshed.nodes[0])).toMatchObject(expected);
+  });
+
   it("keeps bilingual resource history through hydration and rejects invalid stored names", () => {
     const resource = { kind: "item" as const, id: "test:plate", displayName: "钢板",
       localizedNames: { "zh-CN": "钢板", "en-US": "Steel Plate" } };

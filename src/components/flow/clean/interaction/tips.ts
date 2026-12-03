@@ -26,7 +26,7 @@ export function portTip(p: CleanPortView): TipSpec {
   }
   const consumeChance = (p.port.resource as { consumeChance?: number } | undefined)?.consumeChance;
   if (input && consumeChance !== undefined && consumeChance < 1) {
-    rows.push({ label: tr("Used up"), value: `${Math.round(consumeChance * 10000) / 100}% of runs` });
+    rows.push({ label: tr("Used up"), value: trf`${Math.round(consumeChance * 10000) / 100}% of runs` });
   }
   const notes: NonNullable<TipSpec["notes"]> = [];
   const choices = p.port.resource?.alternatives?.length ?? 0;
@@ -73,7 +73,12 @@ export function openBoxTip(p: CleanPortView, pinned: boolean): TipSpec {
     title: p.name,
     sub: pinned ? tr("Rate set") : tr("Rate: the plan decides"),
     rows: [{ label: input ? tr("Takes") : tr("Gives"), value: rate(p.number, p.unit) }],
-    notes: [{ text: tr("Set it and the machine runs so this output gives exactly that."), tone: "muted" }],
+    notes: [{
+      text: input
+        ? tr("Set it and the machine runs so this input takes exactly that.")
+        : tr("Set it and the machine runs so this output gives exactly that."),
+      tone: "muted",
+    }],
     actions: [
       { input: "left", label: pinned ? tr("Change its rate") : tr("Set its rate") },
       { input: "wheel", label: tr("+1, Ctrl 10, Shift 100") },
