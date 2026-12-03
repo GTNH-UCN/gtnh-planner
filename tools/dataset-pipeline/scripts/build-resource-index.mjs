@@ -8,19 +8,50 @@ if (!datasetPath) {
 }
 
 const dataset = await readDataset(datasetPath);
-dataset.resourceIndex = buildResourceIndex(dataset);
+const oreDictionaryNamesById = invertOreDictionary(dataset.oreDictionary);
+dataset.resources = (dataset.resources ?? []).map((resource) =>
+  withOreDictionaryMembership(resource, oreDictionaryNamesById),
+);
+dataset.resourceIndex = buildResourceIndex(dataset, oreDictionaryNamesById);
 await writeDataset(datasetPath, dataset);
 
 console.log(`Wrote resourceIndex with ${dataset.resourceIndex.length} resources.`);
 
-function buildResourceIndex(dataset) {
+/** 根矿辞记录真实物品成员；名称仅用于检索，不扩展配方槽位可接受的替代物。 */
+function invertOreDictionary(oreDictionary = {}) {
+  const namesById = new Map();
+  for (const [name, ids] of Object.entries(oreDictionary)) {
+    for (const id of ids) {
+      const names = namesById.get(id) ?? new Set();
+      names.add(name);
+      namesById.set(id, names);
+    }
+  }
+  return namesById;
+}
+
+function unionOreDictionaryNames(...groups) {
+  const names = [...new Set(groups.flatMap((group) => group ?? []))];
+  return names.length ? names : undefined;
+}
+
+function withOreDictionaryMembership(resource, namesById) {
+  if (resource.kind !== "item" || /^(?:oredict|choice):/.test(resource.id)) return resource;
+  const names = namesById.get(resource.id);
+  return names
+    ? { ...resource, oreDictionary: unionOreDictionaryNames(resource.oreDictionary, [...names]) }
+    : resource;
+}
+
+function buildResourceIndex(dataset, oreDictionaryNamesById) {
   const resourcesByKey = new Map(
     (dataset.resources ?? []).map((resource) => [resourceKey(resource), resource]),
   );
   const index = new Map();
 
   for (const recipe of dataset.recipes ?? []) {
-    for (const resource of [...(recipe.inputs ?? []), ...(recipe.outputs ?? [])]) {
+    for (const recipeResource of [...(recipe.inputs ?? []), ...(recipe.outputs ?? [])]) {
+      const resource = withOreDictionaryMembership(recipeResource, oreDictionaryNamesById);
       const key = resourceKey(resource);
       const existing = index.get(key);
       if (existing) {
@@ -45,7 +76,7 @@ function buildResourceIndex(dataset) {
           resource.iconAtlas?.dominantColor,
         recipeCount: 1,
         tooltip: resource.tooltip ?? indexed?.tooltip,
-        oreDictionary: resource.oreDictionary ?? indexed?.oreDictionary,
+        oreDictionary: unionOreDictionaryNames(indexed?.oreDictionary, resource.oreDictionary),
         alternatives: itemLevelAlternatives(indexed),
       });
     }
@@ -71,9 +102,7 @@ function mergeResourceIcon(target, resource, indexed) {
       indexed?.iconAtlas?.dominantColor ??
       resource.iconAtlas?.dominantColor;
   }
-  if (!target.oreDictionary) {
-    target.oreDictionary = resource.oreDictionary ?? indexed?.oreDictionary;
-  }
+  target.oreDictionary = unionOreDictionaryNames(target.oreDictionary, indexed?.oreDictionary, resource.oreDictionary);
   if (!target.tooltip) {
     target.tooltip = resource.tooltip ?? indexed?.tooltip;
   }

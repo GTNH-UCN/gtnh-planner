@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesignRecord, DesignSummary } from "@/lib/designs/design-library";
 
@@ -55,6 +55,7 @@ import { serializeFactoryProject } from "@/lib/import-export";
 import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
+import { setLocale } from "@/lib/i18n";
 import { BoardActions } from "./BoardActions";
 
 afterEach(cleanup);
@@ -112,4 +113,16 @@ describe("Import a plan (a player lost a big design to it, 2026-09-28)", () => {
       [activeId, "mine"].sort(),
     );
   });
+});
+
+
+it("选中卡片的诊断菜单使用当前设备语言", () => {
+  setLocale("zh-CN");
+  useFactoryStore.setState({ selectedBoardIds: ["selected-card"] });
+  const view = render(<BoardActions variant="list" />);
+  expect(view.getByText("复制诊断信息（已选 1 张卡片）")).toBeTruthy();
+  act(() => setLocale("en-US"));
+  expect(view.getByText("Copy diagnostics (1 selected)")).toBeTruthy();
+  view.unmount();
+  setLocale("zh-CN");
 });

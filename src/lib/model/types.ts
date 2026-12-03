@@ -617,6 +617,8 @@ export interface FactoryStorage {
   poolSide?: "source" | "drain";
   colorTag?: FactoryNodeColorTag;
   displayName?: string;
+  /** 资源的真实语言名称，随抽屉保存以便切换界面语言。 */
+  localizedNames?: ResourceAmount["localizedNames"];
   iconPath?: string;
   iconAtlas?: ResourceIconAtlasRef;
   dominantColor?: string;

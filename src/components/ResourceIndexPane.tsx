@@ -451,7 +451,7 @@ function resourceTooltipLines(resource: IndexedResource): McTipLine[] {
     name: power ? tr("Power (EU/t)") : resourceLabel(resource),
     id: power ? "" : resource.id,
     tooltip: resource.tooltip,
-    extra: resource.recipeCount > 0 ? [`${resource.recipeCount} recipes`] : undefined,
+    extra: resource.recipeCount > 0 ? [resource.recipeCount === 1 ? trf`${resource.recipeCount} recipe` : trf`${resource.recipeCount} recipes`] : undefined,
   });
 }
 

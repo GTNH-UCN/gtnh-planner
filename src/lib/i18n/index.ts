@@ -68,7 +68,17 @@ let resourceNames = new Map<string, UiResourceName>();
 /** 只缓存展示元数据，不修改资源身份或工程中的配方。 */
 export function setResourceNames(resources: readonly UiResourceName[]): void {
   if (typeof window === "undefined") return;
-  resourceNames = new Map(resources.map((resource) => [`${resource.kind ?? ""}:${resource.id}`, resource]));
+  resourceNames = new Map();
+  for (const resource of resources) {
+    const key = `${resource.kind ?? ""}:${resource.id}`;
+    const previous = resourceNames.get(key);
+    resourceNames.set(key, {
+      ...previous,
+      ...resource,
+      displayName: resource.displayName ?? previous?.displayName,
+      localizedNames: { ...previous?.localizedNames, ...resource.localizedNames },
+    });
+  }
   publishLocale();
 }
 
@@ -97,7 +107,7 @@ export function resourceName(resource: UiResourceName | (Omit<UiResourceName, "i
 }
 
 /** 仅用于 UI；模型内部的资源匹配继续使用原始名称。 */
-export function displayResourceLabel(resource: Parameters<typeof originalResourceLabel>[0] & { localizedNames?: Partial<Record<Locale, string>> }): string {
+export function displayResourceLabel(resource: Parameters<typeof originalResourceLabel>[0] & { kind?: string; localizedNames?: Partial<Record<Locale, string>> }): string {
   return originalResourceLabel({ ...resource, displayName: resourceName(resource) });
 }
 
@@ -117,10 +127,28 @@ export function matchesSourcePhrase(display: string, pattern: RegExp): boolean {
   return [display, ...(sourcePhrases.get(display) ?? [])].some((source) => pattern.test(source));
 }
 
+// 应用合成的机器/配方图名称；只在机器展示边界使用，绝不翻译导出的物品名。
+const SYNTHESIZED_MACHINE_NAMES: Record<string, string> = {
+  "Furnace": "熔炉",
+  "Electric Furnace": "电炉",
+  "Auto Workbench": "自动工作台",
+  "Shaped Crafting": "有序合成",
+  "Shapeless Crafting": "无序合成",
+  "Crop Manager": "作物管理机",
+  "Industrial Farm": "工业农场",
+  "Magic Apiary": "魔法蜂箱",
+  "Alveary": "大型蜂房",
+  "Industrial Apiary": "工业蜂箱",
+  "Mega Apiary": "巨型蜂箱",
+  "Fluid Tank": "流体储罐",
+  "Tank": "储罐",
+};
+
 export function machineName(recipe: { machineType: string; machineDisplayName?: string; label?: string }): string {
-  return getLocale() === "zh-CN" || /:/.test(recipe.machineType) || /^[a-z0-9_.-]+$/.test(recipe.machineType)
+  const name = getLocale() === "zh-CN" || /:/.test(recipe.machineType) || /^[a-z0-9_.-]+$/.test(recipe.machineType)
     ? (recipe.machineDisplayName ?? recipe.label ?? recipe.machineType)
     : recipe.machineType;
+  return getLocale() === "zh-CN" ? (SYNTHESIZED_MACHINE_NAMES[name] ?? name) : name;
 }
 
 /** 展示抽屉资源与角色；不改写模型中的资源匹配名。 */

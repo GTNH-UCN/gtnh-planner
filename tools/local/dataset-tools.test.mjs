@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { PNG } from "pngjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -521,6 +522,80 @@ describe("isolated dataset build and repair", () => {
     expect(cleaned.resources[0]).toEqual({ kind: "item", id: "aspect" });
     expect(cleaned.resources[1].iconPath).toBe("valid-url");
     expect(cleaned.recipes[0].runtimeCalculation).toEqual(runtimeCalculation);
+  });
+
+  it("accepts shipped /nei/ assets independently of the caller's working directory", async () => {
+    const { dir } = await copyBuilt();
+    const catalogFile = path.join(dir, "resource-index.json.gz");
+    const catalog = await readDatasetJson(catalogFile);
+    catalog.resources[0].iconPath = "/nei/thaumcraft/aspects/aer.png";
+    await writeDatasetJson(catalogFile, catalog);
+    expect(await validateDatasetVersion(dir)).toEqual({ recipes: 1, icons: 3 });
+    await execute(
+      process.execPath,
+      [fileURLToPath(new URL("./validate-dataset.mjs", import.meta.url)), dir],
+      { cwd: folder },
+    );
+  });
+
+  it("repairs stale rendered references from validated shipped /nei/ catalog icons", async () => {
+    const { dir } = await copyBuilt();
+    const icon = "/nei/thaumcraft/aspects/aer.png";
+    const catalogFile = path.join(dir, "resource-index.json.gz");
+    const catalog = await readDatasetJson(catalogFile);
+    catalog.resources[0].iconPath = icon;
+    await writeDatasetJson(catalogFile, catalog);
+    for (const name of [
+      "recipes.json.gz",
+      "recipe-index.json.gz",
+      "recipes-shards/shard-0000.json.gz",
+    ]) {
+      const file = path.join(dir, name);
+      await rewriteDatasetJson(file, file, (value) => {
+        walkObjects(value, (node) => {
+          if (node.kind === "item" && node.id === "plate")
+            node.iconPath = `/datasets/gtnh/${version}/textures/rendered/old.png`;
+        });
+        return value;
+      });
+    }
+    expect((await repairDatasetIcons(dir)).fixed).toBeGreaterThan(0);
+    const repaired = await readDatasetJson(path.join(dir, "recipes.json.gz"));
+    expect(repaired.recipes[0].inputs[0].iconPath).toBe(icon);
+    expect(repaired.recipeMapIcons[0].resource.iconPath).toBe(icon);
+    expect(repaired.machineHandlerIcons[0].resource.iconPath).toBe(icon);
+    const shard = await readDatasetJson(path.join(dir, "recipes-shards/shard-0000.json.gz"));
+    expect(shard.recipes[0]).toEqual(repaired.recipes[0]);
+    expect(await validateDatasetVersion(dir)).toMatchObject({ recipes: 1 });
+  });
+
+  it("rejects escaping static catalog icons before rewriting any repair artifacts", async () => {
+    const { dir } = await copyBuilt();
+    const canonical = path.join(dir, "recipes.json.gz");
+    const original = await fs.readFile(canonical);
+    const catalogFile = path.join(dir, "resource-index.json.gz");
+    const catalog = await readDatasetJson(catalogFile);
+    catalog.resources[0].iconPath = "/nei/../../package.json";
+    await writeDatasetJson(catalogFile, catalog);
+    const catalogBefore = await fs.readFile(catalogFile);
+    await expect(repairDatasetIcons(dir)).rejects.toThrow("Static icon escapes /nei/");
+    expect(await fs.readFile(canonical)).toEqual(original);
+    expect(await fs.readFile(catalogFile)).toEqual(catalogBefore);
+  });
+
+  it.each([
+    "/nei/thaumcraft/aspects/__missing__.png",
+    "/nei/../../package.json",
+    "/nei/../favicon.ico",
+    "/nei/thaumcraft/aspects",
+    "https://example.com/nei/thaumcraft/aspects/aer.png",
+  ])("rejects missing, escaping or external static icon paths: %s", async (icon) => {
+    const { dir } = await copyBuilt();
+    const catalogFile = path.join(dir, "resource-index.json.gz");
+    const catalog = await readDatasetJson(catalogFile);
+    catalog.resources[0].iconPath = icon;
+    await writeDatasetJson(catalogFile, catalog);
+    await expect(validateDatasetVersion(dir)).rejects.toThrow();
   });
 
   it("does not treat a missing source as an empty valid dataset", async () => {

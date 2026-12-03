@@ -1111,7 +1111,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
   // themselves.
   const machineDisplayName =
     !powerInfo && !isCustomRateNode && previewMachineIcon?.displayName
-      ? localizedResourceName({ ...previewMachineIcon, kind: "item" })
+      ? machineName({ machineType: localizedResourceName({ ...previewMachineIcon, kind: "item" }) })
       : machineName({ machineType: previewHandler.machineType, machineDisplayName: previewHandler.label });
   const titleRef = useFitTitle(machineDisplayName);
   const hasPowerPicture = Boolean(

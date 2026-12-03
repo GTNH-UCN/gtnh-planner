@@ -1010,7 +1010,7 @@ export function useCleanCardModel(
   const { selectedMachineHandler, machineHandlers, tierControl, powerReport, steamReport } =
     derived;
   const { machineIcon, art } = cardPicture(recipe, projectNode, derived, machineIcons, mapIcons);
-  const name = machineIcon ? localizedResourceName({ ...machineIcon, kind: "item" }) : machineName({ machineType: selectedMachineHandler.machineType, machineDisplayName: selectedMachineHandler.label });
+  const name = machineIcon ? machineName({ machineType: localizedResourceName({ ...machineIcon, kind: "item" }) }) : machineName({ machineType: selectedMachineHandler.machineType, machineDisplayName: selectedMachineHandler.label });
 
   const hasPicker = machineHandlers.length > 1;
   const tierLabel = powerReport?.isMultiblock ? powerReport.tier : tierControl?.current;

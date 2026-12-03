@@ -33,7 +33,7 @@ export type RailSide = "inputs" | "outputs" | "internal";
 
 export type RailResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
 >;
 
 /** A drawer that takes a rule, as one setter of a line. */
@@ -158,6 +158,7 @@ export function buildResourceLookup(project: FactoryProject): Map<string, RailRe
       kind: storage.kind,
       id: storage.resourceId,
       displayName: storage.displayName,
+      localizedNames: storage.localizedNames,
       iconPath: storage.iconPath,
       iconAtlas: storage.iconAtlas,
       dominantColor: storage.dominantColor,

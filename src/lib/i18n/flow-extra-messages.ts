@@ -1,6 +1,18 @@
 /** 画布、抽屉与流量说明。占位符保留资源名、机器名和数值。 */
 export const FLOW_EXTRA_MESSAGES: Record<string, string> = Object.fromEntries(`
 Ratio	比例
+Clean the board and remove all nodes and links?	清空画布，移除所有节点和连线？
+Only	仅限
+Page {0}/{1}	第 {0}/{1} 页
+{0} recipe	{0} 个配方
+{0} recipes	{0} 个配方
+Copy diagnostics ({0} selected)	复制诊断信息（已选 {0} 张卡片）
+Add an item to Takes or Makes. Only recipes the {0} runs will show.	在消耗或产出一侧添加物品，仅显示{0}可运行的配方。
+Nothing the {0} runs matches.	没有{0}可运行的匹配配方。
+Publish: open a design tab first	发布：请先打开设计标签页
+Share: open a design tab first	分享：请先打开设计标签页
+Publish: build something first	发布：请先添加内容
+Share: build something first	分享：请先添加内容
 Next machine	下一种机器
 Amps	电流
 Smaller text	缩小文字
@@ -130,6 +142,8 @@ Only this machine can ship it out.	仅此机器能够将其输出。
 Choose who takes it	选择接收方
 Hand it to another card	传递给另一张卡片
 Multiblock	多方块机器
+Manual	手动
+Electric	电力
 Pinned machines	已固定的机器数量
 Required machines	所需机器数量
 Machines that run it	可运行此配方的机器

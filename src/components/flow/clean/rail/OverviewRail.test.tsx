@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { setLocale } from "@/lib/i18n";
+import { setLocale, setResourceNames } from "@/lib/i18n";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -7,6 +7,8 @@ import {
   mockLeftovers,
   mockUnneeded,
 } from "@/lib/solver/plan/__fixtures__/mock-extras";
+import type { RecipeDataset } from "@/lib/datasets/types";
+import { getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
 import type { PlanNote } from "@/lib/solver/plan/types";
 import { useFactoryStore } from "@/store/factory-store";
@@ -664,4 +666,35 @@ it("空画布的间接文案随语言切换，保留折叠标识与求解状态"
   expect(screen.getByText("Nothing missing.")).toBeTruthy();
   expect(screen.getByText("Nothing coming out yet.")).toBeTruthy();
   expect(titles()).toEqual(["INPUTS", "OUTPUTS", "INTERNAL", "MACHINES"]);
+});
+
+
+it("资源与机器使用实际双语元数据，切换不修改求解与缓存输入", () => {
+  load(mockLeftovers);
+  const project = useFactoryStore.getState().project;
+  const result = useFactoryStore.getState().lastResult;
+  const ports = project.recipes.flatMap((recipe) => [...recipe.inputs, ...recipe.outputs]);
+  useFactoryStore.setState({ dataset: {
+    schemaVersion: 1, datasetVersionId: "test", gtnhVersion: "2.9", generatedAt: "",
+    sourceInfo: { sourceId: "unknown", generatedAt: "" }, resources: [], recipes: [], oreDictionary: {}, recipeMaps: [],
+    machineHandlerIcons: [{ familyId: getRecipeMachineHandlers(project.recipes[0]!)[0]!.id,
+      resource: { kind: "item", id: "mock:machine", displayName: "测试机器", localizedNames: { "zh-CN": "测试机器", "en-US": "Mock Machine" } } }],
+  } satisfies RecipeDataset });
+  setResourceNames(ports.map((resource) => ({ ...resource, localizedNames: {
+    "zh-CN": `${resource.displayName}中文`, "en-US": resource.displayName!,
+  } })));
+  const { container } = render(<OverviewRail />);
+  const row = () => container.querySelector('[data-resource-row="item:Copper Dust"] .rail-name')?.textContent;
+  expect(row()).toBe("Copper Dust");
+  act(() => setLocale("zh-CN"));
+  expect(row()).toBe("Copper Dust中文");
+  expect(container.querySelector(".rail-group .rail-name")?.textContent).toBe("测试机器");
+  expect(container.querySelector(".rail-spare-name")?.textContent).toBe("测试机器");
+  expect(useFactoryStore.getState().project).toBe(project);
+  expect(useFactoryStore.getState().lastResult).toBe(result);
+  act(() => setLocale("en-US"));
+  expect(row()).toBe("Copper Dust");
+  expect(container.querySelector(".rail-group .rail-name")?.textContent).toBe("Mock Machine");
+  expect(container.querySelector(".rail-spare-name")?.textContent).toBe("Mock Machine");
+  setResourceNames([]);
 });

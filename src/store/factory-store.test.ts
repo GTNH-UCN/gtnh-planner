@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getStorageRole } from "@/lib/model/storage-role";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject } from "@/lib/model/types";
+import { factoryProjectSchema } from "@/lib/model/schemas";
 import { makeResourceHandleId } from "@/components/flow/resource-handles";
 import { captureBoardSelection, useFactoryStore } from "./factory-store";
 import { allowLegacyModesForTests } from "@/lib/model/project-normalize";
@@ -1237,6 +1238,55 @@ describe("factory resource links", () => {
 });
 
 describe("project recipe refresh", () => {
+  it("keeps bilingual resource history through hydration and rejects invalid stored names", () => {
+    const resource = { kind: "item" as const, id: "test:plate", displayName: "钢板",
+      localizedNames: { "zh-CN": "钢板", "en-US": "Steel Plate" } };
+    useFactoryStore.getState().clearResourceHistory();
+    useFactoryStore.getState().browseResource(resource);
+    expect(useFactoryStore.getState().recipeResourceHistory[0]?.localizedNames).toEqual(resource.localizedNames);
+    useFactoryStore.getState().hydrateResourceHistory([resource]);
+    expect(useFactoryStore.getState().recipeResourceHistory[0]?.localizedNames).toEqual(resource.localizedNames);
+    useFactoryStore.getState().hydrateResourceHistory([{ ...resource,
+      localizedNames: { "en-US": 12 } } as unknown as typeof resource]);
+    expect(useFactoryStore.getState().recipeResourceHistory).toEqual([]);
+  });
+
+  it.each(["drawer", "pool"])("preserves actual bilingual names through %s creation and plan parsing", (kind) => {
+    useFactoryStore.getState().setProject(createLinkTestProject());
+    const resource = { kind: "item" as const, id: "test:plate", displayName: "钢板",
+      localizedNames: { "zh-CN": "钢板", "en-US": "Steel Plate" } };
+    if (kind === "drawer") useFactoryStore.getState().addResourceStorage(resource);
+    else useFactoryStore.getState().addPoolStorage(resource, "drain");
+    const storage = useFactoryStore.getState().project.storages?.find((entry) => entry.resourceId === resource.id);
+    expect(storage?.localizedNames).toEqual(resource.localizedNames);
+    const restored = factoryProjectSchema.parse(useFactoryStore.getState().project);
+    expect(restored.storages?.find((entry) => entry.id === storage?.id)?.localizedNames).toEqual(resource.localizedNames);
+  });
+
+  it.each([false, true])("keeps a legacy machine choice when refreshing recipes (rekeyed: %s)", (rekeyed) => {
+    const project = createLinkTestProject();
+    const stored = project.recipes[0]!;
+    const selected = project.nodes.find((node) => node.recipeId === stored.id)!;
+    useFactoryStore.getState().setProject({
+      ...project,
+      nodes: project.nodes.map((node) => node.id === selected.id
+        ? { ...node, machineHandlerId: "industrial-bending-machine" } : node),
+    });
+    const refreshed = {
+      ...stored,
+      id: rekeyed ? `${stored.id}-new` : stored.id,
+      machineHandlers: [
+        { id: "single:bender", label: "基础卷板机", machineType: "Bending Machine", minimumTier: "LV" },
+        { id: "machine:gregtech:gt.blockmachines@15553", legacyIds: ["industrial-bending-machine"],
+          label: "工业卷板机", machineType: "Industrial Bending Machine", minimumTier: "LV" },
+      ],
+    };
+    useFactoryStore.getState().refreshProjectRecipes([refreshed],
+      rekeyed ? { [stored.id]: refreshed.id } : {});
+    expect(useFactoryStore.getState().project.nodes.find((node) => node.id === selected.id))
+      .toMatchObject({ recipeId: refreshed.id, machineHandlerId: "machine:gregtech:gt.blockmachines@15553" });
+  });
+
   it("replaces stale machine handlers from the loaded dataset recipe", () => {
     useFactoryStore.getState().setProject({
       schemaVersion: PROJECT_SCHEMA_VERSION,

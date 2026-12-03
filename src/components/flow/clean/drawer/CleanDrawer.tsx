@@ -139,7 +139,7 @@ export function CleanDrawer({
   const resourceLit = (hoveredFlowResourceKey ?? selectedFlowResourceKey) === resourceKey;
   const lit = scopeLit || scopePort || resourceLit;
   const label = resourceLabel(
-    category ?? { id: storage.resourceId, displayName: storage.displayName },
+    category ?? { id: storage.resourceId, kind: storage.kind, displayName: storage.displayName, localizedNames: storage.localizedNames },
   );
   const view = useMemo(
     () =>
@@ -670,7 +670,7 @@ export function CleanDrawerFace({
     getCategoryPresentation(state.project.recipes, storage.kind, storage.resourceId),
   );
   const label = resourceLabel(
-    category ?? { id: storage.resourceId, displayName: storage.displayName },
+    category ?? { id: storage.resourceId, kind: storage.kind, displayName: storage.displayName, localizedNames: storage.localizedNames },
   );
   useFontEpoch();
   const view = buildDrawerView({

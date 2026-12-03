@@ -460,6 +460,7 @@ export const factoryStorageSchema = z.object({
   resourceId: z.string().min(1),
   colorTag: factoryNodeColorTagSchema.optional(),
   displayName: z.string().optional(),
+  localizedNames: localizedNamesSchema.optional(),
   iconPath: z.string().optional(),
   iconAtlas: resourceIconAtlasRefSchema.optional(),
   dominantColor: dominantColorSchema,

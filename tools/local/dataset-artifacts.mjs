@@ -1,5 +1,6 @@
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   datasetEntries,
   readDatasetJson,
@@ -7,6 +8,20 @@ import {
   writeAtomic,
 } from "../dataset-pipeline/scripts/dataset-json-stream.mjs";
 import { computeDatasetChecksum } from "../dataset-pipeline/scripts/dataset-checksum.mjs";
+
+const publicDirectory = fileURLToPath(new URL("../../public/", import.meta.url));
+
+/** 只接受仓库随应用发布的 /nei/ 文件，并阻止路径或符号链接逃逸。 */
+export async function validateStaticIconPath(icon) {
+  if (!icon.startsWith("/nei/")) throw new Error(`Unsupported static icon: ${icon}`);
+  const root = path.join(publicDirectory, "nei");
+  const file = path.resolve(publicDirectory, icon.slice(1));
+  if (!file.startsWith(`${root}${path.sep}`)) throw new Error(`Static icon escapes /nei/: ${icon}`);
+  await regularPath(file);
+  const realRoot = path.join(await realpath(publicDirectory), "nei");
+  if (!(await realpath(file)).startsWith(`${realRoot}${path.sep}`))
+    throw new Error(`Static icon symlink escapes /nei/: ${icon}`);
+}
 
 export async function regularPath(filePath, directory = false) {
   const stat = await lstat(filePath);
@@ -92,6 +107,11 @@ export async function repairDatasetIcons(directory) {
   const byKey = new Map();
   for (const resource of catalog.resources ?? []) {
     if (!resource.iconPath || resource.iconPath.includes("/textures/rendered/")) continue;
+    if (resource.iconPath.startsWith("/nei/")) {
+      await validateStaticIconPath(resource.iconPath);
+      byKey.set(`${resource.kind}:${resource.id}`, resource.iconPath);
+      continue;
+    }
     if (!resource.iconPath.startsWith(prefix))
       throw new Error(`Icon outside dataset: ${resource.iconPath}`);
     const iconFile = path.resolve(dir, resource.iconPath.slice(prefix.length));

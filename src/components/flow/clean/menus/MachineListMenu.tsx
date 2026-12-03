@@ -1,6 +1,6 @@
 "use client";
 
-import { tr } from "@/lib/i18n";
+import { machineName, resourceName, tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import type { MachineHandler } from "@/lib/model/types";
@@ -56,8 +56,8 @@ export function MachineListMenu({
             >
               <ArtBox src={icon?.iconPath} atlas={icon && !icon.iconPath ? { ...icon, displayName: icon.displayName ?? handler.label } : undefined} size={18} />
               {/* The recipe map's picture stands in for a machine with none of its own, never its name (a bee's map is named for the species). */}
-              <span className="cm-name">{own?.displayName ?? handler.label}</span>
-              <span className="cm-note">{getMachineGroup(handler)}</span>
+              <span className="cm-name">{own ? machineName({ machineType: resourceName(own) }) : machineName({ machineType: handler.machineType, machineDisplayName: handler.label })}</span>
+              <span className="cm-note">{tr(getMachineGroup(handler))}</span>
             </div>
           );
         })}

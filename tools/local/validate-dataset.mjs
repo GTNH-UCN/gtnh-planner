@@ -5,7 +5,7 @@ import {
   datasetEntries,
   readDatasetJson,
 } from "../dataset-pipeline/scripts/dataset-json-stream.mjs";
-import { regularPath, walkObjects } from "./dataset-artifacts.mjs";
+import { regularPath, validateStaticIconPath, walkObjects } from "./dataset-artifacts.mjs";
 
 async function* recipes(filePath, expectedVersion) {
   let version;
@@ -16,7 +16,7 @@ async function* recipes(filePath, expectedVersion) {
   if (version !== expectedVersion) throw new Error(`Wrong canonical dataset version: ${version}`);
 }
 
-// 逐个比较正文和分片，同时验证图标落在本版本中，避免仅凭文件存在判定成功。
+// 逐个比较正文和分片；图标仅允许当前版本或仓库内随应用发布的 /nei/ 资源。
 export async function validateDatasetVersion(directory) {
   await regularPath(path.resolve(directory), true);
   const dir = await realpath(directory);
@@ -103,6 +103,10 @@ export async function validateDatasetVersion(directory) {
   )
     throw new Error("Recipe count differs between artifacts.");
   for (const icon of iconPaths) {
+    if (icon.startsWith("/nei/")) {
+      await validateStaticIconPath(icon);
+      continue;
+    }
     const prefix = `/datasets/gtnh/${version}/`;
     if (!icon.startsWith(prefix)) throw new Error(`Icon outside dataset: ${icon}`);
     const file = path.resolve(dir, icon.slice(prefix.length));

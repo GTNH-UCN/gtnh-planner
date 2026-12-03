@@ -229,7 +229,7 @@ Loading recipe index...	加载配方索引…
 Loading recipes	加载配方
 Loading resources	加载资源
 Loading the plans shared with you.	正在加载与您共享的计划。
-Loading {0} recipes	正在加载 {0} 个配方
+Loading {0} recipes	正在加载{0}的配方
 Loading.	加载中。
 Locate product drawer	定位产物抽屉
 Locate source drawer	定位来源抽屉

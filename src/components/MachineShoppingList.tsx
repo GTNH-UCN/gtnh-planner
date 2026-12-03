@@ -1,6 +1,6 @@
 "use client";
 
-import { tr } from "@/lib/i18n";
+import { machineName, tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { checklistCursorStyle } from "./flow/ChecklistMode";
 
@@ -181,7 +181,7 @@ export function MachineShoppingList() {
                   ? powerMachineListIcon(cards[0]!.powerSourceId)
                   : machineIcons.get(cards[0]!.handlerId)
               }
-              label={label}
+              label={machineName({ machineType: label })}
               state="ok"
               checklist={
                 checklistMode
@@ -201,7 +201,7 @@ export function MachineShoppingList() {
               <ListLine
                 key={entry.nodeId}
                 nodeId={entry.nodeId}
-                rowName={entry.label}
+                rowName={machineName({ machineType: entry.label })}
                 indent
                 isLast={index === cards.length - 1}
                 label={

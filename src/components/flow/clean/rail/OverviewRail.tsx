@@ -1,6 +1,6 @@
 "use client";
 
-import { tr, trf } from "@/lib/i18n";
+import { machineName, resourceName, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./rail.css";
 import { fluidSwatchStyle } from "../fluid-swatch";
@@ -594,7 +594,7 @@ function SectionBar({
 
 function lineTip(line: RailLine, text: string): TipContent {
   return {
-    title: line.label,
+    title: resourceName({ ...line.resource, displayName: line.label }),
     sub: text,
     actions: [
       { input: "left", label: tr("Go to the cards that make or use it, one by one") },
@@ -664,7 +664,7 @@ const LineRow = memo(function LineRow({
     >
       <div className="rail-row" style={{ top: 0, height: ROW_H }}>
         <ResourceGlyph line={line} />
-        <span className="rail-name">{line.label}</span>
+        <span className="rail-name">{resourceName({ ...line.resource, displayName: line.label })}</span>
         <span className="rail-num" data-zero={amount > 0 ? undefined : ""}>
           {number}
           {unitText ? <i>{unitText}</i> : null}
@@ -746,7 +746,7 @@ function DrawerControls({
       <RuleKey
         mark={mark}
         tone={drawer.rule === "ignore" ? "muted" : "gold"}
-        label={trf`Rule of the ${line.label} drawer`}
+        label={trf`Rule of the ${resourceName({ ...line.resource, displayName: line.label })} drawer`}
         onClick={(event) => {
           event.stopPropagation();
           const rect = event.currentTarget.getBoundingClientRect();
@@ -774,7 +774,7 @@ function DrawerControls({
         })}
       />
       <RateBox
-        label={trf`Rate of the ${line.label} drawer`}
+        label={trf`Rate of the ${resourceName({ ...line.resource, displayName: line.label })} drawer`}
         text={formatCompact(shown)}
         gold={set}
         unmet={drawer.unmet}
@@ -934,7 +934,7 @@ function OpenLineControls({
       <RuleKey
         mark="~"
         tone="muted"
-        label={trf`Rate of ${line.label}: the plan decides`}
+        label={trf`Rate of ${resourceName({ ...line.resource, displayName: line.label })}: the plan decides`}
         onClick={(event) => {
           event.stopPropagation();
           state.edit(key);
@@ -942,7 +942,7 @@ function OpenLineControls({
         tip={tip}
       />
       <RateBox
-        label={trf`Set a rate for ${line.label}`}
+        label={trf`Set a rate for ${resourceName({ ...line.resource, displayName: line.label })}`}
         text={wheeled !== undefined ? formatCompact(wheeled * mult) : ""}
         gold={wheeled !== undefined && wheeled > 0}
         editing={state.editing === key}
@@ -1029,6 +1029,9 @@ function MachineGlyph({ entry }: { entry: RailMachine }) {
 function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
   const localeRevision = useLocaleRevision();
 
+  const icons = useMachineHandlerIcons();
+  const icon = icons.get(entries[0]!.handlerId);
+  const shownName = icon ? machineName({ machineType: resourceName(icon) }) : machineName({ machineType: name });
   const [hot, setHot] = useState(false);
   const go = () =>
     walkCards(
@@ -1050,7 +1053,7 @@ function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
       {...tipProps(
         `group|${name}`,
         () => ({
-          title: name,
+          title: shownName,
           actions: [
             { input: "left", label: tr("Go to its cards one by one") },
             { input: "middle", label: tr("Go to its cards one by one") },
@@ -1062,7 +1065,7 @@ function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
       <div className="rail-row" style={{ top: 0, height: ROW_H }}>
         <MachineGlyph entry={entries[0]!} />
         <span className="rail-name" style={{ color: hot ? CC.gold : CC.ink }}>
-          {name}
+          {shownName}
         </span>
       </div>
     </div>
@@ -1129,6 +1132,9 @@ const MachineRow = memo(function MachineRow({
   state: RailState;
 }) {
   const localeRevision = useLocaleRevision();
+  const icons = useMachineHandlerIcons();
+  const icon = icons.get(entry.handlerId);
+  const shownName = icon ? machineName({ machineType: resourceName(icon) }) : machineName({ machineType: entry.label });
 
   useFontEpoch();
   const railWidth = useContext(RailWidthContext);
@@ -1177,7 +1183,7 @@ const MachineRow = memo(function MachineRow({
     state.wheelEdit(countKey, next < 1 ? 0 : next, (v) => pinCount(entry.nodeId, v));
   };
   const lines: TipContent = {
-    title: entry.label,
+    title: shownName,
     sub: upTo && entry.pinned
       ? trf`${machinesText(entry.count)} of ${machinesText(entry.pin!)} machines`
       : trf`${machinesText(entry.count)} machines${entry.pinned ? tr(" (exactly)") : ""}`,
@@ -1252,7 +1258,7 @@ const MachineRow = memo(function MachineRow({
             // ≤ Up to (a count wheeled onto Any is Up to), = Exactly, ~ Any.
             mark={entry.rule === "exact" ? "=" : upTo || set ? "≤" : "~"}
             tone={set ? "gold" : "muted"}
-            label={trf`Pin the ${entry.label}`}
+            label={trf`Pin the ${shownName}`}
             onClick={(event) => {
               event.stopPropagation();
               togglePin();
@@ -1291,7 +1297,7 @@ const MachineRow = memo(function MachineRow({
             }
           />
           <RateBox
-            label={trf`Pinned count of the ${entry.label}`}
+            label={trf`Pinned count of the ${shownName}`}
             text={machinesText(shownPin)}
             gold={set}
             editing={state.editing === countKey}

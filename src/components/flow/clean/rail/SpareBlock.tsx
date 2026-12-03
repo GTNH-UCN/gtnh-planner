@@ -1,13 +1,16 @@
 "use client";
 
-import { tr, trf } from "@/lib/i18n";
+import { machineName, resourceName, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { getSelectedMachineHandler } from "@/lib/model/recipe-rules";
+import { useMachineHandlerIcons } from "../../machine-icons";
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
 import { formatCompact } from "@/lib/model/resources";
 import { rateMultiplierForKind, rateSuffixForKind } from "@/lib/model/rate-unit";
@@ -144,6 +147,29 @@ export function SpareBlock({
   const localeRevision = useLocaleRevision();
 
   useRateDisplayUnits();
+  const project = useFactoryStore((state) => state.project);
+  const icons = useMachineHandlerIcons();
+  // 展示名随设备语言变化；分配比例与求解模型仍使用原始对象。
+  const shown = useMemo(() => {
+    const nodes = new Map(project.nodes.map((node) => [node.id, node]));
+    const recipes = new Map(project.recipes.map((recipe) => [recipe.id, recipe]));
+    return {
+      ...spare,
+      bearers: spare.bearers.map((bearer) => {
+        const node = nodes.get(bearer.nodeId);
+        const recipe = node ? recipes.get(node.recipeId) : undefined;
+        const handler = node && recipe ? getSelectedMachineHandler(recipe, node) : undefined;
+        const icon = handler ? icons.get(handler.id) : undefined;
+        return {
+          ...bearer,
+          name: resourceName({ ...bearer.resource, displayName: bearer.name }),
+          machine: icon ? machineName({ machineType: resourceName(icon) }) : handler
+            ? machineName({ machineType: handler.machineType, machineDisplayName: handler.label })
+            : bearer.machine,
+        };
+      }),
+    };
+  }, [spare, project.nodes, project.recipes, icons, localeRevision]);
   const ink = inkOf(spare);
   const drag = useRef<{
     index: number;
@@ -191,7 +217,7 @@ export function SpareBlock({
       <div className="rail-spare-head">
         <span
           className="rail-spare-title"
-          {...tipProps(`spare-head|${spare.key}`, () => headTip(spare))}
+          {...tipProps(`spare-head|${spare.key}`, () => headTip(shown))}
         >
           {"" + tr("Forced") + " "}</span>
         <RailKey
@@ -225,7 +251,7 @@ export function SpareBlock({
             className="rail-spare-row"
             data-hot={hot === i ? "" : undefined}
             data-off={on ? undefined : ""}
-            {...tipProps(`spare|${spare.key}|${b.key}`, () => placeTip(spare, b, share, false), {
+            {...tipProps(`spare|${spare.key}|${b.key}`, () => placeTip(shown, shown.bearers[i]!, share, false), {
               enter: () => hover(i),
               leave: () => hover(null),
             })}
@@ -250,7 +276,7 @@ export function SpareBlock({
                 className="!h-full !w-full"
               />
             </span>
-            <span className="rail-spare-name">{labelOf(spare, b, here)}</span>
+            <span className="rail-spare-name">{labelOf(shown, shown.bearers[i]!, here)}</span>
             {on ? (
               <span className="rail-spare-amount">
                 {spare.importing ? "-" : "+"}
@@ -262,7 +288,7 @@ export function SpareBlock({
               className="rail-spare-bar"
               data-unit={unit}
               {...tipProps(`spare-bar|${spare.key}|${b.key}`, () =>
-                placeTip(spare, b, share, true),
+                placeTip(shown, shown.bearers[i]!, share, true),
               )}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;

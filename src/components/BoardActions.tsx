@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { tr } from "@/lib/i18n";
+import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 
@@ -99,7 +99,7 @@ export function BoardActions({
       : diagnosticsState === "failed"
         ? tr("Could not reach the clipboard")
         : selectedCardCount > 0
-          ? `Copy diagnostics (${selectedCardCount} selected)`
+          ? trf`Copy diagnostics (${selectedCardCount} selected)`
           : tr("Copy diagnostics (whole plan)");
 
   /**
@@ -198,7 +198,7 @@ export function BoardActions({
       return;
     }
 
-    if (!window.confirm("Clean the board and remove all nodes and links?")) {
+    if (!window.confirm(tr("Clean the board and remove all nodes and links?"))) {
       return;
     }
 
@@ -228,7 +228,7 @@ export function BoardActions({
         {onShare ? (
           <MenuAction
             icon={Share2}
-            label={PUBLISH_LABEL}
+            label={tr(PUBLISH_LABEL)}
             disabled={!canShare}
             onClick={() => {
               onShare();
@@ -326,8 +326,8 @@ export function BoardActions({
               {onShare ? (
                 <ExportMenuItem
                   icon={Share2}
-                  label={PUBLISH_LABEL}
-                  title={shareTitle}
+                  label={tr(PUBLISH_LABEL)}
+                  title={tr(shareTitle)}
                   disabled={!canShare}
                   onClick={() => {
                     setExportMenuOpen(false);

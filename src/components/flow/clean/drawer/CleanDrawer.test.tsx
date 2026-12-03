@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { setLocale } from "@/lib/i18n";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createEmptyProject } from "@/examples";
 import type { FactoryStorage } from "@/lib/model/types";
@@ -308,3 +308,15 @@ describe("the item", () => {
 // 英文文案断言显式选择英文；默认中文另有覆盖。
 beforeEach(() => setLocale("en-US"));
 afterEach(() => setLocale("zh-CN"));
+
+
+it("抽屉保留资源双语名，语言切换只更新展示", () => {
+  const s = storage({ displayName: "铜粉", localizedNames: { "zh-CN": "铜粉", "en-US": "Copper Dust" } });
+  load(s);
+  const project = useFactoryStore.getState().project;
+  const { container } = renderDrawer(s, "product");
+  expect(container.querySelector(".cd-name")?.textContent).toBe("Copper Dust");
+  act(() => setLocale("zh-CN"));
+  expect(container.querySelector(".cd-name")?.textContent).toBe("铜粉");
+  expect(useFactoryStore.getState().project).toBe(project);
+});

@@ -3,7 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { identitySearchText } from "../../../src/lib/search/name-aliases.mjs";
 
 const normalizeScript = fileURLToPath(new URL("./normalize-oracle-export.mjs", import.meta.url));
 const resourceIndexScript = fileURLToPath(new URL("./build-resource-index.mjs", import.meta.url));
@@ -20,6 +22,18 @@ function normalizeAndIndex(rawExport) {
   const dataset = JSON.parse(fs.readFileSync(output, "utf8"));
   fs.rmSync(dir, { recursive: true, force: true });
   return dataset;
+}
+
+function indexNormalizedDataset(dataset) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resource-index-normalized-"));
+  const input = path.join(dir, "recipes.json.gz");
+  try {
+    fs.writeFileSync(input, gzipSync(JSON.stringify(dataset)));
+    execFileSync(process.execPath, [resourceIndexScript, input], { stdio: "pipe" });
+    return JSON.parse(gunzipSync(fs.readFileSync(input)).toString("utf8"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function fluid(id, amount, displayName) {
@@ -151,5 +165,55 @@ describe("the resource index keeps a slot's substitutes on its recipe", () => {
       ASH,
       "forestry:ash",
     ]);
+  });
+});
+
+describe("concrete item membership comes from the exported root ore dictionary", () => {
+  const steelId = "gregtech:gt.metaitem.01@17305";
+  const steel = item(steelId, 1, "钢板");
+
+  it("carries the real plateSteel membership through raw normalization into both catalogs", () => {
+    const dataset = normalizeAndIndex({ domains: [
+      { id: "oreDictionary", entries: { plateSteel: [steel] } },
+      { id: "gregtech", recipeMaps: [{ id: "gt.recipe.metalbender", name: "卷板机", catalysts: [], recipes: [{
+        id: "steel-plate", durationTicks: 20, eut: 30, itemInputs: [], itemOutputs: [steel],
+      }] }] },
+    ] });
+    for (const catalog of [dataset.resources, dataset.resourceIndex]) {
+      const entry = catalog.find((resource) => resource.kind === "item" && resource.id === steelId);
+      expect(entry).toMatchObject({ id: steelId, displayName: "钢板", localizedNames: { "zh-CN": "钢板" }, oreDictionary: ["plateSteel"] });
+      expect(entry.localizedNames["en-US"]).toBeUndefined();
+      expect(identitySearchText(entry)).toContain("plate Steel");
+      expect(entry.alternatives).toBeUndefined();
+    }
+  });
+
+  it("recovers normalized gzip input, unions names once and preserves concrete resource metadata", () => {
+    const alternative = { kind: "item", id: "test:other-steel", displayName: "另一种钢板" };
+    const canonicalSteel = { ...steel, oreDictionary: ["knownSteel", "plateSteel"], localizedNames: { "zh-CN": "钢板" }, searchAliases: ["钢片"], alternatives: [alternative], customMetadata: { retained: true } };
+    const sameIdFluid = fluid(steelId, 1, "同名注册 ID 的流体");
+    const pseudo = item("oredict:plateSteel", 1, "钢板矿辞");
+    const choice = item("choice:test", 1, "配方选择");
+    const input = {
+      datasetVersionId: "membership-fixture", customRoot: { retained: true },
+      resources: [canonicalSteel, sameIdFluid, pseudo, choice],
+      oreDictionary: { plateSteel: [steelId, steelId], itemPlate: [steelId], notConcrete: [pseudo.id, choice.id] },
+      recipes: [{ id: "membership-recipe", inputs: [], outputs: [steel, sameIdFluid, pseudo, choice] }],
+    };
+    const dataset = indexNormalizedDataset(input);
+    expect(dataset.customRoot).toEqual(input.customRoot);
+    expect(dataset.oreDictionary).toEqual(input.oreDictionary);
+    expect(dataset.recipes).toEqual(input.recipes);
+    expect(dataset.resources[0]).toEqual({ ...canonicalSteel, oreDictionary: ["knownSteel", "plateSteel", "itemPlate"] });
+    expect(dataset.resources.slice(1)).toEqual(input.resources.slice(1));
+    const indexedSteel = dataset.resourceIndex.find((resource) => resource.kind === "item" && resource.id === steelId);
+    expect(indexedSteel).toMatchObject({ oreDictionary: ["knownSteel", "plateSteel", "itemPlate"], localizedNames: canonicalSteel.localizedNames, searchAliases: canonicalSteel.searchAliases, alternatives: [alternative] });
+    for (const resource of dataset.resourceIndex.filter((entry) => entry !== indexedSteel)) expect(resource.oreDictionary).toBeUndefined();
+  });
+
+  it("enriches a concrete recipe resource even when the canonical catalog lacks it", () => {
+    const dataset = indexNormalizedDataset({ resources: [], oreDictionary: { plateSteel: [steelId] }, recipes: [{ id: "r", inputs: [], outputs: [steel] }] });
+    expect(dataset.resources).toEqual([]);
+    expect(dataset.resourceIndex[0]).toMatchObject({ kind: "item", id: steelId, oreDictionary: ["plateSteel"] });
   });
 });

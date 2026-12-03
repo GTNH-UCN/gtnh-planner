@@ -43,6 +43,7 @@ import {
   type LoadOptions,
 } from "@/lib/model/project-normalize";
 import { convertLooseCellWires, hasLooseCellWires } from "@/lib/model/cell-wires";
+import { localizedNamesSchema } from "@/lib/model/schemas";
 import type { PlanConversionNotice } from "@/lib/solver/plan/to-plan";
 import { planClipboard } from "@/lib/solver/plan/convert";
 import { playBoardSound, quietBoardSoundsFor, suppressBoardSound } from "@/lib/board-sounds";
@@ -470,7 +471,7 @@ interface FactoryStore {
     machine: { nodeId: string; handleId?: string },
     resource: Pick<
       ResourceAmount,
-      "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+      "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
     >,
   ) => void;
   /** Drops a trash can node: anything wired in is voided, never an output. */
@@ -487,14 +488,14 @@ interface FactoryStore {
   addResourceStorage: (
     resource: Pick<
       ResourceAmount,
-      "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+      "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
     > &
       Partial<Pick<ResourceAmount, "tooltip" | "amount" | "alternatives">>,
   ) => void;
   addStorageForConnection: (
     resource: Pick<
       ResourceAmount,
-      "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+      "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
     > &
       Partial<Pick<ResourceAmount, "tooltip" | "amount" | "alternatives">>,
     /** One card, or every member behind a pocket port — all wired to the ONE new drawer/tank. */
@@ -551,6 +552,7 @@ interface FactoryStore {
       kind: FactoryStorage["kind"];
       id: string;
       displayName?: string;
+      localizedNames?: ResourceAmount["localizedNames"];
       iconPath?: string;
       iconAtlas?: FactoryStorage["iconAtlas"];
       dominantColor?: string;
@@ -572,7 +574,7 @@ interface FactoryStore {
     position: { x: number; y: number },
     resource: Pick<
       ResourceAmount,
-      "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+      "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
     >,
   ) => void;
   deleteStorage: (storageId: string) => void;
@@ -781,7 +783,7 @@ interface FactoryStore {
     targetNodeId: string,
     resource?: Pick<
       ResourceAmount,
-      "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+      "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
     > & {
       sourceHandle?: string;
       targetHandle?: string;
@@ -799,7 +801,7 @@ interface FactoryStore {
       targetNodeId: string;
       resource?: Pick<
         ResourceAmount,
-        "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+        "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
       > & {
         sourceHandle?: string;
         targetHandle?: string;
@@ -892,7 +894,7 @@ export type TierFilter = "all" | Exclude<MachineTier, "DEMO">;
 
 type RecipeInputContextResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip" | "modId"
 > & {
   mode: RecipeBrowserMode;
   inputIndex?: number;
@@ -903,6 +905,7 @@ export interface RecipeBrowserResource {
   kind: ResourceKind;
   id: string;
   displayName?: string;
+  localizedNames?: ResourceAmount["localizedNames"];
   iconPath?: string;
   iconAtlas?: ResourceAmount["iconAtlas"];
   dominantColor?: string;
@@ -1371,8 +1374,10 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
             recipe,
             refreshedRecipe,
           );
-          const validMachineHandlerIds = new Set(
-            (refreshedRecipe.machineHandlers ?? []).map((handler) => handler.id),
+          // 旧计划的显示名 slug 已改为稳定机器身份；刷新时先解析别名，避免丢掉选择。
+          const selectedMachineHandler = (refreshedRecipe.machineHandlers ?? []).find(
+            (handler) => handler.id === node.machineHandlerId ||
+              handler.legacyIds?.includes(node.machineHandlerId ?? ""),
           );
           const nextRecipeInputOverrides = {
             ...contextualInputOverrides,
@@ -1394,8 +1399,8 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
               ? { recipeInputOverrides: nextRecipeInputOverrides }
               : {}),
           };
-          return nextNode.machineHandlerId && !validMachineHandlerIds.has(nextNode.machineHandlerId)
-            ? { ...nextNode, machineHandlerId: undefined }
+          return nextNode.machineHandlerId
+            ? { ...nextNode, machineHandlerId: selectedMachineHandler?.id }
             : nextNode;
         }),
       };
@@ -2561,6 +2566,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         kind: resource.kind,
         resourceId: resource.id,
         displayName: resource.displayName,
+        localizedNames: resource.localizedNames,
         iconPath: resource.iconPath,
         iconAtlas: resource.iconAtlas,
         dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -2639,6 +2645,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         kind: storageResource.kind,
         resourceId: storageResource.id,
         displayName: storageResource.displayName,
+        localizedNames: storageResource.localizedNames,
         iconPath: storageResource.iconPath,
         iconAtlas: storageResource.iconAtlas,
         dominantColor: storageResource.dominantColor ?? storageResource.iconAtlas?.dominantColor,
@@ -2663,6 +2670,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         id: storageResource.id,
         amount: storageResource.amount,
         displayName: storageResource.displayName,
+        localizedNames: storageResource.localizedNames,
         iconPath: storageResource.iconPath,
         iconAtlas: storageResource.iconAtlas,
         dominantColor: storageResource.dominantColor ?? storageResource.iconAtlas?.dominantColor,
@@ -2947,6 +2955,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         kind: resource.kind,
         resourceId: resource.id,
         displayName: resource.displayName,
+        localizedNames: resource.localizedNames,
         iconPath: resource.iconPath,
         iconAtlas: resource.iconAtlas,
         dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -3008,6 +3017,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         kind: resource.kind,
         resourceId: resource.id,
         displayName: resource.displayName,
+        localizedNames: resource.localizedNames,
         iconPath: resource.iconPath,
         iconAtlas: resource.iconAtlas,
         dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -5986,7 +5996,7 @@ function buildEdgeBetweenNodes(
   targetNodeId: string,
   selectedResource?: Pick<
     ResourceAmount,
-    "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
+    "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
   > & {
     amount?: number;
     sourceHandle?: string;
@@ -6528,6 +6538,7 @@ function updateResourceHistory(
     kind: resource.kind,
     id: resource.id,
     displayName: resource.displayName,
+    localizedNames: resource.localizedNames,
     iconPath: resource.iconPath,
     iconAtlas: resource.iconAtlas,
     dominantColor: resource.dominantColor ?? resource.iconAtlas?.dominantColor,
@@ -6606,6 +6617,7 @@ function normalizeResourceHistory(value: unknown): RecipeBrowserResource[] {
       kind: item.kind,
       id: item.id,
       displayName: item.displayName,
+      localizedNames: item.localizedNames,
       iconPath: item.iconPath,
       iconAtlas: item.iconAtlas,
       dominantColor: item.dominantColor ?? item.iconAtlas?.dominantColor,
@@ -6636,6 +6648,7 @@ function isStoredRecipeBrowserResource(value: unknown): value is RecipeBrowserRe
     typeof resource.id === "string" &&
     resource.id.length > 0 &&
     (resource.displayName === undefined || typeof resource.displayName === "string") &&
+    (resource.localizedNames === undefined || localizedNamesSchema.safeParse(resource.localizedNames).success) &&
     (resource.iconPath === undefined || typeof resource.iconPath === "string") &&
     (resource.iconAtlas === undefined || typeof resource.iconAtlas === "object") &&
     (resource.dominantColor === undefined || typeof resource.dominantColor === "string")
@@ -6644,7 +6657,7 @@ function isStoredRecipeBrowserResource(value: unknown): value is RecipeBrowserRe
 
 type IconResource = Pick<
   ResourceAmount,
-  "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+  "kind" | "id" | "displayName" | "localizedNames" | "iconPath" | "iconAtlas" | "dominantColor"
 >;
 
 function refreshProjectResourceIcons(
@@ -6711,6 +6724,7 @@ function refreshStorageIcon(
   return {
     ...storage,
     displayName: storage.displayName ?? indexed.displayName,
+    localizedNames: storage.localizedNames ?? indexed.localizedNames,
     iconPath: indexed.iconPath,
     iconAtlas: indexed.iconAtlas,
     dominantColor:
@@ -6730,6 +6744,7 @@ function refreshResourceIcon<T extends IconResource>(
   return {
     ...resource,
     displayName: resource.displayName ?? indexed.displayName,
+    localizedNames: resource.localizedNames ?? indexed.localizedNames,
     iconPath: indexed.iconPath,
     iconAtlas: indexed.iconAtlas,
     dominantColor:

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
 
 // 此组交互断言核对既有英文文案。
 beforeEach(() => setLocale("en-US"));
-afterEach(() => setLocale("zh-CN"));
+afterEach(() => { cleanup(); setLocale("zh-CN"); });
 import type { Recipe } from "@/lib/model/types";
 import type { DatasetManifest, DatasetVersion } from "@/lib/datasets/types";
 import { PROJECT_SCHEMA_VERSION } from "@/lib/model/types";
@@ -80,6 +80,7 @@ const browserLoaderMock = vi.hoisted(() => {
       ],
       total: 1,
       recipeMaps: ["Coke Oven"],
+      recipeMapCounts: { "Coke Oven": 1 },
       offset: 0,
       limit: 120,
       hasMore: false,
@@ -170,6 +171,30 @@ describe("RecipeBrowser", () => {
         id: "oredict:logWood",
       }),
     );
+  });
+
+  it("配方浮层的分页、匹配规则与计数随语言切换，保留查询和工程", async () => {
+    const view = render(<RecipeBrowser onLoadDatasetVersion={() => {}} />);
+    await screen.findAllByText("Coke Oven");
+    await screen.findByText("Page 1/1");
+    const project = useFactoryStore.getState().project;
+    const result = useFactoryStore.getState().lastResult;
+    const requests = vi.mocked(queryRecipeDatasetRecipes).mock.calls.length;
+    act(() => setLocale("zh-CN"));
+    expect(screen.getByText("第 1/1 页")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "任意" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "全部" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "仅限" })).toHaveLength(2);
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(result);
+    expect(vi.mocked(queryRecipeDatasetRecipes).mock.calls).toHaveLength(requests);
+    fireEvent.mouseMove(screen.getByRole("tab", { name: "Coke Oven" }), { clientX: 10, clientY: 10 });
+    expect(screen.getByText("1 个配方")).toBeTruthy();
+    act(() => setLocale("en-US"));
+    expect(screen.getByText("Page 1/1")).toBeTruthy();
+    expect(screen.getByText("1 recipe")).toBeTruthy();
+    view.unmount();
+    cleanup();
   });
 
   it("keeps filled-cell recipe slots renderable when browsing by equivalent fluid", () => {

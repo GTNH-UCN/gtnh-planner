@@ -272,7 +272,7 @@ function StorageNodeComponent({ data, selected }: NodeProps<StorageFlowNode>) {
         )
       : undefined;
   const net = result?.netPerSecond ?? 0;
-  const title = resourceLabel(category ?? { id: storage.resourceId, displayName: storage.displayName });
+  const title = resourceLabel(category ?? { id: storage.resourceId, kind: storage.kind, displayName: storage.displayName, localizedNames: storage.localizedNames });
   const isTank = storage.kind === "fluid";
   const isPlainFluid = isTank && !storage.iconPath && !storage.iconAtlas;
   const ratio = role === "buffer" && storage.bufferMode === "ratio";
@@ -660,7 +660,7 @@ export function StorageTileFace({
           <span className="storage-title-side">
             <span aria-hidden className="storage-title-key storage-title-key--delete" />
           </span>
-          <StorageTitleName title={resourceLabel(category ?? { id: storage.resourceId, displayName: storage.displayName })} />
+          <StorageTitleName title={resourceLabel(category ?? { id: storage.resourceId, kind: storage.kind, displayName: storage.displayName, localizedNames: storage.localizedNames })} />
           <span className="storage-title-side storage-title-side--end">
             {isDrainRole(role) || role === "buffer" ? (
               <span aria-hidden className="storage-title-key">

@@ -1,6 +1,6 @@
 "use client";
 
-import { resourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
+import { machineName, resourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 import { wheelChangesValues } from "@/lib/device-settings";
@@ -247,6 +247,7 @@ export function RecipeSearchOverlay({
         machinePin.tier,
       ) ?? (machinePin.recipeMaps[0] ? recipeMapIcons.get(machinePin.recipeMaps[0]) : undefined))
     : undefined;
+  const pinnedMachineName = machinePin ? machineName({ machineType: machinePin.label }) : "";
   const panelRef = useRef<HTMLElement>(null);
   const layout = useRecipeSearchViewport();
   // A phone (or any window the app calls compact) gets the search FULL
@@ -664,7 +665,7 @@ export function RecipeSearchOverlay({
         ? [
             {
               id: PINNED_TAB,
-              label: machinePin.label,
+              label: pinnedMachineName,
               icon: machinePinIcon ? { ...machinePinIcon, amount: 1 } : undefined,
               pinned: true,
             },
@@ -675,12 +676,12 @@ export function RecipeSearchOverlay({
               : []),
             ...recipeMapChips.map((chip) => ({
               id: chip.id,
-              label: chip.label,
+              label: machineName({ machineType: chip.id, machineDisplayName: chip.label }),
               count: chip.count,
               icon: chip.icon,
             })),
           ],
-    [machinePin, machinePinIcon, pinnedIdle, powerHits.length, recipeMapChips, localeRevision],
+    [machinePin, machinePinIcon, pinnedMachineName, pinnedIdle, powerHits.length, recipeMapChips, localeRevision],
   );
   const activeTabId =
     activeTab && tabs.some((tab) => tab.id === activeTab) ? activeTab : tabs[0]?.id;
@@ -1015,20 +1016,20 @@ export function RecipeSearchOverlay({
 
   // What the page says when it has no recipes to show.
   const emptyText = queryError
-    ? queryError
+    ? tr(queryError)
     : clauses.length === 0 && !query.trim()
       ? machinePin
-        ? `Add an item to Takes or Makes. Only recipes the ${machinePin.label} runs will show.`
+        ? trf`Add an item to Takes or Makes. Only recipes the ${pinnedMachineName} runs will show.`
         : tr("Add an item to either side of the card below.")
       : tabs.length === 0 && !isLoading
         ? asksWhatTakesPower
           ? tr("Nearly every machine takes power, so that list would be the whole pack. Search for what makes power instead.")
           : machinePin
-            ? `Nothing the ${machinePin.label} runs matches.`
+            ? trf`Nothing the ${pinnedMachineName} runs matches.`
             : tr("No matching recipes.")
         : undefined;
 
-  const pageLabel = `Page ${tabs.length > 0 ? page + 1 : 0}/${tabs.length > 0 ? pageCount : 0}`;
+  const pageLabel = trf`Page ${tabs.length > 0 ? page + 1 : 0}/${tabs.length > 0 ? pageCount : 0}`;
   const gridStyle = {
     gridTemplateColumns: `repeat(${columns}, ${cell.width}px)`,
     // Rows fit their own cards; a page is still counted by the tallest, so it never runs over.
@@ -1147,7 +1148,7 @@ export function RecipeSearchOverlay({
             ) : null}
             <div className="nrw-band">
               <span className="nrw-text nrw-title" data-recipe-tab-title="" data-machine-name={active?.id}>
-                {active?.label ?? machinePin?.label ?? (isLoading ? "" : tr("No recipes"))}
+                {active?.label ?? (machinePin ? pinnedMachineName : undefined) ?? (isLoading ? "" : tr("No recipes"))}
               </span>
             </div>
             {tabs.length > 1 ? (
@@ -1436,7 +1437,7 @@ export function RecipeSearchOverlay({
                         playBoardSound("stencilRemove");
                         onClearPin();
                       }}
-                      aria-label={trf`Unpin the ${machinePin.label}`} data-ui-label={`Unpin the ${machinePin.label}`}
+                      aria-label={trf`Unpin the ${pinnedMachineName}`} data-ui-label={`Unpin the ${machinePin.label}`}
                       title={tr("Unpin: every machine's recipes show and a pick makes a new card")}
                     >
                       <X className="h-3 w-3" aria-hidden />
@@ -1455,7 +1456,7 @@ export function RecipeSearchOverlay({
                       />
                     ) : null}
                   </span>
-                  <span className="nrw-text w-full truncate text-[13px]">{machinePin.label}</span>
+                  <span className="nrw-text w-full truncate text-[13px]">{pinnedMachineName}</span>
                   <span className="text-[11px] uppercase text-[#9a9ca4]">{"" + tr("Pinned") + ""}</span>
                 </div>
               ) : null}
@@ -1649,7 +1650,7 @@ export function RecipeSearchOverlay({
               ...(tipTab.count !== undefined
                 ? [
                     {
-                      text: `${tipTab.count.toLocaleString()} ${tipTab.count === 1 ? "recipe" : "recipes"}`,
+                      text: tipTab.count === 1 ? trf`${tipTab.count.toLocaleString()} recipe` : trf`${tipTab.count.toLocaleString()} recipes`,
                     },
                   ]
                 : []),
@@ -1785,7 +1786,7 @@ function StencilSide({
               aria-pressed={op === value}
               onClick={() => changeOp(value)}
             >
-              {text}
+              {tr(text)}
             </button>
           ))}
         </div>

@@ -27,3 +27,14 @@ it("电力提示保留数值与单位，并在切回英文后还原原文", () =
   expect(powerText("2 perfect, 1 imperfect")).toBe("2 perfect, 1 imperfect");
   expect(powerLabel("Saw 1x")).toBe("Saw 1x");
 });
+
+
+it("应用合成机器名有显式译文，导出资源名不参与机器词典", () => {
+  expect(machineName({ machineType: "Furnace" })).toBe("熔炉");
+  expect(machineName({ machineType: "Electric Furnace" })).toBe("电炉");
+  expect(machineName({ machineType: "Auto Workbench" })).toBe("自动工作台");
+  expect(machineName({ machineType: "Shaped Crafting" })).toBe("有序合成");
+  expect(machineName({ machineType: "machine:test", label: "玩家可见的真实导出名" })).toBe("玩家可见的真实导出名");
+  setLocale("en-US");
+  expect(machineName({ machineType: "Auto Workbench" })).toBe("Auto Workbench");
+});
