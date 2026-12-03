@@ -92,6 +92,8 @@ The plan {0} exactly the rate.	计划按设定速率{0}物料。
 The plan {0} no more than the rate.	计划{0}物料的速率不超过设定值。
 It voids what comes in: it leaves the plan without being one of its outputs.	销毁输入物料；这些物料离开计划，但不计为产出。
 Keep it instead	改为保留
+Void it (trash)	丢弃（垃圾）
+Keep it (product)	保留（产品）
 Pick	选择
 Reaches	可达到
 Target rate	目标速率

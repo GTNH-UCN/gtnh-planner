@@ -290,7 +290,7 @@ export function CleanDrawer({
     if (view.kind === "product" || view.kind === "trash") {
       rows.push({
         mark: "",
-        label: view.kind === "trash" ? TO_PRODUCT : TO_TRASH,
+        label: tr(view.kind === "trash" ? TO_PRODUCT : TO_TRASH),
         on: false,
         muted: true,
         run: () => setDrainMode(storage.id, view.kind === "trash" ? "product" : "trash"),
@@ -298,7 +298,7 @@ export function CleanDrawer({
     }
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.kind, rule.shownMode, storage.id, role]);
+  }, [view.kind, rule.shownMode, storage.id, role, localeRevision]);
 
   const pressed = (event: PointerEvent) => {
     slopDown.current = { x: event.clientX, y: event.clientY };

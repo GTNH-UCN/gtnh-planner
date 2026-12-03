@@ -152,6 +152,38 @@ describe("the clean drawer", () => {
 });
 
 describe("the rule menu", () => {
+  it.each(["product", "trash"] as const)("%s 抽屉已打开和重新打开的菜单随语言更新，保留规则和求解状态", (role) => {
+    setLocale("zh-CN");
+    load(storage({ drainMode: role, targetPerSecond: 2, targetMode: "at-least" }), { unanchored: [] });
+    const { project, lastResult } = useFactoryStore.getState();
+    const { container } = renderDrawer(stored(), role);
+    const key = container.querySelector(".cd-key")!;
+    const rows = () => Array.from(document.querySelectorAll("[role^=menuitem]"));
+    const chinese = role === "product"
+      ? ["任意~", "至少≥", "恰好=", "至多≤", "丢弃（垃圾）"]
+      : ["保留（产品）"];
+    const english = role === "product"
+      ? ["Any~", "At least≥", "Exactly=", "At most≤", "Void it (trash)"]
+      : ["Keep it (product)"];
+
+    fireEvent.click(key);
+    expect(rows().map((row) => row.textContent)).toEqual(chinese);
+    act(() => setLocale("en-US"));
+    expect(rows().map((row) => row.textContent)).toEqual(english);
+    act(() => setLocale("zh-CN"));
+    expect(rows().map((row) => row.textContent)).toEqual(chinese);
+    if (role === "product") expect(rows()[1]!.hasAttribute("data-checked")).toBe(true);
+
+    fireEvent.click(key);
+    expect(rows()).toHaveLength(0);
+    act(() => setLocale("en-US"));
+    fireEvent.click(key);
+    expect(rows().map((row) => row.textContent)).toEqual(english);
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(lastResult);
+    expect(stored()).toMatchObject({ drainMode: role, targetPerSecond: 2, targetMode: "at-least" });
+  });
+
   it("lists the four rules and, for a product, the row that voids it", () => {
     load(storage({ targetPerSecond: 2, targetMode: "at-least" }));
     const { container } = renderDrawer(stored(), "product");
