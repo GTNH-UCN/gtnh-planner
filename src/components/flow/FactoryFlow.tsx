@@ -1,6 +1,6 @@
 "use client";
 
-import { tr, trf } from "@/lib/i18n";
+import { getLocale, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { ChecklistKeys, useChecklistBoard, checklistCursorStyle } from "./ChecklistMode";
 
@@ -6238,7 +6238,7 @@ export function FactoryFlow() {
           size: { width, height },
         });
       } catch (error) {
-        window.alert(error instanceof Error ? error.message : "Image upload failed.");
+        window.alert(tr(error instanceof Error ? error.message : "Image upload failed."));
       }
     },
     [activeColorTag, addAnnotation],
@@ -10577,7 +10577,7 @@ function publishRatioLabelInputs(inputs: typeof ratioLabelInputs) {
   ratioLabelInputsKey = key;
 }
 function getRatioLabelsForEdge(edgeId: string): RatioWireLabel[] {
-  const key = `${gridSolveSignature}|${ratioLabelInputsKey}`;
+  const key = `${gridSolveSignature}|${ratioLabelInputsKey}|${getLocale()}`;
   if (key !== ratioLabelLayoutKey) {
     ratioLabelLayoutKey = key;
     ratioLabelLayout = layoutRatioLabels(ratioLabelInputs.map((entry) => ({

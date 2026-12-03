@@ -820,7 +820,7 @@ function VirtualResourceResultList({
         ) : isLoading && resources.length === 0 ? (
           <ResourceResultSkeleton pageSize={pageSize} gridColumns={gridColumns} />
         ) : resources.length === 0 ? (
-          <div className="nei-empty">{emptyLabel ?? tr("No matching resource.")}</div>
+          <div className="nei-empty">{emptyLabel ? tr(emptyLabel) : tr("No matching resource.")}</div>
         ) : (
           <ResourceResultPage
             resources={resources}

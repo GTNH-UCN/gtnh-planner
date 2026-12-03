@@ -98,6 +98,21 @@ describe("the library", () => {
     expect(tiles[2].querySelector(".ml-chip")).toBeNull();
   });
 
+  it("卡片、抽屉与任务计数随语言切换，保留计划名和统计数据", () => {
+    const tasks = design("tasks", "Supply", { taskBoard: true, stats: { cards: 0, drawers: 0, machines: 0, tierIndex: -1, tasks: 2 } });
+    useDesignStore.setState({ designs: [...useDesignStore.getState().designs, tasks] });
+    render(<ModLibrary />);
+    expect(screen.getByText("2 tasks")).toBeTruthy();
+    act(() => setLocale("zh-CN"));
+    expect(screen.getByText("2 个任务")).toBeTruthy();
+    expect(screen.getByText("4 张卡片 · 6 个抽屉")).toBeTruthy();
+    expect(screen.getByText("1 张卡片 · 3 个抽屉")).toBeTruthy();
+    expect(screen.getByText("Supply")).toBeTruthy();
+    act(() => setLocale("en-US"));
+    expect(screen.getByText("2 tasks")).toBeTruthy();
+    expect(tasks.stats?.tasks).toBe(2);
+  });
+
   it("the search narrows My plans by name", () => {
     render(<ModLibrary />);
     fireEvent.change(screen.getByPlaceholderText("Find a plan"), { target: { value: "benz" } });

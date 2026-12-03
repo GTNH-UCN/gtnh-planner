@@ -1,6 +1,7 @@
 "use client";
 
-import { tr } from "@/lib/i18n";
+import { getLocale, tr, trf } from "@/lib/i18n";
+import { ERROR_MESSAGES } from "@/lib/i18n/error-messages";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Bug, Lightbulb, CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -57,6 +58,20 @@ function Face({ mood, picked, hot, size }: { mood: number; picked: boolean; hot:
 const KIND_ICONS = { bug: Bug, idea: Lightbulb, help: CircleHelp } as const;
 
 type Sent = { number: number; url: string };
+type FeedbackError = { kind: "empty" } | { kind: "send"; message?: string; status?: number };
+
+/** 原始错误留在状态中，切换语言只重绘已知文案；未知服务端错误原样保留。 */
+function errorText(error: FeedbackError): string {
+  if (error.kind === "empty") return tr("Write a line about it first");
+  const reason = error.status !== undefined
+    ? trf`The site answered ${error.status}`
+    : error.message === undefined
+      ? tr("no answer")
+      : getLocale() === "zh-CN" && Object.hasOwn(ERROR_MESSAGES, error.message)
+        ? ERROR_MESSAGES[error.message]
+        : error.message;
+  return trf`Couldn't send it: ${reason}`;
+}
 
 export function FeedbackPanel({ onClose }: { onClose: () => void }) {
   const localeRevision = useLocaleRevision();
@@ -65,7 +80,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
   const [mood, setMood] = useState<FeedbackMood | undefined>(undefined);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<FeedbackError | undefined>(undefined);
   const [sent, setSent] = useState<Sent | undefined>(undefined);
   const [hotFace, setHotFace] = useState(-1);
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -82,7 +97,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
 
   const send = async () => {
     if (!titleOf(text)) {
-      setError("Write a line about it first");
+      setError({ kind: "empty" });
       return;
     }
     setError(undefined);
@@ -108,12 +123,15 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
       });
       const body = (await response.json().catch(() => ({}))) as { number?: number; url?: string; error?: string };
       if (!response.ok || typeof body.number !== "number" || typeof body.url !== "string") {
-        throw new Error(body.error ?? `The site answered ${response.status}`);
+        setError(typeof body.error === "string"
+          ? { kind: "send", message: body.error }
+          : { kind: "send", status: response.status });
+        return;
       }
       setSent({ number: body.number, url: body.url });
       playSfx("note.stick");
     } catch (e) {
-      setError(`Couldn't send it: ${e instanceof Error ? e.message : "no answer"}`);
+      setError({ kind: "send", message: e instanceof Error ? e.message : undefined });
     } finally {
       setSending(false);
     }
@@ -216,10 +234,10 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
               onChange={(e) => setText(e.target.value)}
               aria-label={tr("Your feedback")} data-ui-label={"Your feedback"}
             />
-            <div className="fb-sends">{sendsLine(hasPlan ? planName || "Plan" : undefined, pictureAvailable)}</div>
+            <div className="fb-sends">{sendsLine(hasPlan ? planName || tr("Plan") : undefined, pictureAvailable)}</div>
             <div className="fb-foot">
               <span className="fb-where" data-error={error ? "" : undefined}>
-                {error ?? tr("It becomes a public issue on GitHub.")}
+                {error ? errorText(error) : tr("It becomes a public issue on GitHub.")}
               </span>
               <div
                 role="button"

@@ -316,7 +316,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
               </div>
             ) : null}
             {capturing ? <div className="mshot-note">{"" + tr("Taking the picture...") + ""}</div> : null}
-            {problem && !capturing ? <div className="mshot-note" data-bad="">{problem}</div> : null}
+            {problem && !capturing ? <div className="mshot-note" data-bad="">{tr(problem)}</div> : null}
           </div>
           <div className="mshot-col">
             <div className="mshot-row">

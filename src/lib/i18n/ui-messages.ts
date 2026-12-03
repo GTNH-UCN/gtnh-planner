@@ -717,3 +717,37 @@ Object.assign(UI_MESSAGES, {
   "Balance {0} in {1}": "平衡{1}中的{0}",
   "Internal": "内部资源"
 });
+
+Object.assign(UI_MESSAGES, {
+  "{0} card": "{0} 张卡片",
+  "{0} cards": "{0} 张卡片",
+  "{0} drawer": "{0} 个抽屉",
+  "{0} drawers": "{0} 个抽屉",
+  "Delete \"{0}\"? Its post comes down with it. This cannot be undone.": "删除“{0}”？关联的帖子也会下架。此操作无法撤销。",
+  "Delete \"{0}\" from Plans? This cannot be undone.": "从计划库中删除“{0}”？此操作无法撤销。",
+  "Confirm delete (the post comes down too)": "确认删除（帖子也会下架）",
+  "Confirm delete": "确认删除",
+  "Confirm delete (designs stay)": "确认删除（保留计划）",
+  "Confirm: replace the post": "确认替换帖子",
+  "Confirm: take it down for everyone": "确认下架（对所有人）",
+  "Copy this link:": "复制此链接：",
+  "Name the collection": "输入收藏集名称",
+  "That plan is gone": "该计划已删除",
+  "That card is gone": "该卡片已删除",
+  "There is no other task to wait on.": "没有可添加的其他前置任务。",
+  "That task already waits on this one.": "该任务已依赖于当前任务。",
+  "Dimension {0}": "维度 {0}",
+  "Its plan is gone": "所属计划已删除",
+  "Its card is gone from {0}": "卡片已从{0}中删除",
+  "On a plan shared with you": "位于与您共享的计划中",
+  "On {0}": "位于{0}",
+  "its plan": "所属计划",
+  "Taken {0}": "拍摄于{0}",
+  "{0}. The full shot is on the computer that took it": "{0}。完整截图保存在拍摄它的电脑上",
+  "Sharing could not be loaded.": "无法加载共享信息。",
+  "Could not share the plan.": "无法共享此计划。",
+  "Could not remove them.": "无法移除此成员。",
+  "Could not leave the plan.": "无法退出此计划。",
+  "Timed out photographing the board.": "画布截图超时。",
+  "The board could not be captured.": "无法截取画布。"
+});

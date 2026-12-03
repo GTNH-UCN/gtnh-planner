@@ -230,7 +230,7 @@ export function SharePlanDialog({
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      window.prompt("Copy this link:", url);
+      window.prompt(tr("Copy this link:"), url);
       return;
     }
 

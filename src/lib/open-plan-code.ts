@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
 import { decodePlanCode, readPlanCodeFromHash } from "@/lib/import-export/plan-code";
 import { applyPlanView } from "@/lib/plan-view";
 import { looksLikePlanJson, openPlanJsonText } from "@/lib/import-export/open-plan-file";
@@ -51,6 +52,6 @@ export async function openPlanCodeFromAddress(): Promise<void> {
   try {
     await openPlanCode(code);
   } catch (error) {
-    window.alert(error instanceof Error ? error.message : "That plan link could not be opened.");
+    window.alert(tr(error instanceof Error ? error.message : "That plan link could not be opened."));
   }
 }

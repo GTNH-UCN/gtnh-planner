@@ -58,8 +58,8 @@ it("places incoming and outgoing shares close to the corresponding drawer", () =
     },
   ]).get("wire");
   expect(labels).toEqual([
-    { key: "output", text: "Out 50%", ratio: 0.15 },
-    { key: "input", text: "In 25%", ratio: 0.85 },
+    { key: "output", text: "输出 50%", ratio: 0.15 },
+    { key: "input", text: "输入 25%", ratio: 0.85 },
   ]);
 });
 

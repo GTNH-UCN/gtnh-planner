@@ -116,7 +116,7 @@ function PowerScaleMarker({ position, label, caption, lane, kind, transition, ti
       data-power-scale-label={kind}
       title={title}
       style={{ left: percent + "%", top, transform: "translateX(-" + percent + "%)", transition }}>
-      {label}{caption ? <> <span className="font-normal text-fg-muted">{caption}</span></> : null}
+      {label}{caption ? <> <span className="font-normal text-fg-muted">{tr(caption)}</span></> : null}
     </span>
   </>;
 }
@@ -303,7 +303,7 @@ export function PowerReadout({
               aria-valuemin={0}
               aria-valuemax={scaleEuT}
               aria-valuenow={Math.min(report.poolEuT, scaleEuT)}
-              aria-valuetext={suppliedText + " supplied; " + targetLabel.toLowerCase() + " at " + nextText}
+              aria-valuetext={trf`${suppliedText} supplied; ${targetLabel.toLowerCase()} at ${nextText}`}
               className="absolute inset-x-0 top-8 h-2.5 border border-[var(--mc-15)] bg-[var(--mc-33)] p-px shadow-[inset_1px_1px_0_var(--mc-85),inset_-1px_-1px_0_var(--mc-15)]"
             >
               <div className="h-full bg-[var(--mc-ink-muted)] shadow-[inset_0_1px_0_var(--mc-100)] motion-reduce:!transition-none"

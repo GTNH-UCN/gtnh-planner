@@ -639,7 +639,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           <div className="flex items-center justify-end gap-2">
             {busy ? (
               <span className="mr-auto flex items-center gap-2 text-xs text-fg-muted">
-                <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> {busy}
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> {tr(busy)}
               </span>
             ) : null}
             <button

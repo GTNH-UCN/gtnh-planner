@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { setLocale } from "@/lib/i18n";
+import { setLocale, tr } from "@/lib/i18n";
 
 // 此组交互断言核对既有英文文案。
 beforeEach(() => setLocale("en-US"));
@@ -63,6 +63,26 @@ describe("saving to the library", () => {
     expect(fields.plan).toBeTruthy();
     expect(client.uploadCommunityPlan).not.toHaveBeenCalled();
     expect(screen.getByText("Your post is up to date.")).toBeTruthy();
+  });
+
+  it("剪贴板失败时按当前语言提示复制，并保留分享链接", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("Clipboard unavailable"));
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue(null);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      await renderDialog("update");
+      act(() => setLocale("zh-CN"));
+      await act(async () => fireEvent.click(screen.getByText(tr("Copy link"))));
+      const link = writeText.mock.calls[0][0];
+      expect(link).toContain("post-1");
+      expect(prompt).toHaveBeenLastCalledWith("复制此链接：", link);
+      act(() => setLocale("en-US"));
+      await act(async () => fireEvent.click(screen.getByText("Copy link")));
+      expect(prompt).toHaveBeenLastCalledWith("Copy this link:", link);
+    } finally {
+      prompt.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("Post a new copy to Community makes another post and links the plan to it, leaving the old one", async () => {

@@ -38,3 +38,16 @@ it("应用合成机器名有显式译文，导出资源名不参与机器词典"
   setLocale("en-US");
   expect(machineName({ machineType: "Auto Workbench" })).toBe("Auto Workbench");
 });
+
+it("已知配方添加错误保留插入名称，公式结果保留数值并支持英文回退", () => {
+  const incompatible = "No machine runs both Player Recipe and what My Machine already has.";
+  expect(tr(incompatible)).toBe("没有机器能同时运行 Player Recipe 和 My Machine 已有的配方。");
+  expect(tr("Unknown machine error: Player Recipe")).toBe("Unknown machine error: Player Recipe");
+  for (const unknown of ["__proto__", "constructor", "toString"]) expect(tr(unknown)).toBe(unknown);
+  expect(powerText("1.8k K over")).toBe("高出 1.8k K");
+  expect(powerText("3 (2 perfect)")).toBe("3 次超频（其中 2 次完美超频）");
+  setLocale("en-US");
+  expect(tr(incompatible)).toBe(incompatible);
+  expect(powerText("1.8k K over")).toBe("1.8k K over");
+  expect(powerText("3 (2 perfect)")).toBe("3 (2 perfect)");
+});

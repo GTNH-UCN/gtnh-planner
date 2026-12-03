@@ -171,7 +171,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
           {!user ? (
             <p className="text-sm text-fg-muted">{"" + tr("Sign in to invite.") + ""}</p>
           ) : loadError ? (
-            <p className="text-sm text-red-400">{loadError}</p>
+            <p className="text-sm text-red-400">{tr(loadError)}</p>
           ) : !synced || !info ? (
             <p className="flex items-center gap-2 text-sm text-fg-muted">
               <LoaderCircle className="h-4 w-4 animate-spin" /> {"" + tr("Loading.") + " "}</p>
@@ -234,7 +234,7 @@ export function PlanShareDialog({ onClose }: { onClose: () => void }) {
                   {busy === "leave" ? tr("Leaving") : tr("Leave this plan")}
                 </button>
               )}
-              {actionError ? <p className="text-sm text-red-400">{actionError}</p> : null}
+              {actionError ? <p className="text-sm text-red-400">{tr(actionError)}</p> : null}
             </div>
           )}
         </div>

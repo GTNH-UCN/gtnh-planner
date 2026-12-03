@@ -318,14 +318,16 @@ function LivePresence({ tight }: { tight: boolean }) {
   // A narrow bar keeps the first two faces and counts the rest.
   const shown = present.slice(0, tight ? 2 : 5);
   const more = present.length - shown.length;
-  const waiting = status !== "live" && pending > 0 ? ` (${pending} waiting)` : "";
+  const waiting = status !== "live" && pending > 0
+    ? pending === 1 ? trf` (${pending} edit waiting)` : trf` (${pending} edits waiting)`
+    : "";
   return (
     <div
       className="mb-live"
       data-live-status={status}
       {...tipAttrs({
         id: "bar|live",
-        title: `${LIVE_STATUS_TIP[status]}${waiting}`,
+        title: `${tr(LIVE_STATUS_TIP[status])}${waiting}`,
         sub: present.length > 0 ? trf`Here now: ${present.map((person) => person.username).join(", ")}` : undefined,
       })}
     >

@@ -132,7 +132,12 @@ export function layoutRatioLabels(wires: readonly RatioLabelWire[]): Map<string,
         : (["output", "input"] as const).flatMap((key) =>
             wire[key] === undefined
               ? []
-              : [{ key, text: `${both ? (key === "output" ? "Out " : "In ") : ""}${wire[key]}` }],
+              : [{
+                  key,
+                  text: both
+                    ? key === "output" ? trf`Out ${wire[key]}` : trf`In ${wire[key]}`
+                    : `${wire[key]}`,
+                }],
           );
     const placed: RatioWireLabel[] = [];
     for (const label of candidates) {

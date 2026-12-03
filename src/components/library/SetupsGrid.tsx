@@ -363,7 +363,7 @@ export function SetupsGrid({
       setCopiedId(plan.id);
       window.setTimeout(() => setCopiedId((c) => (c === plan.id ? undefined : c)), 1500);
     } catch {
-      window.prompt("Copy this link:", url);
+      window.prompt(tr("Copy this link:"), url);
     }
   };
 
@@ -689,7 +689,7 @@ export function SetupsGrid({
               />
               {hasEditableDesign ? <ArmedMenuItem
                 label={trf`Replace with "${activeTabName}"`}
-                armedLabel="Confirm: replace the post"
+                armedLabel={tr("Confirm: replace the post")}
                 armed={armed?.id === menuPlan.id && armed.what === "overwrite"}
                 onArm={() => setArmed({ id: menuPlan.id, what: "overwrite" })}
                 onFire={() => {
@@ -699,7 +699,7 @@ export function SetupsGrid({
               /> : null}
               <ArmedMenuItem
                 label={tr("Take down")}
-                armedLabel="Confirm: take it down for everyone"
+                armedLabel={tr("Confirm: take it down for everyone")}
                 armed={armed?.id === menuPlan.id && armed.what === "takedown"}
                 onArm={() => setArmed({ id: menuPlan.id, what: "takedown" })}
                 onFire={() => {

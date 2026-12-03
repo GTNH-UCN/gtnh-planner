@@ -7,6 +7,7 @@ import { POWER_MESSAGES } from "./power-messages";
 import { CONTROL_MESSAGES } from "./control-messages";
 import { TOUR_MESSAGES } from "./tour-messages";
 import { UI_MESSAGES } from "./ui-messages";
+import { NOTICE_MESSAGES } from "./notice-messages";
 import { translatedError } from "./error-messages";
 import { diagnosticMessage } from "./diagnostic-messages";
 import { resourceLabel as originalResourceLabel } from "@/lib/model/resources";
@@ -83,10 +84,15 @@ export function setResourceNames(resources: readonly UiResourceName[]): void {
   publishLocale();
 }
 
+/** 未知外部错误可能与对象原型属性同名，词库只读取自身的字符串项。 */
+function ownMessage(dictionary: Record<string, string>, source: string): string | undefined {
+  return Object.hasOwn(dictionary, source) ? dictionary[source] : undefined;
+}
+
 /** 翻译应用自己的固定文案；资源、计划名称和玩家输入不得传入此函数。 */
 export function tr(source: string): string {
   if (getLocale() === "en-US") return source;
-  return (messages as Record<string, string>)[source] ?? UI_MESSAGES[source] ?? TOUR_MESSAGES[source] ?? CONTROL_MESSAGES[source] ?? POWER_MESSAGES[source] ?? FLOW_MESSAGES[source] ?? FLOW_EXTRA_MESSAGES[source] ?? RAW_MESSAGES[source] ?? CHANGELOG_MESSAGES[source] ?? diagnosticMessage(source) ?? translatedError(source) ?? source;
+  return ownMessage(messages, source) ?? ownMessage(UI_MESSAGES, source) ?? ownMessage(NOTICE_MESSAGES, source) ?? ownMessage(TOUR_MESSAGES, source) ?? ownMessage(CONTROL_MESSAGES, source) ?? ownMessage(POWER_MESSAGES, source) ?? ownMessage(FLOW_MESSAGES, source) ?? ownMessage(FLOW_EXTRA_MESSAGES, source) ?? ownMessage(RAW_MESSAGES, source) ?? ownMessage(CHANGELOG_MESSAGES, source) ?? diagnosticMessage(source) ?? translatedError(source) ?? source;
 }
 
 /** 模板内容是固定文案，插值是不可翻译的玩家内容或数值。 */
@@ -114,7 +120,7 @@ export function displayResourceLabel(resource: Parameters<typeof originalResourc
 
 /** 控件自动导览使用原始文案标识；从不用于改写玩家数据。 */
 const sourcePhrases = new Map<string, string[]>();
-for (const [source, translated] of Object.entries({ ...UI_MESSAGES, ...TOUR_MESSAGES, ...CONTROL_MESSAGES, ...POWER_MESSAGES, ...FLOW_MESSAGES, ...FLOW_EXTRA_MESSAGES, ...RAW_MESSAGES, ...CHANGELOG_MESSAGES, ...messages })) {
+for (const [source, translated] of Object.entries({ ...UI_MESSAGES, ...NOTICE_MESSAGES, ...TOUR_MESSAGES, ...CONTROL_MESSAGES, ...POWER_MESSAGES, ...FLOW_MESSAGES, ...FLOW_EXTRA_MESSAGES, ...RAW_MESSAGES, ...CHANGELOG_MESSAGES, ...messages })) {
   const sources = sourcePhrases.get(translated) ?? [];
   sources.push(source);
   sourcePhrases.set(translated, sources);

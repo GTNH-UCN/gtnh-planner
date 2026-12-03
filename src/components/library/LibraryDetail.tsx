@@ -51,8 +51,8 @@ export interface DetailKey {
   active?: boolean;
   /** A number beside the icon: the vote count. */
   count?: number;
-  /** Ask first, in these words, with a Delete and a Cancel under the keys. */
-  confirm?: string;
+  /** 显示时生成确认文案，语言切换不冻结已打开的确认栏。 */
+  confirm?: () => string;
 }
 
 export interface DetailEdit {
@@ -389,7 +389,7 @@ export function LibraryDetail({
           {/* THE QUESTION, in words, when a key asks one. */}
           {confirming ? (
             <div className="flex items-center gap-2 border border-red-900 bg-red-950/50 px-3 py-2 text-[12px] text-red-100">
-              <span className="min-w-0 flex-1">{confirming.confirm}</span>
+              <span className="min-w-0 flex-1">{confirming.confirm?.()}</span>
               <button
                 type="button"
                 onClick={() => {

@@ -41,8 +41,8 @@ export function CountRuleMenu({
       {PIN_RULE_ORDER.map((entry) => (
         <MenuRow
           key={entry}
-          label={PIN_RULE_LABEL[entry]}
-          detail={RULE_DETAIL[entry]}
+          label={tr(PIN_RULE_LABEL[entry])}
+          detail={tr(RULE_DETAIL[entry])}
           checked={entry === rule}
           onClick={() => {
             onClose();

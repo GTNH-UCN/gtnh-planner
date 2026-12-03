@@ -33,6 +33,8 @@ export function powerText(source: string): string {
     [/^(\d+)x (\S+) hatches? suppl(?:ies|y)$/, (count, tier) => `${count} 个 ${tier} 能源仓提供`],
     [/^Won't run at (.+): this recipe needs at least (.+?)( hatches \(amps cannot skip more than one tier\))?\.$/, (tier, min, hatches) => `无法在 ${tier} 运行：此配方至少需要 ${min}${hatches ? " 能源仓，电流不能跨越超过一个等级" : ""}。`],
     [/^Two of these at (.+) EU\/t each: same output, half the power\.$/, (power) => `两台各提供 ${power} EU/t 的机器可保持相同产出，电力减半。`],
+    [/^(.+) K over$/, (heat) => `高出 ${heat} K`],
+    [/^(\d+) \((\d+) perfect\)$/, (steps, perfect) => `${steps} 次超频（其中 ${perfect} 次完美超频）`],
     [/^(.+)% power$/, (amount) => `${amount}% 电力`],
     [/^(\d+) perfect(?:, (\d+) imperfect)?$/, (perfect, imperfect) => `${perfect} 次完美超频${imperfect ? `，${imperfect} 次普通超频` : ""}`],
     [/^(\d+) imperfect$/, (amount) => `${amount} 次普通超频`],

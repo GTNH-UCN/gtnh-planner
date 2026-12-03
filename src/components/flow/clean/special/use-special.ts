@@ -612,7 +612,7 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
     noTimes: true,
     unit: crops === 1 ? "seed" : "seeds",
   });
-  if (!count.pinned) count.title = "How many seeds the plan plants. Machines follow from the seeds.";
+  if (!count.pinned) count.title = tr("How many seeds the plan plants. Machines follow from the seeds.");
 
   const stats = getCropsNhStats(effective);
   const setup =
@@ -736,7 +736,7 @@ export function useCropCardModel(data: RecipeNodeData, selected: boolean): Speci
           label: tierControl.current.label,
           fixed: false,
           title:
-            tierControl.label + ": " + tierControl.current.label + ". Click up, right click down.",
+            trf`${powerLabel(tierControl.label)}: ${powerLabel(tierControl.current.label)}. Click up, right click down.`,
         }
       : undefined,
     sections: placeholder ? [{ section: 0, inputs: [], outputs: [] }] : [section0(base)],

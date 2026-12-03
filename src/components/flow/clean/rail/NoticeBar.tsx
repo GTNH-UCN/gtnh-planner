@@ -18,6 +18,7 @@ import { buildNotices, byUrgency, type BoardNotice, type NoticeSeverity } from "
 import { framesReadably } from "./rail-actions";
 import { SparePopupHost } from "./SparePopup";
 import { RailTipHost } from "./rail-tip";
+import { planNoticeText } from "./plan-notice-text";
 
 /**
  * The notices bar (UI spec section 11): one row each in the mod's anatomy, a
@@ -79,15 +80,15 @@ export function useBoardNotices(): BoardNotice[] {
           {
             id: "conversion",
             severity: "info",
-            text: [conversion.text, ...conversion.details].join(" "),
+            text: [conversion.text, ...conversion.details].map(planNoticeText).join(" "),
             focus: [],
             dismiss: dismissConversion,
           },
         ]
       : [];
     // A flash answers what the player just did, so it stays on top; the rest go most pressing first.
-    return [...(flashed ? [flashed] : []), ...byUrgency([...converted, ...solved])];
-  }, [conversion, dismissConversion, flashed, solved]);
+    return [...(flashed ? [{ ...flashed, text: tr(flashed.text) }] : []), ...byUrgency([...converted, ...solved])];
+  }, [conversion, dismissConversion, flashed, solved, localeRevision]);
 }
 
 export function NoticeRow({

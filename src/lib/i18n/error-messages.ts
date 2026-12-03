@@ -93,9 +93,11 @@ export const ERROR_MESSAGES: Record<string, string> = {
   "NetworkError when attempting to fetch resource.": "无法获取数据，请检查网络后重试。",
 };
 
-/** 只处理已知的状态码模板，未知错误保留原文供排查。 */
+/** 仅识别应用的已知错误模板，插入的名称和未知错误保持原文。 */
 export function translatedError(source: string): string | undefined {
-  if (ERROR_MESSAGES[source]) return ERROR_MESSAGES[source];
+  if (Object.hasOwn(ERROR_MESSAGES, source)) return ERROR_MESSAGES[source];
+  const incompatible = /^No machine runs both (.+) and what (.+) already has\.$/.exec(source);
+  if (incompatible) return `没有机器能同时运行 ${incompatible[1]} 和 ${incompatible[2]} 已有的配方。`;
   const manifest = /^Could not load dataset manifest \((\d+)\)\.$/.exec(source);
   if (manifest) return `无法加载数据集清单（HTTP ${manifest[1]}）。`;
   const query = /^Dataset request failed \((\d+)\)\.$/.exec(source);

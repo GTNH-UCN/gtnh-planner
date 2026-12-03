@@ -430,7 +430,7 @@ export function TaskBox({ task, onClose }: { task: PlanTask; onClose: () => void
               ) : null}
               {gone ? (
                 <p className="tbx-gone" role="status" data-task-link-gone="">
-                  {gone}
+                  {tr(gone)}
                 </p>
               ) : null}
               <p className="tbx-faint tbx-hint">{tr("Add machines from a card's menu.")}</p>
@@ -767,7 +767,7 @@ function placeLines(item: PlanTaskItem): { words: string; parts: string[] } {
   const at = `${place.x} ${place.y} ${place.z}`;
   const parts: string[] = [];
   if (place.label) parts.push(at);
-  parts.push(place.dimName || `Dimension ${place.dim}`);
+  parts.push(place.dimName || trf`Dimension ${place.dim}`);
   return { words: place.label || at, parts };
 }
 
@@ -775,13 +775,13 @@ function machineLines(
   thing: Shown,
   state: LinkState | undefined,
 ): { words: string; parts: string[]; gone: boolean } {
-  const words = thing.item.text || state?.label || "A machine";
+  const words = thing.item.text || state?.label || tr("A machine");
   if (!state) return { words, parts: [], gone: false };
-  if (state.state === "plan") return { words, parts: ["Its plan is gone"], gone: true };
+  if (state.state === "plan") return { words, parts: [tr("Its plan is gone")], gone: true };
   if (state.state === "card")
-    return { words, parts: [`Its card is gone from ${state.planName ?? "its plan"}`], gone: true };
-  if (state.state === "away") return { words, parts: ["On a plan shared with you"], gone: false };
-  return { words, parts: [`On ${state.planName ?? "its plan"}`], gone: false };
+    return { words, parts: [trf`Its card is gone from ${state.planName ?? tr("its plan")}`], gone: true };
+  if (state.state === "away") return { words, parts: [tr("On a plan shared with you")], gone: false };
+  return { words, parts: [trf`On ${state.planName ?? tr("its plan")}`], gone: false };
 }
 
 function ThingRow({
@@ -834,19 +834,19 @@ function ThingRow({
       </span>
     );
   } else if (kind === "picture") {
-    words = "Screenshot";
+    words = tr("Screenshot");
     const ago = agoText(item.picture?.takenAt);
-    parts = ago ? [`Taken ${ago}`] : [];
+    parts = ago ? [trf`Taken ${ago}`] : [];
     picture = <img className="tbx-thumb" src={item.picture!.thumb} alt="" draggable={false} />;
   }
   const tip =
     kind === "machine"
-      ? { action: "Show it on its plan", title: words }
+      ? { action: tr("Show it on its plan"), title: words }
       : kind === "location"
-        ? { action: "Copy where it is", title: words }
+        ? { action: tr("Copy where it is"), title: words }
         : kind === "picture"
-          ? { action: "See it big", title: tr("Screenshot") }
-          : { action: "Change the words", title: words };
+          ? { action: tr("See it big"), title: tr("Screenshot") }
+          : { action: tr("Change the words"), title: words };
   const anchorOf = (event: React.MouseEvent) => ({
     left: event.clientX,
     top: event.clientY,
@@ -1041,7 +1041,7 @@ function PictureView({
   const localeRevision = useLocaleRevision();
 
   const ago = agoText(picture.takenAt);
-  const said = `${ago ? `Taken ${ago}` : "Screenshot"}. The full shot is on the computer that took it`;
+  const said = trf`${ago ? trf`Taken ${ago}` : tr("Screenshot")}. The full shot is on the computer that took it`;
   return (
     <div className="tbp-layer" data-task-picture="" onMouseDown={onClose}>
       <div
@@ -1292,7 +1292,7 @@ function SidePanel({
       )}
       {refused ? (
         <p className="tbx-refused" role="status" data-task-refused="">
-          {refused}
+          {tr(refused)}
         </p>
       ) : null}
     </div>

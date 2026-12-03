@@ -93,7 +93,7 @@ export function machineNameTip(view: CleanCardView, f: CardTipFacts): TipSpec {
     },
   ];
   if (view.count.pinned)
-    tip.push({ label: PIN_RULE_LABEL[view.count.rule], value: `×${view.count.setText}` });
+    tip.push({ label: tr(PIN_RULE_LABEL[view.count.rule]), value: `×${view.count.setText}` });
   if (f.shared) tip.push({ label: tr("Recipes"), value: String(f.recipes) });
   if (view.tier && !f.steam) tip.push({ label: tr("Configured tier"), value: view.tier.label });
   tip.push({ label: tr("Time per operation"), value: seconds(f.seconds) });
@@ -183,7 +183,7 @@ export function countRowsTip(
   const notes: NonNullable<TipSpec["notes"]> = [];
   if (count.pinned) {
     rows.push({ label: tr("Running"), value: times(count.text) });
-    rows.push({ label: PIN_RULE_LABEL[count.rule], value: `×${count.setText}` });
+    rows.push({ label: tr(PIN_RULE_LABEL[count.rule]), value: `×${count.setText}` });
     if (count.rule === "upTo" && count.set !== undefined && count.set > 0) {
       rows.push({
         label: tr("Usage"),
@@ -213,7 +213,7 @@ export function countRowsTip(
     notes.push({ text: tr("The total for all its recipes, which share the machines."), tone: "muted" });
   return {
     id: `${view.nodeId}|count`,
-    title: count.pinned ? `${PIN_RULE_LABEL[count.rule]} ${count.setText}` : tr("Required machines"),
+    title: count.pinned ? `${tr(PIN_RULE_LABEL[count.rule])} ${count.setText}` : tr("Required machines"),
     rows,
     notes,
     actions: [
@@ -229,7 +229,7 @@ export function ruleTip(view: Pick<CleanCardView, "nodeId" | "count">): TipSpec 
   const { count } = view;
   return {
     id: `${view.nodeId}|rule`,
-    title: PIN_RULE_LABEL[count.rule],
+    title: tr(PIN_RULE_LABEL[count.rule]),
     notes: [
       {
         text:
@@ -269,8 +269,8 @@ export function footTip(nodeId: string, foot: CleanFootView): TipSpec {
       : all
         ? f.capacity === 1
           ? tr("Running flat out")
-          : `All ${n(f.capacity)} running`
-        : `${n(f.running)} of ${n(f.capacity)} running`;
+          : trf`All ${n(f.capacity)} running`
+        : trf`${n(f.running)} of ${n(f.capacity)} running`;
   // A ring: what it is short of or backs up with, and that the ring stops itself.
   if (f.loop) {
     const dead = f.loop === "dead";

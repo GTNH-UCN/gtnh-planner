@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { setLocale } from "@/lib/i18n";
 import { beforeEach, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import type { FactoryNode, Recipe, ResourceKind } from "@/lib/model/types";
 import type { RailPort } from "../../node-verdict";
@@ -437,3 +437,40 @@ it("marks a special card in a ring as the plain card is marked", () => {
 // 英文文案断言显式选择英文；默认中文另有覆盖。
 beforeEach(() => setLocale("en-US"));
 afterEach(() => setLocale("zh-CN"));
+
+it("共享配方的移动与移除提示在卡片挂载期间切换语言", () => {
+  const view = baseView();
+  const before = structuredClone(view);
+  const { container } = renderCard(view);
+  const up = container.querySelector('.sp-rk[data-kind="up"]')!;
+  const down = container.querySelector('.sp-rk[data-kind="down"]')!;
+  const off = container.querySelector('.sp-rk[data-kind="off"]')!;
+  expect(up.getAttribute("aria-label")).toBe("Move this recipe up");
+  act(() => setLocale("zh-CN"));
+  expect(up.getAttribute("aria-label")).toBe("上移此配方");
+  expect(down.getAttribute("aria-label")).toBe("下移此配方");
+  expect(off.getAttribute("aria-label")).toBe("从机器移除此配方");
+  expect(JSON.parse(off.getAttribute("data-tip")!).notes[0].text).toBe("对应连线也会移除。");
+  expect(view).toEqual(before);
+  act(() => setLocale("en-US"));
+  expect(up.getAttribute("aria-label")).toBe("Move this recipe up");
+});
+
+it.each([
+  ["custom-rate", "DRAIN ANY", "SUPPLY ANY", "接收任意资源", "提供任意资源"],
+  ["tank", "TAKE CELL/FLUID", "GIVE CELL/FLUID", "接收单元或流体", "提供单元或流体"],
+] as const)("%s 空槽切换显示语言，连接标识保持不变", (kind, take, give, takeZh, giveZh) => {
+  const view: SpecialView = {
+    ...baseView(), kind, amps: undefined, tier: undefined, power: undefined,
+    sections: [{ section: 0, inputs: [], outputs: [] }],
+    sockets: { take, give, takeHandle: "input:item:custom-any", giveHandle: "output:item:custom-any" },
+  };
+  const { container } = renderCard(view);
+  act(() => setLocale("zh-CN"));
+  const sockets = [...container.querySelectorAll(".sp-socket")];
+  expect(sockets.map(el => el.querySelector(".sp-socket-word")?.textContent)).toEqual([takeZh, giveZh]);
+  expect(sockets.map(el => el.querySelector(".sp-socket-hint")?.textContent)).toEqual(["连接产出端", "连接消耗端"]);
+  expect(sockets.map(el => el.getAttribute("data-resource-handle-id"))).toEqual(["input:item:custom-any", "output:item:custom-any"]);
+  act(() => setLocale("en-US"));
+  expect(sockets.map(el => el.querySelector(".sp-socket-word")?.textContent)).toEqual([take, give]);
+});

@@ -145,7 +145,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
       await navigator.clipboard.writeText(text);
       setLayoutNote(`Layout copied: ${text.length} characters.`);
     } catch {
-      window.prompt("Copy this layout string:", text);
+      window.prompt(tr("Copy this layout string:"), text);
       setLayoutNote(undefined);
     }
   };
@@ -154,7 +154,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      text = window.prompt("Paste a layout string:");
+      text = window.prompt(tr("Paste a layout string:"));
     }
     if (!text) return;
     const state = useFactoryStore.getState();
@@ -568,7 +568,7 @@ export function DevMenu({ onClose }: { onClose: () => void }) {
               >
                 {"" + tr("Paste layout") + " "}</button>
             </div>
-            {layoutNote ? <p className="mt-2 text-xs text-fg-muted">{layoutNote}</p> : null}
+            {layoutNote ? <p className="mt-2 text-xs text-fg-muted">{tr(layoutNote)}</p> : null}
           </div>
 
           <div className="mt-2 rounded border border-line px-3 py-2.5">

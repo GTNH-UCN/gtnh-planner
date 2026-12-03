@@ -79,6 +79,32 @@ describe("the screenshot box", () => {
     expect(asked[1].cardDetail).toBe("glance");
   });
 
+  it.each([
+    ["The board could not be captured.", "无法截取画布。"],
+    ["Renderer failed: canvas 42", "Renderer failed: canvas 42"],
+  ])("截图错误显示时翻译，未知错误保留原文：%s", async (error, chinese) => {
+    window.removeEventListener(FLOW_IMAGE_EXPORT_EVENT, onExport);
+    const failExport = vi.fn((event: Event) => {
+      const { requestId } = (event as CustomEvent<{ requestId: string }>).detail;
+      queueMicrotask(() => window.dispatchEvent(new CustomEvent(FLOW_IMAGE_EXPORT_COMPLETE_EVENT, {
+        detail: { requestId, error },
+      })));
+    });
+    window.addEventListener(FLOW_IMAGE_EXPORT_EVENT, failExport);
+    try {
+      render(<ModScreenshot onClose={vi.fn()} />);
+      await waitFor(() => expect(screen.getByText(error)).toBeTruthy(), { timeout: 3000 });
+      const attempts = failExport.mock.calls.length;
+      act(() => setLocale("zh-CN"));
+      expect(screen.getByText(chinese)).toBeTruthy();
+      act(() => setLocale("en-US"));
+      expect(screen.getByText(error)).toBeTruthy();
+      expect(failExport).toHaveBeenCalledTimes(attempts);
+    } finally {
+      window.removeEventListener(FLOW_IMAGE_EXPORT_EVENT, failExport);
+    }
+  });
+
   it("Copy and Save wait for the picture, and Escape closes the box", async () => {
     const onClose = vi.fn();
     render(<ModScreenshot onClose={onClose} />);

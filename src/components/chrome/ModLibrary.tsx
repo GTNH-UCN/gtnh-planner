@@ -375,10 +375,10 @@ function PlanTile({
   const drawers = design.stats?.drawers;
   const tasks = design.stats?.tasks ?? 0;
   const size = design.taskBoard
-    ? `${tasks} ${tasks === 1 ? "task" : "tasks"}`
+    ? tasks === 1 ? tr("1 task") : trf`${tasks} tasks`
     : cards === undefined
       ? undefined
-      : `${cards} ${cards === 1 ? "card" : "cards"}${drawers === undefined ? "" : ` · ${drawers} ${drawers === 1 ? "drawer" : "drawers"}`}`;
+      : `${cards === 1 ? trf`${cards} card` : trf`${cards} cards`}${drawers === undefined ? "" : ` · ${drawers === 1 ? trf`${drawers} drawer` : trf`${drawers} drawers`}`}`;
   const drawable = Boolean(design.icon && (design.icon.iconPath || design.icon.iconAtlas || design.icon.kind === "fluid"));
   return (
     <div

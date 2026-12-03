@@ -2,16 +2,17 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
+import { enrichPassiveProductionRecipe } from "@/lib/model/passive-production";
 import { createCustomRatePlaceholderRecipe } from "@/lib/model/custom-rate";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
 import { useFactoryStore } from "@/store/factory-store";
 import type { RecipeNodeData } from "../../RecipeNode";
-import { useHolderCardModel, usePowerCardModel, type SpecialModel } from "./use-special";
+import { useCropCardModel, useHolderCardModel, usePowerCardModel, type SpecialModel } from "./use-special";
 
 vi.mock("../clean-model", async original => ({
   ...await original<typeof import("../clean-model")>(),
   useCleanCardModel: () => ({
-    view: { name: "Generator", inputs: [], outputs: [] }, actions: {}, context: { handleIds: [] },
+    view: { name: "Generator", inputs: [], outputs: [], chips: [], stripHeight: 0 }, actions: {}, context: { handleIds: [] },
   }),
 }));
 vi.mock("../../machine-icons", () => ({ useRecipeMapIcons: () => new Map() }));
@@ -97,4 +98,28 @@ it.each(["supply", "request"] as const)("自定义速率 %s 的翻译不改变�
   expect(setCustomRateConfig).not.toHaveBeenCalled();
   act(() => row().flip?.());
   expect(setCustomRateConfig).toHaveBeenCalledWith("custom-node", { mode: mode === "supply" ? "request" : "supply" });
+});
+
+it("作物数量和等级提示随语言切换，不改种植参数", () => {
+  const recipe = enrichPassiveProductionRecipe({
+    id: "crop", name: "Crop Farm: 玩家作物", machineType: "Crop Farm", minimumTier: "NONE",
+    durationTicks: 3328, eut: 0,
+    inputs: [{ kind: "item", id: "factoryflow:cropsnh_seed:argentia", amount: 1, consumed: false, displayName: "玩家种子" }],
+    outputs: [{ kind: "item", id: "leaf", amount: 2.29, displayName: "玩家叶片" }],
+    metadata: { cropsNh: { tier: 7, growthPoints: 1400, dropChance: 0.6983373, growthCycleTicks: 256,
+      growthMultiplier: 1, drops: [{ id: "leaf", stackSize: 1, weight: 10000 }] } },
+    source: { recipeMap: "Crop Farm" },
+  });
+  const projectNode: FactoryNode = { id: "crop-node", recipeId: recipe.id, machineCount: 1,
+    parallel: 1, overclockTier: "LV", enabled: true, position: { x: 0, y: 0 } };
+  const data = { recipe, projectNode } as RecipeNodeData;
+  const before = structuredClone(data);
+  const { result } = renderHook(() => useCropCardModel(data, false));
+  expect(result.current.view.count?.title).toBe("计划种植的种子数量，所需机器数量据此计算。");
+  expect(result.current.view.tier?.title).toContain("左键升一级，右键降一级。");
+  expect(result.current.view.tier?.title).not.toContain("Manager");
+  act(() => setLocale("en-US"));
+  expect(result.current.view.count?.title).toBe("How many seeds the plan plants. Machines follow from the seeds.");
+  expect(result.current.view.tier?.title).toContain(". Click up, right click down.");
+  expect(data).toEqual(before);
 });

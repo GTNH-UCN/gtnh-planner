@@ -1,4 +1,4 @@
-import { tr, trf } from "@/lib/i18n";
+import { machineName, resourceName, tr, trf } from "@/lib/i18n";
 import { formatCompact } from "@/lib/model/resources";
 import { getStorageRoles } from "@/lib/model/storage-role";
 import type { FactoryProject, ResourceKind, ThroughputResult } from "@/lib/model/types";
@@ -95,6 +95,19 @@ export function buildNotices(
   const out: BoardNotice[] = [];
   const nodeIds = new Set(project.nodes.map((n) => n.id));
   const storages = project.storages ?? [];
+  const recipeOf = new Map(project.recipes.map((r) => [r.id, r]));
+  const recipeForCard = (id: string) => {
+    const node = project.nodes.find((n) => n.id === splitResultNodeId(id).cardId);
+    return recipeOf.get(node?.recipeId ?? "");
+  };
+  const cardName = (id: string): string => {
+    const recipe = recipeForCard(id);
+    return recipe ? machineName(recipe) : tr("machine");
+  };
+  const drawerName = (id: string, fallback: string): string => {
+    const storage = storages.find((s) => s.id === id);
+    return storage ? resourceName(storage) : fallback;
+  };
   const known = new Set([...nodeIds, ...storages.map((s) => s.id)]);
   const idsIn = (note: Note): string[] => {
     const ids: string[] = [];
@@ -127,12 +140,6 @@ export function buildNotices(
     }
   }
 
-  const recipeOf = new Map(project.recipes.map((r) => [r.id, r]));
-  const cardName = (id: string): string => {
-    const node = project.nodes.find((n) => n.id === id);
-    return recipeOf.get(node?.recipeId ?? "")?.machineType ?? "machine";
-  };
-
   // Old Build's rings: a dead loop's cards starve each other, a clog lock's clog each other on a surplus. Alarms: tagged,
   // in the ring's tone, blinking, right under a failed solve. Show me frames the ring's cards.
   for (const loop of extras.loops ?? []) {
@@ -163,7 +170,7 @@ export function buildNotices(
     for (const id of s.limitingDrawers) {
       const other = storages.find((o) => o.id === id);
       parts.push(
-        trf`The ${other?.displayName ?? other?.resourceId ?? tr("other")} drawer's rate holds it back.`,
+        trf`The ${other ? resourceName(other) : tr("other")} drawer's rate holds it back.`,
       );
     }
     return parts.length > 0 ? ` ${parts.join(" ")}` : "";
@@ -187,7 +194,7 @@ export function buildNotices(
       unmet.find((s) => s.resourceId === label);
     const supply = storage ? roles.get(storage.id) === "source" : false;
     const kind: ResourceKind = storage?.kind ?? "item";
-    const who = `The ${label} ${supply ? "supply" : "drawer"}`;
+    const name = storage ? resourceName(storage) : label;
     const target = rate(asked, kind);
     const reach = rate(reached, kind);
     const shortfall = storage
@@ -195,10 +202,20 @@ export function buildNotices(
       : undefined;
     const holders = shortfall ? holdersOf(shortfall) : "";
     const sentence = shortfall
-      ? `The ${label} ${supply ? "supply" : "drawer"} gets ${reach} of ${target}.${holders}`
+      ? (supply
+          ? trf`The ${name} supply gets ${reach} of ${target}.`
+          : trf`The ${name} drawer gets ${reach} of ${target}.`) + holders
       : reached > asked
-        ? `${who} allows at most ${target}, but the plan ${supply ? "needs" : "makes"} ${reach}`
-        : `${who} ${supply ? "should give" : "wants"} ${rule === "exact" ? "exactly " : ""}${target}, but the plan can only ${supply ? "use" : "make"} ${reach}`;
+        ? supply
+          ? trf`The ${name} supply allows at most ${target}, but the plan needs ${reach}`
+          : trf`The ${name} drawer allows at most ${target}, but the plan makes ${reach}`
+        : rule === "exact"
+          ? supply
+            ? trf`The ${name} supply should give exactly ${target}, but the plan can only use ${reach}`
+            : trf`The ${name} drawer wants exactly ${target}, but the plan can only make ${reach}`
+          : supply
+            ? trf`The ${name} supply should give ${target}, but the plan can only use ${reach}`
+            : trf`The ${name} drawer wants ${target}, but the plan can only make ${reach}`;
     out.push({
       id: `unmet:${storage?.id ?? label}`,
       severity: "warn",
@@ -210,25 +227,28 @@ export function buildNotices(
   for (const note of extras.notes) {
     if (note.message === "OVERSHOOTS_TARGET") {
       const kind: ResourceKind = "item";
+      const cardId = text(note.args[4]);
       const machine = text(note.args[0]);
+      const output = recipeForCard(cardId)?.outputs.find((r) => (r.displayName ?? r.id) === text(note.args[1]));
+      const resource = output ? resourceName(output) : text(note.args[1]);
       out.push({
         id: `overshoot:${text(note.args[4])}:${text(note.args[1])}`,
         severity: "warn",
-        text: trf`The ${machine} makes ${rate(num(note.args[2]), kind)} of ${text(note.args[1])}, more than its ${rate(num(note.args[3]), kind)} target, because another of its outputs needs more`,
+        text: trf`The ${machine} makes ${rate(num(note.args[2]), kind)} of ${resource}, more than its ${rate(num(note.args[3]), kind)} target, because another of its outputs needs more`,
         focus: idsIn(note),
       });
     } else if (note.message === "DRAWER_NOT_CONNECTED") {
       out.push({
         id: `unwired:${text(note.args[1])}`,
         severity: "warn",
-        text: trf`The ${text(note.args[0])} drawer has a rate, but nothing is wired to it`,
+        text: trf`The ${drawerName(text(note.args[1]), text(note.args[0]))} drawer has a rate, but nothing is wired to it`,
         focus: idsIn(note),
       });
     } else if (note.message === "DRAWER_WIRED_IGNORED") {
       out.push({
         id: `ignored:${text(note.args[1])}`,
         severity: "warn",
-        text: trf`The ${text(note.args[0])} drawer's rate does nothing: the ports it's on are wired`,
+        text: trf`The ${drawerName(text(note.args[1]), text(note.args[0]))} drawer's rate does nothing: the ports it's on are wired`,
         focus: idsIn(note),
       });
     } else if (

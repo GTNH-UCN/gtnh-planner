@@ -347,7 +347,7 @@ export function LibraryPage() {
       setCopiedId(design.id);
       window.setTimeout(() => setCopiedId((c) => (c === design.id ? undefined : c)), 1500);
     } catch {
-      window.prompt("Copy this link:", url);
+      window.prompt(tr("Copy this link:"), url);
     }
   };
   const setPostVisibility = async (design: DesignSummary, isPublic: boolean) => {
@@ -406,7 +406,7 @@ export function LibraryPage() {
               onChange={(event) => {
                 const value = event.target.value;
                 if (value === "new") {
-                  const name = window.prompt("Name the collection");
+                  const name = window.prompt(tr("Name the collection"));
                   if (name?.trim()) {
                     void createFolder(name).then((folder) =>
                       setLibraryView({ kind: "folder", folderId: folder.id }),
@@ -626,9 +626,9 @@ export function LibraryPage() {
                     {
                       label: tr("Delete this design"),
                       icon: "delete" as const,
-                      confirm: detailPost
-                        ? `Delete "${detailDesign.name}"? Its post comes down with it. This cannot be undone.`
-                        : `Delete "${detailDesign.name}" from Plans? This cannot be undone.`,
+                      confirm: () => detailPost
+                        ? trf`Delete "${detailDesign.name}"? Its post comes down with it. This cannot be undone.`
+                        : trf`Delete "${detailDesign.name}" from Plans? This cannot be undone.`,
                       onClick: () => {
                         setDetailId(undefined);
                         void deleteDesign(detailDesign.id);
@@ -873,7 +873,7 @@ export function LibraryPage() {
           ) : null}
           <ArmedMenuItem
             label={tr("Delete")}
-            armedLabel={menuPost ? "Confirm delete (the post comes down too)" : "Confirm delete"}
+            armedLabel={menuPost ? tr("Confirm delete (the post comes down too)") : tr("Confirm delete")}
             armed={armed?.id === menuDesign.id && armed.what === "delete"}
             onArm={() => setArmed({ id: menuDesign.id, what: "delete" })}
             onFire={() => {
@@ -930,7 +930,7 @@ export function LibraryPage() {
           />
           <ArmedMenuItem
             label={tr("Delete collection")}
-            armedLabel="Confirm delete (designs stay)"
+            armedLabel={tr("Confirm delete (designs stay)")}
             armed={armed?.id === menuFolder.id && armed.what === "delete"}
             onArm={() => setArmed({ id: menuFolder.id, what: "delete" })}
             onFire={() => {

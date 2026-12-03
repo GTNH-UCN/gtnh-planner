@@ -120,12 +120,12 @@ function SectionRule({
       data-wheel-value=""
       data-kind={kind}
       data-disabled={enabled ? undefined : ""}
-      aria-label={label} data-ui-label={label}
+      aria-label={tr(label)} data-ui-label={label}
       aria-disabled={!enabled}
       {...tipAttrs({
         id: `${view.nodeId}|rule|${section.section}|${kind}`,
-        title: label,
-        notes: note ? [{ text: note, tone: "muted" }] : [],
+        title: tr(label),
+        notes: note ? [{ text: tr(note), tone: "muted" }] : [],
       })}
       onClick={(event) => {
         glyph(event);
@@ -194,7 +194,7 @@ function Sockets({ view }: { view: SpecialView }) {
       data-resource-handle-id={handle}
       {...tipAttrs({
         id: `${view.nodeId}|socket|${side}`,
-        title: label,
+        title: tr(label),
         notes: [
           {
             text:
@@ -206,8 +206,8 @@ function Sockets({ view }: { view: SpecialView }) {
         ],
       })}
     >
-      <span className="sp-socket-word">{label}</span>
-      <span className="sp-socket-hint">{hint}</span>
+      <span className="sp-socket-word">{tr(label)}</span>
+      <span className="sp-socket-hint">{tr(hint)}</span>
       <Handle
         id={handle}
         type={side === "input" ? "target" : "source"}
@@ -215,7 +215,7 @@ function Sockets({ view }: { view: SpecialView }) {
         data-resource-handle="true"
         data-resource-node-id={view.nodeId}
         data-resource-handle-id={handle}
-        aria-label={label} data-ui-label={label}
+        aria-label={tr(label)} data-ui-label={label}
         className="resource-slot-handle nodrag !absolute !left-0 !right-auto !top-0 !z-30 !h-full !w-full !min-w-0 !translate-x-0 !translate-y-0 !rounded-none !border-0 !bg-transparent !opacity-0 cursor-crosshair"
       />
     </div>

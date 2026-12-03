@@ -1,5 +1,7 @@
 /** 内置发电设备的固定界面说明；燃料身份仍由原始数据表决定。 */
 export const POWER_MESSAGES: Record<string, string> = Object.fromEntries(`
+max parallels	最大并行
+{0} supplied; {1} at {2}	已供电 {0}；{1}需 {2}
 Time / recipe	单次耗时
 Recipes / second	每秒配方次数
 EU / recipe	单次耗能

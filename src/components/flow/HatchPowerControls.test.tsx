@@ -5,10 +5,10 @@ import { setLocale } from "@/lib/i18n";
 // 此组交互断言核对既有英文文案。
 beforeEach(() => setLocale("en-US"));
 afterEach(() => setLocale("zh-CN"));
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import type { FactoryNode, Recipe } from "@/lib/model/types";
-import { HatchPowerControls } from "./HatchPowerControls";
+import { HatchPowerControls, PowerReadout } from "./HatchPowerControls";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => true }));
 const recipe: Recipe = { id: "lcr", name: "Reaction", machineType: "Large Chemical Reactor",
@@ -63,4 +63,21 @@ it("does not open or edit a locked machine", () => {
   fireEvent.click(screen.getByRole("button", { name: "Hatch amps" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(changed).not.toHaveBeenCalled();
+});
+
+it("电力刻度和辅助说明在已打开面板中切换语言，不改变功率输入", () => {
+  const before = structuredClone(initial);
+  const { container } = render(<PowerReadout recipe={recipe} node={initial} mode="build" />);
+  const caption = (kind: string) => container.querySelector(`[data-power-scale-label="${kind}"]`)?.textContent;
+  expect(caption("supplied")).toContain("supplied");
+  expect(caption("draw")).toContain("draw");
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toContain(" supplied;");
+  act(() => setLocale("zh-CN"));
+  expect(caption("supplied")).toContain("供电");
+  expect(caption("draw")).toContain("功耗");
+  expect(caption("threshold")).toMatch(/下一档|最大并行/);
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toMatch(/^已供电 .*；.*需 /);
+  expect(initial).toEqual(before);
+  act(() => setLocale("en-US"));
+  expect(caption("supplied")).toContain("supplied");
 });
