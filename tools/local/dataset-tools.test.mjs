@@ -608,6 +608,20 @@ describe("isolated dataset build and repair", () => {
 });
 
 describe("validated packaging", () => {
+  it.skipIf(process.platform === "win32")("rejects a parent-directory alias into the dataset before validation or writes", async () => {
+    const root = path.join(folder, `alias-root-${ordinal++}`);
+    const version = path.join(root, "version");
+    await fs.mkdir(version, { recursive: true });
+    const source = path.join(version, "recipes.json.gz");
+    await fs.writeFile(source, "original source", "utf8");
+    const alias = path.join(folder, `archive-alias-${ordinal++}`);
+    await fs.symlink(version, alias, "dir");
+    await expect(packDataset(root, path.join(alias, "recipes.json.gz")))
+      .rejects.toThrow("Archive must be outside the dataset root.");
+    expect(await fs.readFile(source, "utf8")).toBe("original source");
+    expect(await fs.readdir(version)).toEqual(["recipes.json.gz"]);
+  });
+
   it.skipIf(process.platform === "win32").each([0, 17])(
     "drains archive listings beyond 1 MiB and checks tar exit status (%s)",
     async (status) => {

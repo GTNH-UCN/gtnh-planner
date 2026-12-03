@@ -67,7 +67,8 @@ node tools/local/pack-dataset.mjs ./scratch/rebuild/gtnh ./scratch/gtnh-dataset.
 
 PowerShell 对应 `pack-dataset.ps1 -DatasetRoot <gtnh目录> -ArchivePath <归档路径>`。
 打包前检查所有 manifest 版本、正文、索引、分片、图标与校验值，只包含清单引用的版本。
-归档必须放在数据集根目录之外；需要系统 `tar`。验证或 tar 失败保留既有归档，成功后才替换。
+归档必须放在数据集实际根目录之外，父目录必须已存在；父目录符号链接不能绕过此检查。
+需要系统 `tar`。验证或 tar 失败保留既有归档，成功后才替换。
 不会在用户主目录生成临时 spotcheck 脚本。
 
 回归验证：

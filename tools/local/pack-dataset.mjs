@@ -1,4 +1,4 @@
-import { lstat, readFile, rename, rm } from "node:fs/promises";
+import { lstat, readFile, realpath, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -25,10 +25,16 @@ function runTar(args) {
 }
 
 export async function packDataset(datasetRoot, archivePath) {
-  const root = path.resolve(datasetRoot);
-  const archive = path.resolve(archivePath);
-  await regularPath(root, true);
-  if (archive === root || archive.startsWith(`${root}${path.sep}`))
+  const requestedRoot = path.resolve(datasetRoot);
+  const requestedArchive = path.resolve(archivePath);
+  await regularPath(requestedRoot, true);
+  const root = await realpath(requestedRoot);
+  // 父目录别名可能把词法上的外部目标指回数据集；后续写入只使用解析后的真实路径。
+  const archive = path.join(await realpath(path.dirname(requestedArchive)), path.basename(requestedArchive));
+  const relativeArchive = path.relative(root, archive);
+  if (relativeArchive === "" || (
+    !path.isAbsolute(relativeArchive) && relativeArchive !== ".." && !relativeArchive.startsWith(`..${path.sep}`)
+  ))
     throw new Error("Archive must be outside the dataset root.");
   try {
     if ((await lstat(archive)).isSymbolicLink())
