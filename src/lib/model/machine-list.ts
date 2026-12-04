@@ -156,7 +156,8 @@ export function buildMachineList(
     // which the list must not read as a voltage.
     const powerSetting = recipe.power ? node.machineConfigTiers?.tier : undefined;
     const powerTier = isVoltageTierName(powerSetting) ? powerSetting : undefined;
-    const tier = report?.tier ?? cropTier ?? powerTier;
+    // 收割机等级来自作物配置，普通电力报告的占位等级不能替代真实机器等级。
+    const tier = cropTier ?? report?.tier ?? powerTier;
     entries.push({
       nodeId: node.id,
       label: handler.label,

@@ -3,6 +3,7 @@ import { buildMachineList, formatMachineListCount } from "./machine-list";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "./types";
 import { calculateThroughput } from "@/lib/solver/throughput";
 import { closeBoundaries } from "@/lib/solver/close-boundaries";
+import { enrichPassiveProductionRecipe } from "./passive-production";
 
 const light: Recipe = {
   id: "light",
@@ -158,6 +159,24 @@ describe("the machine list follows each board card", () => {
 });
 
 describe("power card tiers in the machine list", () => {
+  it("作物清单展示收割机等级，避免普通电力报告的 LV 覆盖 HV", () => {
+    const crop = enrichPassiveProductionRecipe({
+      ...light, id: "crop", machineType: "Crop Farm", minimumTier: "NONE", eut: 0,
+      source: { recipeMap: "Crop Farm" },
+      metadata: { cropsNh: { tier: 1, growthPoints: 100, dropChance: 1,
+        growthCycleTicks: 256, drops: [{ id: "plate", stackSize: 1, weight: 10000 }] } },
+    });
+    const p = project();
+    p.recipes = [crop];
+    p.nodes = [{ ...p.nodes[0]!, recipeId: crop.id, machineHandlerId: "crop-manager",
+      machineCount: 100, machineConfigTiers: { cropManagerTier: "3" } }];
+    const before = structuredClone(p);
+    const lines = buildMachineList(p, calculateThroughput(p));
+    expect(lines[0]?.tier).toBe("HV");
+    expect(p).toEqual(before);
+    expect(p.nodes[0]?.overclockTier).toBe("LV");
+  });
+
   it("never reads a heat exchanger's pipe tier as a voltage", async () => {
     // Player crash report, 2026-09-25: an LHE stores `tier: "1"` (its pipe
     // tier), and the MACHINES panel looked "1" up in the voltage colours.
