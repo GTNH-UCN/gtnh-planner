@@ -485,7 +485,7 @@ export function cardPicture(
   machineIcons: ReturnType<typeof useMachineHandlerIconEntries>,
   mapIcons: ReturnType<typeof useRecipeMapIcons>,
 ) {
-  const pictureTier = (face.tierControl?.current ?? projectNode.overclockTier) as string;
+  const pictureTier = face.tierControl?.current ?? machinePictureTier(recipe, projectNode, face.selectedMachineHandler.id);
   // A bee or crop map's icon is a specimen (the first species exported), not a machine: every bee card wore the
   // Uranium bee and took its name. Those cards fall back to the housing or harvester's own name instead.
   const recipeMapIcon =

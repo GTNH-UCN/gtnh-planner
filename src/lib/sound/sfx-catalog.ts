@@ -43,4 +43,3 @@ export function sfxUrl(name: SfxName, take: number): string {
   const dot = name.indexOf(".");
   return `/sounds/${name.slice(0, dot)}/${name.slice(dot + 1)}${take}.ogg`;
 }
-
