@@ -241,13 +241,14 @@ export function RecipeSearchOverlay({
 
   const machineIconEntries = useMachineHandlerIconEntries();
   const recipeMapIcons = useRecipeMapIcons();
-  const machinePinIcon = machinePin
-    ? (machineIconAtTier(
+  const machinePinOwnIcon = machinePin
+    ? machineIconAtTier(
         machinePin.handlerId ? machineIconEntries.get(machinePin.handlerId) : undefined,
         machinePin.tier,
-      ) ?? (machinePin.recipeMaps[0] ? recipeMapIcons.get(machinePin.recipeMaps[0]) : undefined))
+      )
     : undefined;
-  const pinnedMachineName = machinePin ? machineName({ machineType: machinePin.label }) : "";
+  const machinePinIcon = machinePinOwnIcon ?? (machinePin?.recipeMaps[0] ? recipeMapIcons.get(machinePin.recipeMaps[0]) : undefined);
+  const pinnedMachineName = machinePin ? machineName({ machineType: machinePinOwnIcon ? resourceName(machinePinOwnIcon) : machinePin.label }) : "";
   const panelRef = useRef<HTMLElement>(null);
   const layout = useRecipeSearchViewport();
   // A phone (or any window the app calls compact) gets the search FULL

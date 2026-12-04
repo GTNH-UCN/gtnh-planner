@@ -1,6 +1,6 @@
 "use client";
 
-import { machineName, tr, trf } from "@/lib/i18n";
+import { machineName, resourceName, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +12,7 @@ import { getFusionMachine, getFusionStats } from "@/lib/machines/fusion";
 import { getOverclockedRecipeStats } from "@/lib/solver/overclock";
 import { applyMachineHandlerToRecipe, formatRate, isSteamMachineHandler } from "@/lib/model";
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
-import type { MachineHandlerIcon } from "./machine-icons";
+import { machineIconAtTier, machinePictureTier, useMachineHandlerIconEntries, type MachineHandlerIcon } from "./machine-icons";
 import type { RecipeTwin } from "@/lib/datasets/recipe-twins";
 
 /**
@@ -222,6 +222,7 @@ export function MachineMenu({
   title?: string;
 }) {
   const localeRevision = useLocaleRevision();
+  const machineEntries = useMachineHandlerIconEntries();
 
   const rootRef = useRef<HTMLDivElement>(null);
   // The menu PORTALS to the body, like the crop and hatch menus: inside the
@@ -345,7 +346,10 @@ export function MachineMenu({
       </div>
       {rows.map(({ handler, stats, power }) => {
         const active = handler.id === selectedId;
-        const icon = iconsById.get(handler.id);
+        const icon = machineIconAtTier(machineEntries.get(handler.id), machinePictureTier(recipe, node, handler.id)) ?? iconsById.get(handler.id);
+        const name = icon
+          ? machineName({ machineType: resourceName(icon) })
+          : machineName({ machineType: handler.machineType, machineDisplayName: handler.label });
         return (
           <button
             key={handler.id}
@@ -377,7 +381,7 @@ export function MachineMenu({
                 />
               ) : null}
             </span>
-            <span title={machineName({ machineType: handler.machineType, machineDisplayName: handler.label })} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{machineName({ machineType: handler.machineType, machineDisplayName: handler.label })}</span>
+            <span title={name} style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined} className={getFusionMachine(handler.machineType) ? "min-w-0 whitespace-normal" : "min-w-0 truncate"}>{name}</span>
             {figures ? <DurationFigure seconds={stats.seconds} /> : <span />}
             {figures ? <Figure value={power.value} unit={power.unit} dim={power.unit === ""} /> : <span />}
           </button>
@@ -393,7 +397,11 @@ export function MachineMenu({
           <div className="mx-3 mt-1.5 border-t-2 border-[var(--mc-33)] pt-2 text-[13px] uppercase tracking-wide text-[var(--mc-ink-muted)]">
             {"" + tr("Other recipes that take and make the same items") + " "}</div>
           {twinRows.map(({ twin, stats, power }) => {
-              const icon = iconsById.get(twin.handler.id) ?? mapIcons?.get(twin.recipe.recipeMap);
+              const ownIcon = machineIconAtTier(machineEntries.get(twin.handler.id), machinePictureTier(twin.recipe, node, twin.handler.id)) ?? iconsById.get(twin.handler.id);
+              const icon = ownIcon ?? mapIcons?.get(twin.recipe.recipeMap);
+              const name = ownIcon
+                ? machineName({ machineType: resourceName(ownIcon) })
+                : machineName({ machineType: twin.handler.machineType, machineDisplayName: twin.handler.label });
               const showMap = twin.recipe.recipeMap !== twin.handler.label;
               return (
                 <button
@@ -423,7 +431,7 @@ export function MachineMenu({
                     ) : null}
                   </span>
                   <span className="min-w-0 truncate" style={narrow ? { gridColumn: "2 / 4", whiteSpace: "normal", overflowWrap: "anywhere" } : undefined}>
-                    {machineName({ machineType: twin.handler.machineType, machineDisplayName: twin.handler.label })}
+                    {name}
                     {showMap ? (
                       <span className="ml-2 text-[13px] text-[var(--mc-ink-muted)]">{twin.recipe.recipeMap}</span>
                     ) : null}

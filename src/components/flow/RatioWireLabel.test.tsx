@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useFactoryStore } from "@/store/factory-store";
 import { getProjectRatioBranches } from "@/lib/model/storage-ratios";
 import { RatioSetupOutput, RatioWireLabel } from "./RatioWireLabel";
+import { RatioSplitPreview } from "./RatioSplitPreview";
 
 const initial = useFactoryStore.getState();
 
@@ -80,6 +81,47 @@ it("localizes fixed percentage directions in Chinese", () => {
   show();
   expect(screen.getByRole("spinbutton", { name: "流入的百分比" })).toBeTruthy();
   expect(screen.getByRole("spinbutton", { name: "流出的百分比" })).toBeTruthy();
+});
+
+it("比例预览按机器电压等级显示双语名称，切换语言不改工程或求解结果", () => {
+  const state = useFactoryStore.getState();
+  const handler = { id: "machine:test:centrifuge", label: "离心机", machineType: "test:centrifuge", minimumTier: "LV" };
+  const recipe = {
+    id: "machine-recipe", name: "原始配方名", machineType: "test:centrifuge", minimumTier: "LV",
+    durationTicks: 20, eut: 0, inputs: [], outputs: [], machineHandlers: [handler],
+  };
+  useFactoryStore.setState({
+    project: { ...state.project, recipes: [recipe], nodes: [{
+      id: "machine", recipeId: recipe.id, machineHandlerId: handler.id, overclockTier: "HV",
+      machineCount: 1, parallel: 1, enabled: true, position: { x: 0, y: 0 },
+    }], edges: [...state.project.edges, {
+      id: "machine-wire", source: "a", target: "machine", resourceKind: "item", resourceId: "iron",
+    }] },
+    dataset: {
+      schemaVersion: 1, datasetVersionId: "ratio-names", gtnhVersion: "test", generatedAt: "test",
+      sourceInfo: { sourceId: "unknown", generatedAt: "test" },
+      resources: [], recipes: [], oreDictionary: {}, recipeMaps: [],
+      machineHandlerIcons: [{ familyId: handler.id, resource: {
+        kind: "item", id: "test:centrifuge-lv", displayName: "基础离心机",
+        localizedNames: { "zh-CN": "基础离心机", "en-US": "Basic Centrifuge" },
+      }, tiers: [{ tier: "HV", resource: {
+        kind: "item", id: "test:centrifuge-hv", displayName: "高级离心机 II",
+        localizedNames: { "zh-CN": "高级离心机 II", "en-US": "Advanced Centrifuge II" },
+      } }] }],
+    },
+  });
+  const { project, lastResult } = useFactoryStore.getState();
+  render(<RatioSplitPreview edgeId="wire" side="output" locked={false} />);
+  expect(screen.getByText("Advanced Centrifuge II")).toBeTruthy();
+  expect(screen.queryByText("Basic Centrifuge")).toBeNull();
+  act(() => setLocale("zh-CN"));
+  expect(screen.getByText("高级离心机 II")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "流入" }).textContent).not.toContain("Source");
+  act(() => setLocale("en-US"));
+  expect(screen.getByText("Advanced Centrifuge II")).toBeTruthy();
+  expect(useFactoryStore.getState().project).toBe(project);
+  expect(useFactoryStore.getState().lastResult).toBe(lastResult);
+  expect(project.recipes[0]?.machineHandlers?.[0]?.label).toBe("离心机");
 });
 
 it("previews the full split on hover and keeps every percentage live while scrolling", async () => {

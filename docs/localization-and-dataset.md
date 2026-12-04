@@ -26,6 +26,8 @@
 此前标准化从英文名称推断机器家族与等级，中文机器因此可能丢失；同名聚变机器也可能相互覆盖。
 新管线按导出身份分组：单方块使用配方图标识与 `sourceClass`，多方块使用注册名和元数据值。
 显示名与 canonical `machineType` 分离，等级来自可核验身份映射；无法确认的机器参数不猜造。
+身份表中的 `recipeMapIds` 记录历史采样，不能当作当前机器支持列表；同一注册 ID 与实现类
+出现在新配方图时，沿用同一机器身份。实际参与哪些配方图由本次游戏导出决定。
 
 机器标识带 `legacyIds`，旧计划选中的旧标识仍可匹配。
 已有旧资源包不会因更新源码自动恢复机器：必须从原始导出重建数据。
@@ -57,9 +59,42 @@ node tools/dataset-pipeline/scripts/extract-english-metadata.mjs English-oracle.
 输出文件必须不存在。提取器保留真实名称与机器催化剂身份，不复制旧计算参数。
 重建时使用 `--english-metadata English-metadata.json`，或设置
 `GTNH_ENGLISH_METADATA_PATH`。管线核对 Minecraft 版本、模组集合和催化剂 `sourceClass`，
-按注册身份及 NBT 匹配，拒绝不明确的名称映射。
+按注册身份及 NBT 匹配，拒绝不明确的名称映射。紧凑元数据只从已经消歧的 `resources`
+读取资源名称，避免从催化剂重新引入已排除的歧义。蜜蜂品种、IC2/CropsNH 作物和生物按
+各自稳定身份匹配 `subjects`，合成的蜜蜂、种子与刷怪笼也携带双语名称。
 
-当前英文导出尚未提供；现阶段可搜索真实英文别名和矿辞，但不能承诺每个中文物品都能按完整英文名称找到。
+英文补充只影响名称；规范机器身份、机器选项、超频、并行和计算控件仍使用主导出与已核实的映射。
+不能使用英文工具提示重新计算参数：工具提示中的废弃标记、数字或规则可能使选项与数学变化。
+
+本机已提供同一 GTNH 2.9.2 实例的两次导出：
+
+- 中文：`/home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json`。
+- 英文：`/home/deckadmin/dev/gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json`。
+
+两者 Minecraft 均为 1.7.10；中文列表额外包含导出工具 `RecEx`，用户已确认只切换语言或调整导出工具。
+本次重建显式传入 `--english-allowed-mod-differences RecEx`；默认不放行任何模组差异，
+其他差异仍失败。实际放行项与导出时间写入 `sourceInfo.notes`。例外不是模组兼容性判断，
+不要把内容模组加入例外。导出头仅含模组 ID，无法独立核对每个模组版本；本次还依据同一实例确认。
+
+英文导出中仍有部分自定义 NBT 名称、原有中日文或未解析的游戏翻译键；按实际导出保留，
+不承诺所有显示名都是英文字符。歧义、缺少相同身份或 NBT 不同的条目不会强配。
+
+复现本机英文补充时，使用新的输出路径：
+
+```bash
+node tools/dataset-pipeline/scripts/extract-english-metadata.mjs \
+  /home/deckadmin/dev/gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json \
+  scratch/english-metadata.json
+node tools/local/build-dataset.mjs \
+  --oracle /home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json \
+  --rendered-icons /home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle-Rendered-Icons \
+  --english-metadata scratch/english-metadata.json \
+  --english-allowed-mod-differences RecEx \
+  --output-root scratch/rebuild/gtnh --version local-2.9.2 --label 2.9.2
+```
+
+此例的元数据和输出目录均须不存在。全量重建需要较多内存；本机使用 Node.js 24、
+`NODE_OPTIONS=--max-old-space-size=6144`，避免同时运行多个全量重建。
 
 ## 验证记录
 
@@ -91,5 +126,17 @@ node tools/dataset-pipeline/scripts/extract-english-metadata.mjs English-oracle.
 抽屉与浏览历史保留真实语言名称；覆盖具体输入和轮换替代物时，语言名称与检索别名只继承同一物料的元数据。
 概览及菜单只在显示时切换语言。
 
-本次最终数据目录为 `scratch/rebuilt-search/gtnh/`，归档为 `scratch/gtnh-dataset-rebuilt-final.tar`，
+首次中文修复数据目录为 `scratch/rebuilt-search/gtnh/`，归档为 `scratch/gtnh-dataset-rebuilt-final.tar`，
 归档根目录为 `gtnh/`。数据与验证探针不进入 Git；NAS 尚未部署。
+
+### 英文名称接入核对
+
+同一中文导出补入英文后，69,496 条正文资源中有 60,879 条取得唯一英文名称字段；
+其余多数本身已是英文，12 条含中文的资源因歧义或缺少相同身份匹配继续保留原名。
+英文导出的“英雄の証”保持原文，IC2 部分名称仍是游戏导出的翻译键。
+有效蜜蜂品种 485、IC2 作物 27、CropsNH 作物 180、生物 364 的配方均有英文主体名称；
+原始导出中没有有效产物的主体不会因此生成新配方。
+
+对上一版已验收成品逐条比较 290,564 个配方 ID 及非展示字段，新增、删除和计算差异均为零。
+检查排除语言名称、图标、说明和生成时间，仍比较机器类型、ID 与旧别名、控件、
+物料、数量、耗时、EU 和 runtimeCalculation；语言切换本身不改变工程或求解数据。

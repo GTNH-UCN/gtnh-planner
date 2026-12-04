@@ -1,6 +1,6 @@
 "use client";
 
-import { tr, trf } from "@/lib/i18n";
+import { getLocale, tr, trf, type Locale } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
 import { focusDropdownFilter } from "@/lib/dropdown-focus";
@@ -16,12 +16,26 @@ import type { Recipe, ResourceAmount } from "@/lib/model/types";
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
 import { MinecraftTooltip } from "@/components/nei/MinecraftTooltip";
 import { useFactoryStore } from "@/store/factory-store";
+import { resourceSearchNames } from "@/lib/search/name-aliases.mjs";
+import { stripMinecraftFormatting } from "@/lib/minecraft-formatting";
 
 // One list fetch per kind and dataset version, shared by every picker.
 const cachedLists = new Map<string, { versionId: string; recipes: RecipeSummary[] }>();
 
-/** "Crop Farm: Wheat" -> "Wheat": the part after the map's name. */
-export function recipeChoiceName(recipeName: string): string {
+function subjectNames(recipe: Pick<Recipe, "metadata">): Partial<Record<Locale, string>> | undefined {
+  const names = recipe.metadata?.["gtnhplanner:subjectNames"];
+  return names && typeof names === "object" && !Array.isArray(names)
+    ? names as Partial<Record<Locale, string>>
+    : undefined;
+}
+
+/** 生成配方只读取明确的主题双语名；普通字符串和玩家名称继续按原文截取。 */
+export function recipeChoiceName(recipe: string | Pick<Recipe, "name" | "metadata">): string {
+  if (typeof recipe !== "string") {
+    const name = subjectNames(recipe)?.[getLocale()];
+    if (typeof name === "string" && name) return stripMinecraftFormatting(name);
+  }
+  const recipeName = typeof recipe === "string" ? recipe : recipe.name;
   const separator = recipeName.indexOf(": ");
   return separator >= 0 ? recipeName.slice(separator + 2) : recipeName;
 }
@@ -122,14 +136,15 @@ export function RecipeListPicker({
     const needle = search.trim().toLowerCase();
     const matches = needle
       ? recipes.filter((recipe) =>
-          [recipeChoiceName(recipe.name), ...recipe.outputs.map((output) => output.displayName ?? output.id)]
+          [recipe.id, ...resourceSearchNames({ displayName: recipe.name, localizedNames: subjectNames(recipe) }),
+            ...recipe.outputs.flatMap((output) => [output.id, ...resourceSearchNames(output)])]
             .join(" ")
             .toLowerCase()
             .includes(needle),
         )
       : recipes;
     return sort ? [...matches].sort(sort) : matches;
-  }, [recipes, search, sort]);
+  }, [recipes, search, sort, localeRevision]);
 
   // The one dropdown rule (use-dropdown-dismiss.ts). The opener manages its
   // own toggle, so a press on it is "inside": closing here too would make
@@ -265,7 +280,7 @@ export function RecipeListPicker({
                     ) : null}
                   </span>
                   <span className="w-full overflow-hidden text-center text-[8px] font-bold leading-[9px]">
-                    {recipeChoiceName(recipe.name)}
+                    {recipeChoiceName(recipe)}
                   </span>
                 </button>
                 </MinecraftTooltip>

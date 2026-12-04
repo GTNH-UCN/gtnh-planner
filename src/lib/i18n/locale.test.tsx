@@ -14,6 +14,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setLocale("zh-CN"); });
 
 describe("设备语言", () => {
+  it("资源名去除游戏格式代码，原始名称和未知控制文本不被改写", () => {
+    const resource = { id: "gregtech:controller", displayName: "§l§8触手", localizedNames: { "en-US": "§l§8Indistinct Tentacle" } };
+    expect(resourceName(resource)).toBe("触手");
+    setLocale("en-US");
+    expect(resourceName(resource)).toBe("Indistinct Tentacle");
+    expect(resource.displayName).toBe("§l§8触手");
+    expect(resourceName({ id: "test:unknown", displayName: "名字§z" })).toBe("名字§z");
+  });
   it("默认简中，且翻译只替换固定文案", () => {
     expect(getLocale()).toBe("zh-CN");
     expect(tr("Settings")).toBe("设置");

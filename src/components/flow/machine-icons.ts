@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import type { MachineHandlerIconEntry, RecipeMapIconEntry } from "@/lib/datasets/types";
 import { useFactoryStore } from "@/store/factory-store";
 import { GT_VOLTAGE_TIERS } from "@/lib/model/tiers";
+import type { FactoryNode, Recipe } from "@/lib/model/types";
+import { cropsNhHarvesterFromTiers, cropsNhHarvesterTierName, getCropsNhStats } from "@/lib/model/passive-production";
 
 export type MachineHandlerIcon = MachineHandlerIconEntry["resource"];
 
@@ -15,6 +17,20 @@ const tierRank = (tier: string | undefined) => {
   const index = TIER_ORDER.findIndex((name) => name.toLowerCase() === String(tier ?? "").toLowerCase());
   return index < 0 ? -1 : index;
 };
+
+/** 作物机器的图片等级来自收割机设置，不能用卡片的普通超频等级代替。 */
+export function machinePictureTier(
+  recipe: Pick<Recipe, "metadata">,
+  node: Pick<FactoryNode, "overclockTier" | "machineConfigTiers" | "machineHandlerId">,
+  handlerId = node.machineHandlerId,
+): string {
+  const crop = getCropsNhStats(recipe);
+  return crop
+    ? cropsNhHarvesterTierName(cropsNhHarvesterFromTiers(
+        node.machineConfigTiers, handlerId, crop.minSeedBedTier, crop.subSoil !== undefined,
+      ).tierIndex)
+    : node.overclockTier;
+}
 
 /**
  * The family's art AT A TIER: the variant whose tier is the highest not

@@ -17,7 +17,11 @@ node tools/local/build-dataset.mjs \
 `--output-root` 必须不存在。构建在其旁边新建 staging，所有检查成功后才改名为指定输出目录。
 失败时保留 staging，并在错误中报告路径；输入导出和原始图标不修改。
 已有标准化 JSON 可用 `--dataset <recipes.json[.gz]>` 替代 `--oracle`，但版本字段必须与参数一致。
-可选 `--english-metadata <英文导出.json>` 传递给标准化步骤，用于对照稳定标识；实际规则见流水线说明。
+可选 `--english-metadata <提取后的英文元数据.json>` 传递给 `--oracle` 标准化步骤，补充真实英文名称；
+先用 `extract-english-metadata.mjs` 提取。`--dataset` 不接受英文补充参数，因为既有正文不含原始模组校验信息。
+默认要求同一模组集合；仅对已经核实的导出工具差异，可逐项声明
+`--english-allowed-mod-differences RecEx`（多项用逗号分隔）。它不会绕过 Minecraft 或机器实现校验，
+实际差异记入产物来源；不要据此合并不同内容模组的数据。英文工具提示不参与机器计算。
 
 PowerShell 入口使用相同流程：
 

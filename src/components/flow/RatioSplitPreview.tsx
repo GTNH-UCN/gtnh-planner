@@ -1,6 +1,6 @@
 "use client";
 
-import { resourceName, tr } from "@/lib/i18n";
+import { machineName, resourceName, tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/model/storage-ratios";
 import { useFactoryStore } from "@/store/factory-store";
 import { MouseIcon } from "./RecipeTooltip";
+import { machineIconAtTier, machinePictureTier, useMachineHandlerIconEntries } from "./machine-icons";
 
 /** Mounted only while a percentage is hovered; idle wires do no graph-wide work. */
 export function RatioSplitPreview({
@@ -28,6 +29,7 @@ export function RatioSplitPreview({
   locked: boolean;
 }) {
   const localeRevision = useLocaleRevision();
+  const machineIcons = useMachineHandlerIconEntries();
 
   const project = useFactoryStore((s) => s.project);
   const view = useMemo(() => {
@@ -40,9 +42,11 @@ export function RatioSplitPreview({
     const names = new Map(
       project.nodes.map((node) => {
         const recipe = recipes.get(node.recipeId);
+        const handler = recipe ? getSelectedMachineHandler(recipe, node) : undefined;
+        const icon = handler && recipe ? machineIconAtTier(machineIcons.get(handler.id), machinePictureTier(recipe, node, handler.id)) : undefined;
         return [
           node.id,
-          recipe ? getSelectedMachineHandler(recipe, node).label || recipe.machineType : tr("Machine"),
+          handler ? machineName({ machineType: icon ? resourceName(icon) : handler.machineType, machineDisplayName: icon ? resourceName(icon) : handler.label }) : tr("Machine"),
         ];
       }),
     );
@@ -50,7 +54,7 @@ export function RatioSplitPreview({
       const role = roles.get(peer.id);
       names.set(
         peer.id,
-        role === "buffer"
+        tr(role === "buffer"
           ? peer.bufferMode === "ratio"
             ? "Ratio"
             : peer.bufferMode === "strict"
@@ -64,7 +68,7 @@ export function RatioSplitPreview({
                 ? "Byproduct"
                 : role === "trash"
                   ? "Trash"
-                  : "Drawer",
+                  : "Drawer"),
       );
     }
     const sections = (["input", "output"] as const).map((section) => {
@@ -92,7 +96,7 @@ export function RatioSplitPreview({
       };
     });
     return { storage, sections };
-  }, [project, edgeId, storageId, side, localeRevision]);
+  }, [project, edgeId, storageId, side, localeRevision, machineIcons]);
   if (!view) return null;
   return (
     <div

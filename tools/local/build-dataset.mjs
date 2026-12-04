@@ -26,6 +26,7 @@ export function optionsFromArgs(args) {
         "version",
         "label",
         "english-metadata",
+        "english-allowed-mod-differences",
       ]).has(key)
     )
       throw new Error(`Unknown option: ${args[index]}`);
@@ -48,6 +49,8 @@ export async function buildDataset(options) {
   }
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u.test(options.version))
     throw new Error("Invalid dataset version id.");
+  if ((options["english-metadata"] || options["english-allowed-mod-differences"]) && !options.oracle)
+    throw new Error("English metadata options require --oracle.");
   const input = path.resolve(options.oracle ?? options.dataset);
   await regularPath(input);
   const rendered = path.resolve(options["rendered-icons"]);
@@ -74,6 +77,7 @@ export async function buildDataset(options) {
     ...(options["english-metadata"]
       ? { GTNH_ENGLISH_METADATA_PATH: path.resolve(options["english-metadata"]) }
       : {}),
+    GTNH_ENGLISH_ALLOWED_MOD_DIFFERENCES: options["english-allowed-mod-differences"] ?? "",
   };
   const run = async (name, args) => {
     console.log(`Dataset step: ${name}`);

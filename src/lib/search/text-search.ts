@@ -1,4 +1,5 @@
 import { pronunciationTokens, resourceSearchNames, identitySearchText, type SearchNamesResource } from "./name-aliases.mjs";
+import { stripMinecraftFormatting } from "../minecraft-formatting";
 
 /**
  * What the search box understands. A typed word widens into weighted variants
@@ -141,7 +142,7 @@ const RELATED_TERMS: Record<string, string[]> = {
 const COMBINING_MARKS = new RegExp("[\\u0300-\\u036f]", "g");
 
 export function normalizeSearchText(value: string): string {
-  return value.replace(/[üǖǘǚǜ]/gi, "v").normalize("NFKD").replace(COMBINING_MARKS, "").trim().toLowerCase();
+  return stripMinecraftFormatting(value).replace(/[üǖǘǚǜ]/gi, "v").normalize("NFKD").replace(COMBINING_MARKS, "").trim().toLowerCase();
 }
 
 /** 服务端与画布共用的名称、身份和读音字段。 */

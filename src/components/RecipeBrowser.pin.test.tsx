@@ -47,6 +47,7 @@ const reaction = (id: string, input: string, output: string): Recipe => ({
 const loader = vi.hoisted(() => ({
   second: undefined as unknown,
 }));
+const originalDataset = useFactoryStore.getState().dataset;
 
 vi.mock("@/lib/datasets/browser-loader", () => ({
   getRecipeDatasetRecipe: vi.fn(async () => loader.second),
@@ -114,6 +115,50 @@ describe("RecipeBrowser pinned to a machine", () => {
   afterEach(() => {
     useFactoryStore.getState().clearResourceBrowser();
     cleanup();
+    useFactoryStore.setState({ dataset: originalDataset });
+  });
+
+  it.each([true, false])("机器固定标签按自身图标切换语言，不借用配方图名称（独立图标：%s）", async (ownIcon) => {
+    const state = useFactoryStore.getState();
+    const storedLabel = "大型化学反应釜";
+    useFactoryStore.setState({
+      project: { ...state.project, recipes: state.project.recipes.map((recipe) => ({
+        ...recipe, machineHandlers: HANDLERS.map((handler) => ({ ...handler, label: storedLabel })),
+      })) },
+      dataset: {
+        schemaVersion: 1, datasetVersionId: datasetVersion.id, gtnhVersion: "test",
+        sourceInfo: datasetVersion.sourceInfo, generatedAt: datasetVersion.sourceInfo.generatedAt,
+        resources: [], recipes: [], oreDictionary: {}, recipeMaps: [MAP],
+        machineHandlerIcons: ownIcon ? [{ familyId: "lcr", resource: {
+          kind: "item", id: "test:lcr", displayName: storedLabel,
+          localizedNames: { "zh-CN": storedLabel, "en-US": MAP },
+        } }] : [],
+        recipeMapIcons: [{ recipeMap: MAP, resource: {
+          kind: "item", id: "test:map", displayName: "配方图物品",
+          localizedNames: { "zh-CN": "配方图物品", "en-US": "Recipe Map Item" },
+        } }],
+      },
+    });
+    useFactoryStore.getState().browseMachineRecipes("lcr-card");
+    const { project, lastResult, recipeBrowserMachinePin: pin } = useFactoryStore.getState();
+    render(<RecipeBrowser onLoadDatasetVersion={() => {}} />);
+    const shown = ownIcon ? MAP : storedLabel;
+    const pinElement = await waitFor(() => {
+      const element = document.querySelector("[data-machine-pin]");
+      expect(element?.textContent).toContain(shown);
+      return element!;
+    });
+    expect(pinElement.textContent).not.toContain("Recipe Map Item");
+    expect(screen.getByLabelText(`Unpin the ${shown}`)).toBeTruthy();
+    act(() => setLocale("zh-CN"));
+    expect(pinElement.textContent).toContain(storedLabel);
+    expect(pinElement.textContent).not.toContain("配方图物品");
+    act(() => setLocale("en-US"));
+    expect(pinElement.textContent).toContain(shown);
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(lastResult);
+    expect(useFactoryStore.getState().recipeBrowserMachinePin).toBe(pin);
+    expect(pin?.label).toBe(storedLabel);
   });
 
   it("starts empty and asks for an item on Takes or Makes, without asking the server", async () => {

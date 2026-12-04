@@ -415,10 +415,6 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
               input.id.startsWith("factoryflow:ic2_crop_seed:"),
           )
         : undefined;
-    const cropTitle =
-      isCropFarmRecipe(effectiveRecipe) && effectiveRecipe.outputs.length > 0 && recipe.name.includes(": ")
-        ? recipe.name.slice(recipe.name.indexOf(": ") + 2)
-        : undefined;
     const isCropFarmNode = isCropFarmRecipe(effectiveRecipe);
     const isCropFarmPlaceholder = isCropFarmNode && effectiveRecipe.outputs.length === 0;
     // An Extreme Entity Crusher: its spawner names the mob and swaps it.
@@ -471,7 +467,6 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
       coilResource,
       cropProductionControls,
       cropTierControl,
-      cropTitle,
       cropSeedResource,
       isCropFarmNode,
       isCropFarmPlaceholder,
@@ -521,7 +516,6 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
     coilResource,
     cropProductionControls,
     cropTierControl,
-    cropTitle,
     cropSeedResource,
     isCropFarmNode,
     isCropFarmPlaceholder,
@@ -547,6 +541,10 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
     powerInfo,
     machineFormulaLines,
   } = derived;
+  // 主题名只参与展示，语言切换不重新推导机器与配方数值。
+  const cropTitle = isCropFarmNode && effectiveRecipe.outputs.length > 0
+    ? recipeChoiceName(recipe)
+    : undefined;
   // SHARED MACHINE (shared-machine.ts): a card running several recipes.
   // The machine list is what runs EVERY recipe on it; each extra recipe is
   // a section with rails of its own below the first.
@@ -1226,9 +1224,9 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
               {isCropMenuOpen ? <CropPickerMenu nodeId={projectNode.id} onClose={() => setCropMenuOpen(false)} /> : null}
             </div> : null}
             {isEecNode ? <div className="pool-crop-picker">
-              <MinecraftTooltip content={tr("Change mob: ") + recipeChoiceName(recipe.name)}>
+              <MinecraftTooltip content={tr("Change mob: ") + recipeChoiceName(recipe)}>
                 <button type="button" className="pool-machine-icon-button pool-crop-button" data-mob-picker-toggle
-                  aria-label={tr("Change mob: ") + recipeChoiceName(recipe.name)} data-ui-label={"Change mob: " + recipeChoiceName(recipe.name)} aria-expanded={isMobMenuOpen}
+                  aria-label={tr("Change mob: ") + recipeChoiceName(recipe)} data-ui-label={"Change mob: " + recipeChoiceName(recipe)} aria-expanded={isMobMenuOpen}
                   onClick={() => setMobMenuOpen((open) => !open)}>
                   {mobSpawner ? <ResourceIcon resource={mobSpawner} size="sm" className="!h-6 !w-6" iconPixelSize={24} bare showAmount={false} showConsumedState={false} tooltip={false} /> : null}
                   <RefreshCw className="pool-machine-swap" aria-hidden="true" />
@@ -4202,16 +4200,17 @@ function resolveVoltageTier(value: string, defaultTier: VoltageTier): VoltageTie
   return GT_OVERCLOCK_TIERS.find((entry) => entry.tier === value)?.tier ?? defaultTier;
 }
 
-function resolveDatasetMachineConfigResource(
+export function resolveDatasetMachineConfigResource(
   configuredResource: ResourceAmount,
   dataset: ReturnType<typeof useFactoryStore.getState>["dataset"],
 ): ResourceAmount {
   const normalizedLabel = normalizeSearch(configuredResource.displayName ?? configuredResource.id);
-  const indexed = [...(dataset?.resources ?? []), ...(dataset?.resourceIndex ?? [])].find(
-    (resource) =>
-      resource.kind === configuredResource.kind &&
-      (resource.id === configuredResource.id ||
-        normalizeSearch(resource.displayName ?? resource.id) === normalizedLabel),
+  const candidates = [...(dataset?.resources ?? []), ...(dataset?.resourceIndex ?? [])]
+    .filter((resource) => resource.kind === configuredResource.kind);
+  // 配置保留原始键；只为显示解析真实物品，精确 ID 优先于各语言的名称。
+  const indexed = candidates.find((resource) => resource.id === configuredResource.id) ?? candidates.find(
+    (resource) => [resource.displayName ?? resource.id, ...Object.values(resource.localizedNames ?? {})]
+      .some((name) => normalizeSearch(name) === normalizedLabel),
   );
 
   if (!indexed) {
@@ -4222,6 +4221,7 @@ function resolveDatasetMachineConfigResource(
     ...configuredResource,
     id: indexed.id,
     displayName: indexed.displayName ?? configuredResource.displayName,
+    localizedNames: indexed.localizedNames ?? configuredResource.localizedNames,
     iconPath: indexed.iconPath ?? configuredResource.iconPath,
     iconAtlas: indexed.iconAtlas ?? configuredResource.iconAtlas,
     dominantColor: indexed.dominantColor ?? configuredResource.dominantColor,

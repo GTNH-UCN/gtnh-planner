@@ -272,7 +272,7 @@ const SYNTHESIZED_HANDLER_FACES: Array<{
   /** Tier -> the tier's own item name, for families whose card wears its tier's block. */
   tierNames?: Record<string, string>;
 }> = [
-  { familyId: AUTO_WORKBENCH_HANDLER_ID, displayNames: ["Auto Workbench (LV)"] },
+  { familyId: AUTO_WORKBENCH_HANDLER_ID, ids: ["gregtech:gt.blockmachines@31091"], displayNames: ["Auto Workbench (LV)"] },
   {
     familyId: CROP_HARVESTER_MANAGER_ID,
     displayNames: ["Basic Crop Manager", "Crop Manager (LV)"],
@@ -301,6 +301,18 @@ const TANK_RECIPE_MAP = "Tank";
 const TANK_MAP_FACE_ITEM_NAMES = ["Low Voltage Fluid Tank"];
 const TANK_MAP_FACE_DISPLAY_NAME = "Fluid Tank";
 
+/** 名称用于定位展示资源；保留原始名称及各语言的真实名称，不使用搜索别名猜机器身份。 */
+function resourceDisplayNames(resource: DatasetResource): string[] {
+  return [resource.displayName, ...Object.values(resource.localizedNames ?? {})]
+    .filter((name): name is string => typeof name === "string" && name.length > 0);
+}
+
+function indexResourceDisplayNames(resources: readonly DatasetResource[]): Map<string, DatasetResource> {
+  return new Map(resources.flatMap((resource) =>
+    resourceDisplayNames(resource).map((name) => [name, resource] as const),
+  ));
+}
+
 export function withTankMapFace(
   catalog: Pick<LoadedRecipeIndex, "resources" | "recipeMapIcons">,
 ): RecipeMapIconEntry[] | undefined {
@@ -308,7 +320,7 @@ export function withTankMapFace(
   if (!icons?.some((entry) => entry.recipeMap === TANK_RECIPE_MAP)) {
     return icons;
   }
-  const byName = new Map(catalog.resources.map((resource) => [resource.displayName, resource] as const));
+  const byName = indexResourceDisplayNames(catalog.resources);
   const face = TANK_MAP_FACE_ITEM_NAMES.map((name) => byName.get(name)).find(Boolean);
   if (!face) {
     return icons;
@@ -334,7 +346,7 @@ export function withTankMapFace(
 
 export function withSynthesizedHandlerIcons(catalog: LoadedRecipeIndex): MachineHandlerIconEntry[] {
   const icons = [...(catalog.machineHandlerIcons ?? [])];
-  const byName = new Map(catalog.resources.map((resource) => [resource.displayName, resource] as const));
+  const byName = indexResourceDisplayNames(catalog.resources);
   const byId = new Map(catalog.resources.map((resource) => [resource.id, resource] as const));
   for (const { familyId, displayNames, ids, displayName, tierNames } of SYNTHESIZED_HANDLER_FACES) {
     if (icons.some((entry) => entry.familyId === familyId)) {
@@ -369,7 +381,7 @@ function getMachineConfigResources(catalog: LoadedRecipeIndex): DatasetResourceI
       (resource) =>
         resource.tooltip?.some(isMachineConfigTooltipLine) ||
         tableIds.has(resource.id) ||
-        isCropHarvesterComponent(resource.displayName),
+        resourceDisplayNames(resource).some(isCropHarvesterComponent),
     )
     .map((resource) => ({
       ...resource,

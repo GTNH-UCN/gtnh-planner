@@ -13,16 +13,20 @@ const scriptPath = fileURLToPath(new URL("./normalize-oracle-export.mjs", import
  * The normalizer runs work at import time, so it is exercised the way the
  * pipeline runs it: as a subprocess over a fixture export.
  */
-function normalize(rawExport) {
+function normalize(rawExport, { englishMetadata, allowedModDifferences = "" } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "normalize-oracle-"));
   const input = path.join(dir, "oracle-export.json");
   const output = path.join(dir, "recipes.json");
   fs.writeFileSync(input, JSON.stringify(rawExport));
+  const englishPath = path.join(dir, "english.json");
+  if (englishMetadata) fs.writeFileSync(englishPath, JSON.stringify(englishMetadata), "utf8");
   execFileSync(process.execPath, [scriptPath, input, output], {
     env: {
       ...process.env,
       GTNH_DATASET_VERSION_ID: "test-fixture",
       GTNH_DATASET_VERSION_LABEL: "test",
+      GTNH_ENGLISH_METADATA_PATH: englishMetadata ? englishPath : "",
+      GTNH_ENGLISH_ALLOWED_MOD_DIFFERENCES: allowedModDifferences,
     },
     stdio: "pipe",
   });
@@ -38,6 +42,62 @@ function fluid(id, amount, displayName) {
 function item(id, amount, displayName) {
   return { kind: "item", id, amount, displayName };
 }
+
+it("英文名称按资源身份补入中文配方，导出工具例外保留来源记录", () => {
+  const input = item("minecraft:iron_ingot", 1, "铁锭");
+  const output = item("test:plate", 1, "钢板");
+  const dataset = normalize({
+    minecraftVersion: "1.7.10", loadedMods: ["gregtech", "RecEx"], generatedAt: "source-export",
+    domains: [{ id: "gregtech", recipeMaps: [{
+      id: "gt.recipe.metalbender", name: "卷板机", catalysts: [],
+      recipes: [{ durationTicks: 20, eut: 30, itemInputs: [input], itemOutputs: [output] }],
+    }] }],
+  }, {
+    englishMetadata: {
+      minecraftVersion: "1.7.10", loadedMods: ["gregtech"], generatedAt: "english-export",
+      resources: [{ ...input, displayName: "Iron Ingot" }, { ...output, displayName: "Steel Plate" }],
+    },
+    allowedModDifferences: "RecEx",
+  });
+  expect(dataset.recipes[0]).toMatchObject({
+    durationTicks: 20, eut: 30,
+    outputs: [{ id: "test:plate", displayName: "钢板", localizedNames: { "zh-CN": "钢板", "en-US": "Steel Plate" } }],
+  });
+  expect(dataset.resources.find(resource => resource.id === "minecraft:iron_ingot").localizedNames)
+    .toEqual({ "zh-CN": "铁锭", "en-US": "Iron Ingot" });
+  expect(dataset.sourceInfo.notes).toContain("English names from oracle english-export; source oracle source-export; verified mod differences: RecEx");
+});
+
+it("蜜蜂、作物种子和生物刷怪笼使用稳定主体身份补充双语名称", () => {
+  const dataset = normalize({
+    minecraftVersion: "1.7.10", loadedMods: [],
+    domains: [
+      { id: "forestryBees", species: [{ uid: "test.bee", name: "田野", products: [{ resource: item("test:comb", 1, "蜂窝") }] }] },
+      { id: "ic2Crops", crops: [{ id: "wheat", owner: "IC2", name: "小麦", drops: [{ resource: item("minecraft:wheat", 1, "小麦") }] }] },
+      { id: "cropsNhCrops", crops: [{ id: "oak", name: "盆栽橡树", tier: 1, growthDuration: 100, dropChance: 1, dropTable: [{ weight: 10000, resource: item("minecraft:log", 1, "橡木") }] }] },
+      { id: "mobDrops", mobs: [{ key: "Zombie", displayName: "僵尸", drops: [] }] },
+    ],
+  }, {
+    englishMetadata: {
+      format: "gtnh-machine-metadata.v1", minecraftVersion: "1.7.10", loadedMods: [], resources: [],
+      subjects: [
+        { domain: "forestryBees", id: "test.bee", displayName: "Meadows" },
+        { domain: "ic2Crops", id: "wheat", owner: "IC2", displayName: "Wheat" },
+        { domain: "cropsNhCrops", id: "oak", displayName: "Bonsai Oak" },
+        { domain: "mobDrops", id: "Zombie", displayName: "Zombie" },
+      ],
+    },
+  });
+  const byCategory = Object.fromEntries(dataset.recipes.map(recipe => [recipe.category, recipe]));
+  for (const [category, english, suffix] of [
+    ["forestry-bee", "Meadows", "Bee"], ["ic2-crop", "Wheat", "Seed"],
+    ["cropsnh-crop", "Bonsai Oak", "Seeds"], ["kubatech-eec", "Zombie", "Spawner"],
+  ]) {
+    expect(byCategory[category].metadata["gtnhplanner:subjectNames"]["en-US"]).toBe(english);
+    expect(byCategory[category].inputs[0].localizedNames["en-US"]).toBe(`${english} ${suffix}`);
+    expect(byCategory[category].inputs[0].localizedNames["zh-CN"]).not.toMatch(/Seed|Bee|Spawner/);
+  }
+});
 
 it("retains long fusion thresholds independently of legacy specialValue", () => {
   const dataset = normalize({ domains: [{ id: "gregtech", recipeMaps: [{

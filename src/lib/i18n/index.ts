@@ -11,6 +11,7 @@ import { NOTICE_MESSAGES } from "./notice-messages";
 import { translatedError } from "./error-messages";
 import { diagnosticMessage } from "./diagnostic-messages";
 import { resourceLabel as originalResourceLabel } from "@/lib/model/resources";
+import { stripMinecraftFormatting } from "@/lib/minecraft-formatting";
 
 export type Locale = "zh-CN" | "en-US";
 export const LOCALE_STORAGE_KEY = "gtnh-planner.locale.v1";
@@ -110,7 +111,7 @@ export function resourceName(resource: UiResourceName | (Omit<UiResourceName, "i
   if (!resource) return "";
   const id = "resourceId" in resource ? resource.resourceId : resource.id;
   const metadata = resourceNames.get(`${resource.kind ?? ""}:${id}`);
-  return resource.localizedNames?.[getLocale()] ?? metadata?.localizedNames?.[getLocale()] ?? metadata?.displayName ?? resource.displayName ?? id;
+  return stripMinecraftFormatting(resource.localizedNames?.[getLocale()] ?? metadata?.localizedNames?.[getLocale()] ?? metadata?.displayName ?? resource.displayName ?? id);
 }
 
 /** 仅用于 UI；模型内部的资源匹配继续使用原始名称。 */

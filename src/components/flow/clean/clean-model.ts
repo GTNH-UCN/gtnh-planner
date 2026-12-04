@@ -52,7 +52,7 @@ import { useWorkspaceView } from "@/lib/workspace-view";
 import { formatEnergyPerUnitParts, formatSlotRateBare, portReadsEnergy } from "../flow-explainers";
 import { buildRailPorts, deriveNodeVerdict, type RailPort } from "../node-verdict";
 import {
-  machineIconAtTier,
+  machineIconAtTier, machinePictureTier,
   useMachineHandlerIconEntries,
   useRecipeMapIcons,
   type MachineHandlerIcon,
@@ -918,6 +918,10 @@ export function cardNameIn(
   if (recipe.power) return machineName(recipe);
   try {
     const handler = getSelectedMachineHandler(recipe, node);
+    // 上游卡片名也使用当前目录中该机器电压等级的真实物品名，不把中文标签写回工程。
+    const entry = useFactoryStore.getState().dataset?.machineHandlerIcons?.find((entry) => entry.familyId === handler.id);
+    const icon = machineIconAtTier(entry, machinePictureTier(recipe, node, handler.id));
+    if (icon) return machineName({ machineType: localizedResourceName(icon) });
     return machineName({ machineType: handler.machineType, machineDisplayName: handler.label });
   } catch {
     return machineName(recipe);

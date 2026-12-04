@@ -6,7 +6,7 @@ import { setLocale } from "@/lib/i18n";
 import { enrichPassiveProductionRecipe } from "@/lib/model/passive-production";
 import { PROJECT_SCHEMA_VERSION, type FactoryNode } from "@/lib/model/types";
 import { useFactoryStore } from "@/store/factory-store";
-import { RecipeNodeEditor } from "./RecipeNode";
+import { RecipeNodeEditor, resolveDatasetMachineConfigResource } from "./RecipeNode";
 
 // 展开富文本提示，验证 Pool 共用编辑器中的实际控件和辅助说明。
 vi.mock("@/components/nei/MinecraftTooltip", () => ({
@@ -44,7 +44,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderCrop(handler: string, tiers: Record<string, string> = {}) {
+it("作物控件按英文展示别名解析中文目录物品，精确 ID 优先且不修改配置", () => {
+  const configured = { kind: "item" as const, id: "seed-bed-mv", displayName: "Seed Bed (MV)", amount: 2 };
+  const indexed = { kind: "item" as const, id: "gregtech:seed-bed", displayName: "中压种植床",
+    localizedNames: { "zh-CN": "中压种植床", "en-US": "Seed Bed (MV)" }, iconPath: "/seed.png", recipeCount: 0 };
+  const dataset = { ...initial.dataset!, resources: [], resourceIndex: [indexed] };
+  expect(resolveDatasetMachineConfigResource(configured, dataset)).toMatchObject({
+    id: indexed.id, amount: 2, localizedNames: indexed.localizedNames, iconPath: "/seed.png",
+  });
+  const precise = { ...indexed, id: configured.id, displayName: "精确物品" };
+  expect(resolveDatasetMachineConfigResource(configured, { ...dataset, resourceIndex: [indexed, precise] }).displayName).toBe("精确物品");
+  expect(configured.id).toBe("seed-bed-mv");
+  expect(configured.displayName).toBe("Seed Bed (MV)");
+});
+
+function renderCrop(handler: string, tiers: Record<string, string> = {}, subjectNames?: Record<string, string>) {
   const recipe = enrichPassiveProductionRecipe({
     id: "crop",
     name: "Crop Farm: 玩家作物",
@@ -63,6 +77,7 @@ function renderCrop(handler: string, tiers: Record<string, string> = {}) {
     ],
     outputs: [{ kind: "item", id: "leaf", amount: 2.29, displayName: "玩家叶片" }],
     metadata: {
+      ...(subjectNames ? { "gtnhplanner:subjectNames": subjectNames } : {}),
       cropsNh: {
         tier: 7,
         growthPoints: 1400,
@@ -104,10 +119,23 @@ function renderCrop(handler: string, tiers: Record<string, string> = {}) {
         recipe: state.project.recipes[0],
         result: state.lastResult?.nodes.machine,
       }}
-      render={(_controls, _picture, settings) => settings}
+      render={(controls, _picture, settings) => subjectNames ? <>{controls}{settings}</> : settings}
     />,
   );
 }
+
+it("作物切换按钮使用生成主题名，切语言不重建配方或求解结果", () => {
+  renderCrop("crop-manager", {}, { "zh-CN": "玩家作物", "en-US": "Generated Crop Subject" });
+  const before = useFactoryStore.getState();
+  expect(screen.getByRole("button", { name: "更换作物：玩家作物" })).toBeTruthy();
+  act(() => setLocale("en-US"));
+  expect(screen.getByRole("button", { name: "Change crop: Generated Crop Subject" })).toBeTruthy();
+  act(() => setLocale("zh-CN"));
+  expect(screen.getByRole("button", { name: "更换作物：玩家作物" })).toBeTruthy();
+  expect(useFactoryStore.getState().project).toBe(before.project);
+  expect(useFactoryStore.getState().lastResult).toBe(before.lastResult);
+  expect(before.project.recipes[0]?.name).toBe("Crop Farm: 玩家作物");
+});
 
 it("作物效果和正负说明全部切换语言，保留玩家名称、计划与计算结果", () => {
   const view = renderCrop("crop-manager");

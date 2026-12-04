@@ -20,7 +20,7 @@ function cropMachineOnly(crop: RecipeSummary): boolean {
 
 // Tier order, name inside a tier: the list reads as a progression.
 function byTierThenName(a: RecipeSummary, b: RecipeSummary): number {
-  return (cropTier(a) ?? 99) - (cropTier(b) ?? 99) || cropDisplayName(a.name).localeCompare(cropDisplayName(b.name));
+  return (cropTier(a) ?? 99) - (cropTier(b) ?? 99) || cropDisplayName(a).localeCompare(cropDisplayName(b));
 }
 
 /** The crop's harvest, drawn: each drop with its icon, name and roll chance. */
@@ -31,7 +31,7 @@ function CropHover({ crop }: { crop: RecipeSummary }) {
   return (
     <div className="min-w-[170px]" style={{ fontFamily: "var(--app-font)" }}>
       <p className="text-[14px] font-bold leading-4 text-white">
-        {cropDisplayName(crop.name)}
+        {cropDisplayName(crop)}
         {tier ? <span className="text-[11px] font-normal text-slate-400"> {"" + tr("· Tier") + " "}{tier}</span> : null}
       </p>
       <div className="mt-1.5 space-y-1">

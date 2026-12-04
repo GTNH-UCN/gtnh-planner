@@ -166,6 +166,22 @@ describe("the Tank map's face", () => {
     const icons = [{ recipeMap: "Tank", resource: cell }];
     expect(withTankMapFace({ resources: [cell] as never, recipeMapIcons: icons })).toBe(icons);
   });
+
+  it("中文资源通过真实英文名称选择储罐，不修改合成类别名或其他配方图", () => {
+    const tank = { ...lvTank, displayName: "低压流体储罐",
+      localizedNames: { "zh-CN": "低压流体储罐", "en-US": "Low Voltage Fluid Tank" } };
+    const input = {
+      resources: [cell, tank] as never,
+      recipeMapIcons: [{ recipeMap: "Tank", resource: cell }, { recipeMap: "Canner", resource: cell }],
+    };
+    const before = structuredClone(input);
+    const icons = withTankMapFace(input);
+    expect(icons?.find(entry => entry.recipeMap === "Tank")?.resource).toMatchObject({
+      id: tank.id, displayName: "Fluid Tank", iconPath: tank.iconPath,
+    });
+    expect(icons?.find(entry => entry.recipeMap === "Canner")).toBe(input.recipeMapIcons[1]);
+    expect(input).toEqual(before);
+  });
 });
 
 describe("an all-maps page walks the machines in section order", () => {

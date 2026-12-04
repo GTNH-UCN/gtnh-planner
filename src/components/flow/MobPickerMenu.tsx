@@ -36,7 +36,7 @@ function MobHover({ mob }: { mob: RecipeSummary }) {
   return (
     <div className="min-w-[190px]" style={{ fontFamily: "var(--app-font)" }}>
       <p className="text-[14px] font-bold leading-4 text-white">
-        {recipeChoiceName(mob.name)}
+        {recipeChoiceName(mob)}
         {eec ? <span className="text-[11px] font-normal text-slate-400"> · {eec.maxHealth}{" " + tr("health")}</span> : null}
       </p>
       {eec?.alwaysInfernal ? (
@@ -89,7 +89,7 @@ export function MobPickerMenu({ nodeId, onClose }: { nodeId: string; onClose: ()
       onPick={(recipe) => swapMachineRecipe(nodeId, recipe)}
       onClose={onClose}
       currentRecipeId={currentRecipeId}
-      sort={(a, b) => recipeChoiceName(a.name).localeCompare(recipeChoiceName(b.name))}
+      sort={(a, b) => recipeChoiceName(a).localeCompare(recipeChoiceName(b))}
       tileResource={mainDrop}
       hover={(mob) => <MobHover mob={mob} />}
     />

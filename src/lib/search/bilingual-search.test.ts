@@ -42,6 +42,15 @@ describe("中英名称与拼音使用同一候选和评分链路", () => {
     expect(matchSearchEntry(parseSearchQuery("钢板"), fields[0])).toBeGreaterThan(8);
   });
 
+  it("游戏颜色和字体代码不进入英文名称的候选或评分", () => {
+    const formatted = buildNameSearchFields({ id: "gregtech:controller", displayName: "§l§8Indistinct Tentacle" });
+    const plain = buildNameSearchFields({ id: "gregtech:controller", displayName: "Indistinct Tentacle" });
+    const query = parseSearchQuery("indistinct tentacle");
+    const candidates = buildTokenSearchIndex([searchEntryTokens(formatted)], [0]);
+    expect(queryTextSearchIndex(candidates, query)).toEqual([0]);
+    expect(matchSearchEntry(query, formatted)).toBe(matchSearchEntry(query, plain));
+  });
+
   it("单字母不扩展成拼音或首字母的广泛匹配", () => {
     expect(matchSearchEntry(parseSearchQuery("g"), buildNameSearchFields({ id: "test:1", displayName: "钢板" }))).toBeUndefined();
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { machineName, tr } from "@/lib/i18n";
+import { machineName, resourceName, tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { checklistCursorStyle } from "./flow/ChecklistMode";
 
@@ -9,7 +9,7 @@ import { Cloud, Zap } from "lucide-react";
 import { MotionNumberText } from "./flow/board-motion";
 import { powerDisplayFromEuT, powerDisplaySuffix } from "@/lib/model/rate-unit";
 import { GT_TIER_COLORS } from "./flow/tier-colors";
-import { useMachineHandlerIcons, type MachineHandlerIcon } from "./flow/machine-icons";
+import { machineIconAtTier, useMachineHandlerIconEntries, type MachineHandlerIcon } from "./flow/machine-icons";
 import { machineArtPixels } from "./flow/MachinePicker";
 import { ResourceIcon } from "./nei/ResourceIcon";
 import { formatCompact, formatCompactStable, formatPowerValue } from "@/lib/model/resources";
@@ -65,8 +65,12 @@ export function MachineShoppingList() {
   // The power column follows the power dial (EU/t or amps of a tier).
   useRateDisplayUnits();
   const focusBoardNode = useFactoryStore((state) => state.focusBoardNode);
-  const machineIcons = useMachineHandlerIcons();
+  const machineIcons = useMachineHandlerIconEntries();
   const entries = useMemo(() => buildMachineList(project, lastResult), [project, lastResult]);
+  const entryName = (entry: MachineListEntry) => {
+    const resource = machineIconAtTier(machineIcons.get(entry.handlerId), entry.tier);
+    return resource ? resourceName(resource) : machineName({ machineType: entry.label });
+  };
 
   // Preserve the machine-name tree; each child remains one individual card.
   const groups = useMemo(() => {
@@ -179,9 +183,9 @@ export function MachineShoppingList() {
               icon={
                 cards[0]!.powerSourceId
                   ? powerMachineListIcon(cards[0]!.powerSourceId)
-                  : machineIcons.get(cards[0]!.handlerId)
+                  : machineIconAtTier(machineIcons.get(cards[0]!.handlerId), cards[0]!.tier)
               }
-              label={machineName({ machineType: label })}
+              label={entryName(cards[0]!)}
               state="ok"
               checklist={
                 checklistMode
@@ -201,7 +205,7 @@ export function MachineShoppingList() {
               <ListLine
                 key={entry.nodeId}
                 nodeId={entry.nodeId}
-                rowName={machineName({ machineType: entry.label })}
+                rowName={entryName(entry)}
                 indent
                 isLast={index === cards.length - 1}
                 label={
