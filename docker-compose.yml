@@ -1,12 +1,24 @@
 services:
   planner:
-    build: .
-    image: gtnh-planner:local
-    container_name: gtnh-planner
+    # 已内置 GTNH 2.9.2 双语数据，无需构建或挂载数据目录。
+    # 国内可将镜像改为 docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298。
+    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298}
     restart: unless-stopped
     ports:
-      - "3330:3000"
-    volumes:
-      - ./public/datasets:/app/public/datasets
+      - "${PLANNER_BIND_ADDRESS:-0.0.0.0}:${PLANNER_PORT:-3330}:3000"
     environment:
-      - NODE_ENV=production
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      GTNH_PREWARM_ON_STARTUP: "1"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/version').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 10s
+      start_period: 120s
+      retries: 20

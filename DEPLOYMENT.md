@@ -5,7 +5,8 @@
 
 开发环境、模块入口和验证方式见 [二次开发指南](docs/DEVELOPMENT.md)。本文的主机、路径、
 资源数量与访问方式为已有环境记录，本次文档整理未远程核验生产状态；操作前需在目标机器确认。
-仓库中的 Compose 仅启动 Next.js，不包含数据库或 live 服务。
+仓库中的 Compose 仅启动 Next.js，不包含数据库或 live 服务。根目录 Compose 默认拉取内置数据的发布镜像；
+源码构建与外置数据使用 `docker-compose.source.yml`。
 
 ## 本地改动（相对上游）
 
@@ -16,6 +17,90 @@
 - Docker 自托管配置。实现边界和英文数据补充方式见 [中文化与数据修复](docs/localization-and-dataset.md)。
 - 求解器资源和音效包按内容版本长期缓存；音效不再请求独立 OGG，见 [缓存与音效](docs/browser-cache-and-sounds.md)。
 
+## Docker 镜像部署
+
+发布仓库：[ruikoto/gtnh-planner](https://hub.docker.com/r/ruikoto/gtnh-planner)。
+当前固定标签 `2.9.2-bilingual-9dce6298`，平台 `linux/amd64`，内置 GTNH 2.9.2 双语配方、
+索引及图标。目标机器只需 Docker 与支持 `up --wait` 的 Docker Compose v2，无需 Node.js 或另备数据。
+Windows Docker Desktop 需使用 Linux 容器；ARM 设备需另行构建并验证对应平台。
+
+### 首次启动
+
+在新建的部署目录中保存根目录 [docker-compose.yml](docker-compose.yml)，检查 3330 端口未被占用后执行：
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d --wait --wait-timeout 600
+docker compose ps
+```
+
+访问 [http://localhost:3330](http://localhost:3330)；远程访问使用部署主机 IP 的 3330 端口。
+默认监听所有接口，首次启动会预热配方索引。此配置不自动安装 Docker、改防火墙或配置公网入口。
+服务器、NAS 上的部署和容器重建仍须遵守目标机器的维护审批约定。
+
+### 国内镜像加速
+
+直接将 Compose 中的 `image` 行替换为：
+
+```yaml
+image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+```
+
+也可保留原 Compose，在同目录 `.env` 中设置：
+
+```dotenv
+PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+```
+
+保存后执行相同的 `docker compose pull` 和启动命令。无需修改 Docker daemon 的镜像源配置。
+若拉取失败，检查当前代理、加速站和标签可用性；不要擅自替换成其他版本。
+
+### 端口、数据与验收
+
+原 Compose 支持通过部署目录 `.env` 配置以下变量；与现有配置合并，不要覆盖整个已有 `.env`：
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `PLANNER_IMAGE` | `ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298` | 发布镜像或 1ms 地址；直接写死 `image` 后该变量不再生效 |
+| `PLANNER_PORT` | `3330` | 主机端口，容器内始终为 `3000` |
+| `PLANNER_BIND_ADDRESS` | `0.0.0.0` | 所有接口；仅本机使用可改为 `127.0.0.1` |
+
+Compose 为 Node.js 设置 2048 MiB 堆上限，并开启启动预热；堆上限不是容器总内存上限。
+不要挂载空目录到 `/app/public/datasets` 或 `/app/public/datasets/gtnh`，这会遮住镜像里的数据。
+普通规划功能不需要额外持久卷，设计保存在各访问者浏览器对应站点的 IndexedDB。
+重要设计先导出；改变域名、协议、端口会形成不同站点，需要在原地址导出后导入新地址。
+账号、社区、云同步及实时协作需要另外配置后端。
+
+```bash
+docker compose logs --tail 100 planner
+curl --fail http://localhost:3330/api/version
+curl --fail http://localhost:3330/datasets/gtnh/datasets.manifest.json
+```
+
+改变端口后同步修改上面 URL。容器健康检查只验证 `/api/version`，还应在浏览器确认数据集可选、
+中英文搜索和图标正常，添加配方能得到求解结果，刷新后设计仍在。
+
+### 升级和回退
+
+升级前导出重要设计，保存当前 Compose、`.env`（如有）及实际使用的旧镜像引用，保留本机旧镜像。
+核实新标签后修改 `PLANNER_IMAGE`；若已直接写死 `image`，则修改该行。执行：
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d --wait --wait-timeout 600
+```
+
+重建期间会短暂中断服务。按上述步骤验收；失败时先查看日志，不自动清理镜像或数据。
+回退时恢复原 Compose 和原 `.env`（如有），确认本机旧镜像存在，再执行
+`docker compose up -d --pull never --wait --wait-timeout 600`，重新验证。
+旧版本不保证能读取新版本写入的设计；镜像回退不会回退浏览器数据，因此需要升级前导出文件。
+停止服务可用 `docker compose stop`。这些维护操作在服务器上仍需按具体范围审批。
+
+可直接复制给 agent 的两段部署提示词见 [AGENT-DEPLOY.md](tools/docker/AGENT-DEPLOY.md)，
+Docker Hub Overview 原文见 [DOCKERHUB.md](tools/docker/DOCKERHUB.md)。
+
 ## 内置数据的离线镜像
 
 面向直接使用者的发布包包含镜像、双语配方、索引、图标和 Bash / PowerShell 启动脚本，解压后执行
@@ -25,21 +110,25 @@
 
 维护者使用 [打包工具](tools/docker/README.md)，将已校验成品通过命名构建上下文加入
 `Dockerfile.dataset`。正式包应从干净的已提交源码构建，实际 revision、平台、镜像 ID 和数据 checksum
-记录在 `release.json`。数据在镜像内，不能用空数据卷覆盖它。根目录 Compose 的外置数据挂载方式仍保留。
+记录在 `release.json`。数据在镜像内，不能用空数据卷覆盖它。外置数据挂载方式保留在 `docker-compose.source.yml`。
 
 本轮本机验收成品位于 `scratch/rebuilt-bilingual-verified/gtnh/`：290,564 条配方、69,496 个资源、
 108,566 张图标，60,879 个资源有精确英文名称字段。其余多数原名已是英文，12 条含中文的资源因歧义
 或无精确匹配保留原名。完整配方对上一版验收数据的 ID 和非展示内容差异均为 0。
 这份数据与下面记录的 NAS 旧包不同；本机打包、提交或推送均不代表 NAS 已升级。
 
-## 部署方式（生产）
+## 既有 NAS 部署记录（升级前核实）
+
+以下为旧的外置数据部署记录，不能据此推断当前容器状态。在线发布镜像部署按上文执行；
+从旧配置迁移前保留原 Compose、镜像及挂载目录，确认新配置不再挂载外置数据，迁移不删除旧数据。
 
 - NAS（群晖）Docker 容器：镜像 `gtnh-planner:local`，容器名 `gtnh-planner`，
   端口 `3330:3000`，`restart: unless-stopped`。
 - 数据集以 volume 挂载进容器 `/app/public/datasets`，更新数据只换文件并重启容器，不重打镜像。
 - 访问走 Tailscale 直连 `http://nas:3330`（Cloudflare 公网入口已于 2026-12-03 拆除，太卡）。
   朋友访问由 Tailscale ACL 单独放行 `group:public → tag:nas:3330`。
-- 本机（Deck）开发时：把资源包解压到 `public/datasets/`，`npm run dev` 或 `docker compose up` 均可。
+- 本机（Deck）源码开发时：把资源包解压到 `public/datasets/`，运行 `npm run dev`；
+  源码容器使用 `docker compose -f docker-compose.source.yml up -d --build`。
 
 ## 历史资源包（不进 git）
 

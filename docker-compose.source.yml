@@ -1,0 +1,13 @@
+# 源码构建入口；须先准备 public/datasets/gtnh/，详见 DEPLOYMENT.md。
+services:
+  planner:
+    build: .
+    image: gtnh-planner:local
+    container_name: gtnh-planner
+    restart: unless-stopped
+    ports:
+      - "3330:3000"
+    volumes:
+      - ./public/datasets:/app/public/datasets
+    environment:
+      NODE_ENV: production

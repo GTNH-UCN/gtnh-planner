@@ -1,7 +1,12 @@
 # 内置数据的 Docker 离线包
 
-此入口用于制作可下载、离线导入的完整发布包。根目录 `docker-compose.yml` 仍使用外置数据挂载；
-本目录生成的 `compose.yaml` 使用镜像内数据，不添加数据挂载。
+直接部署已发布镜像请使用根目录 [docker-compose.yml](../../docker-compose.yml)，
+在线部署和国内 1ms 地址见 [部署说明](../../DEPLOYMENT.md#docker-镜像部署)。
+[Agent 一键部署指南](AGENT-DEPLOY.md) 可交给 agent 执行；[Docker Hub 描述](DOCKERHUB.md) 可粘贴到镜像仓库 Overview。
+
+以下用于制作可下载、离线导入的完整发布包。根目录 Compose 与本目录生成的 `compose.yaml`
+均使用镜像内数据，不添加数据挂载；需要源码构建及外置数据时使用
+[docker-compose.source.yml](../../docker-compose.source.yml)。
 
 先准备已完成标准化、索引、图标整理和 manifest 的 `gtnh/` 目录，然后运行：
 

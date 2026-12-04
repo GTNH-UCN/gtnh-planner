@@ -203,6 +203,8 @@ npm run test:icons:browsers
 
 本仓库使用 `main`，不新建工作分支。提交、推送、部署分别遵守当前会话授权；
 实际远端先用 `git remote -v` 核实，不向 `upstream` 推送。
-Compose 当前仅定义 Next.js 容器和数据挂载，不会自动启动 Supabase 或 live 服务。
+根目录 Compose 拉取内置数据的发布镜像；源码构建与外置数据使用
+`docker compose -f docker-compose.source.yml up -d --build`。两者均只运行 Next.js，
+不会自动启动 Supabase 或 live 服务；不要在同一端口同时启动。
 上游部署文档中的 DigitalOcean、systemd、仓库外脚本不是本分支的部署入口，
 本分支配置见 [DEPLOYMENT.md](../DEPLOYMENT.md)。

@@ -10,12 +10,47 @@ GregTech: New Horizons 的生产链规划器。本仓库是
 相关代码保留用于兼容。设计保存在浏览器 IndexedDB，可导入导出和通过链接分享；
 账号、社区和实时协作需要相应后端。
 
-## 本地启动
+## Docker 部署（推荐）
+
+已发布镜像 [ruikoto/gtnh-planner](https://hub.docker.com/r/ruikoto/gtnh-planner)，
+内置 GTNH 2.9.2 双语配方、索引和图标，无需 Node.js、源码构建或另下数据。
+当前标签为 `2.9.2-bilingual-9dce6298`，支持 `linux/amd64`；Windows 使用 Docker Desktop 的 Linux 容器模式。
+目标机器须安装并启动 Docker 与 Docker Compose v2（支持 `up --wait`）。
+
+新建 `gtnh-planner` 目录，将本仓库的 [docker-compose.yml](docker-compose.yml) 保存到其中，
+在该目录执行：
+
+```bash
+docker compose pull
+docker compose up -d --wait --wait-timeout 600
+```
+
+访问 [http://localhost:3330](http://localhost:3330)，其他设备使用部署主机的 IP 和 3330 端口。
+首次启动会预热数据，请等待就绪。仅本机访问时，可在同目录 `.env` 设置
+`PLANNER_BIND_ADDRESS=127.0.0.1`；端口冲突时设置 `PLANNER_PORT=3331`。
+
+**国内拉取**：直接把 Compose 的 `image` 改为以下地址，其他配置不变；也可在同目录
+`.env` 写入 `PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298`。
+
+```yaml
+image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+```
+
+镜像已包含数据，**不要挂载空目录到 `/app/public/datasets` 或其 `gtnh` 子目录**。
+设计保存在浏览器 IndexedDB，重要设计请导出备份；改变访问域名、协议或端口后需在新地址导入。
+此 Compose 仅运行规划器，账号、社区与实时协作需要另行配置后端。
+
+- [完整部署、升级与回退说明](DEPLOYMENT.md#docker-镜像部署)。
+- [交给 agent 的两段部署提示词](tools/docker/AGENT-DEPLOY.md)：填写主机和目录后直接复制使用。
+- [Docker Hub 说明文档](tools/docker/DOCKERHUB.md)：可直接粘贴到仓库 Overview。
+
+## 离线部署
 
 已经取得内置数据的离线发布包时，解压后执行 `sh ./deploy.sh`；Windows 使用包内的
 `deploy.ps1`。只需 Docker 与 Compose v2，默认端口 3330，无需 Node.js 或另下数据。
 制作发布包、端口调整和升级说明见 [离线 Docker 包](tools/docker/README.md)。
-源码开发仍按下列步骤运行。
+
+## 源码开发
 
 推荐 Node.js 24（与 CI 一致），使用仓库锁文件安装依赖：
 
@@ -49,6 +84,8 @@ GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com
 - [中文化与数据修复](docs/localization-and-dataset.md)：语言字段、机器身份、迁移限制及验证记录。
 - [浏览器资源缓存与音效](docs/browser-cache-and-sounds.md)：缓存更新、OGG 下载弹窗处理和验证方法。
 - [离线 Docker 包](tools/docker/README.md)：内置双语数据的打包及一键启动。
+- [Agent 部署提示词](tools/docker/AGENT-DEPLOY.md)：两段话交给 agent 自行阅读资料并部署。
+- [Docker Hub 描述](tools/docker/DOCKERHUB.md)：镜像使用说明原文。
 - [协作规则](AGENTS.md)：修改模块前继续阅读对应区域的 `CLAUDE.md`。
 
 技术栈为 Next.js App Router、React、TypeScript strict、Tailwind、React Flow、Zustand、
