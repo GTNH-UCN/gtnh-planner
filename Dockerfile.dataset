@@ -1,0 +1,7 @@
+# syntax=docker/dockerfile:1
+# application 镜像由同一次打包先构建；dataset 是只含校验成品的命名上下文。
+ARG APPLICATION_IMAGE
+FROM ${APPLICATION_IMAGE}
+COPY --from=dataset / /app/public/datasets/gtnh/
+ENV NODE_ENV=production
+ENV GTNH_PREWARM_ON_STARTUP=1

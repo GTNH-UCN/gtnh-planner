@@ -14,6 +14,7 @@ before changing that area; it names the tests that pin its behaviour.
 |---|---|
 | Board: cards, drawers, boards, wires, routing, arrange, board perf | `src/components/flow/CLAUDE.md` |
 | App UI: interface scale, compact mode, recipe search, inspector, sounds | `src/components/CLAUDE.md` |
+| Sounds: original files, JSON transport, lazy decoding, mute and cancellation | `src/lib/sound/CLAUDE.md` |
 | Pool worksheet | `src/components/pool/CLAUDE.md` |
 | Solver: LP books, Build/Solve/Pool, drawers, shared machines, verdicts | `src/lib/solver/CLAUDE.md` |
 | Machine math: overclocks, parallels, curated machine table, special machines | `src/lib/machines/CLAUDE.md` |
@@ -23,6 +24,7 @@ before changing that area; it names the tests that pin its behaviour.
 | Server, recipe API, Supabase, cloud plans, local database | `src/lib/server/CLAUDE.md` |
 | Live service: live plan editing over WebSockets | `src/live/CLAUDE.md`, `docs/live.md` |
 | Dataset pipeline: export, normalize, rebuild, publish | `tools/dataset-pipeline/CLAUDE.md` |
+| Bundled offline Docker distribution | `tools/docker/README.md`, `DEPLOYMENT.md` |
 
 Longer references, read on demand: `docs/solver-equations.md` (solver doctrine),
 `docs/power-planner-math.md` (the decoded power workbook), `docs/COMMUNITY.md`.
@@ -99,6 +101,12 @@ and recorded NAS paths are in `DEPLOYMENT.md`; verify live state on the target h
 
 - Raw exporter data is normalized by the pipeline before UI or solver code sees it.
   Prefer exported NEI/runtime data over hand-written tables and broad fallbacks.
+- English supplementation changes display fields only. Preserve recipe IDs, machine identities and calculation
+  fields; permit only explicitly verified exporter-mod differences. Validate the full final dataset against the baseline.
+- Names and icons use actual localized resources at the machine's display tier; Crop Manager tiers come from its
+  harvester settings. Locale changes never rewrite player names, machine IDs, engineering values or solver state.
+- Immutable caching requires a content-versioned URL. Keep dataset manifests refreshable and account/live data
+  outside public caches. Sound playback never fetches individual OGG/media URLs; keep source audio bytes untouched.
 - Board performance is a requirement: no DOM measurement per edge or per frame, nothing
   O(nodes x edges) per frame, hover never rebuilds the board.
 - Every plan that arrives (import, paste, link, community copy) opens as a NEW design.

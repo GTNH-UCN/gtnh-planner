@@ -44,6 +44,14 @@ prefix included); bees, crops, veins, mobs and underground fluids keep theirs by
 
 ## Import principles
 
+This fork rebuilds with `tools/local/build-dataset.mjs` into a new staging directory; see
+`DEPLOYMENT.md` and `docs/localization-and-dataset.md`. The WSL/droplet commands above describe upstream only.
+English metadata must come from the same instance and mod set; verified exporter-tool differences are explicit
+allowlist entries. Add only display names, never replace canonical identities or calculation tooltips from English.
+Match known machine identities by registered resource ID and exact implementation class; historical map membership
+cannot reject the current export's map assignment. Before accepting a names-only rebuild, compare every final recipe's
+ID and non-display content against the accepted baseline, then test final indexes and API/UI consumers.
+
 - Prefer data exported from NEI or the runtime over hand-written tables and fallbacks.
 - A missing recipe: check the raw oracle export first, then the mod source at the pack's
   exact GT tag.

@@ -19,6 +19,11 @@
 - Every server cache is bounded or index-sized (the Node heap is capped at 3 GB). A slow
   site: check the heap first.
 - The OG card route reads fonts through `process.cwd()` (non-standalone build).
+- HiGHS uses `/api/highs/assets/<content-hash>/<file>` with a year of immutable browser caching;
+  fixed legacy URLs use ETag revalidation. Both JS and WASM determine the version. Never serve current bytes under
+  an older content hash, or apply these public-cache rules to accounts, community, cloud plans or live data.
+- Display-only machine faces and crop controls match actual `displayName` and `localizedNames`, with exact IDs
+  preferred where supplied. Search aliases never establish a machine's identity.
 
 ## Supabase (community.ts, resource-popularity.ts)
 

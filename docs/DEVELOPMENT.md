@@ -77,6 +77,8 @@ npm run dev:local
 
 `predev`、`prebuild` 和 `dev:local` 会从已安装的 `highs` 依赖准备 WASM 文件，
 无需手工生成或提交 `public/highs.js`、`public/highs.wasm`。
+`next.config.ts` 从实际 HiGHS 文件和原始音效计算内容版本；不需要先生成额外源码文件。
+浏览器的长期缓存和音效传输规则见 [缓存与音效](browser-cache-and-sounds.md)。
 `LOCAL_DB=1` 仅用于开发，生产模式会拒绝启动。
 
 ### 首次启动的通过条件
@@ -192,6 +194,8 @@ npm run test:icons:browsers
 | 画布性能 | 生产构建、预热后的同一计划、修改前后 profile；不要用开发服务器证明性能 |
 | live | 断线、重连、权限变化、并发编辑及撤销；先查 `src/store/live-session.test.ts` 和 `src/live/` 测试 |
 | 数据集 | manifest、索引、分片、图标引用与代表性计算；发布后需核对实际发布文件 |
+| 静态缓存、音效 | 实际 worker 地址、内容更新失效、持久浏览器关闭重开后的缓存、Off 零请求、真实 Web Audio 播放 |
+| 离线 Docker 包 | 白名单成品与 checksum、真实 build/save/load、独立端口 Compose 就绪、双语搜索和刷新恢复 |
 
 常规 `npm run test` 包含 `src/**/*.test.ts(x)` 和 `tools/**/*.test.mjs`，排除 `*.local.test.*`。
 本地探针用 `npx vitest run <file> --config vitest.local.config.ts` 显式运行。

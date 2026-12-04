@@ -14,6 +14,23 @@
 - 机器家族按注册身份和导出来源匹配，恢复中文数据中丢失的机器与等级，并保留旧标识兼容。
 - 无损、参数化的数据重建和校验工具；保留计算字段，修复 UTF-8 与深层图标引用问题。
 - Docker 自托管配置。实现边界和英文数据补充方式见 [中文化与数据修复](docs/localization-and-dataset.md)。
+- 求解器资源和音效包按内容版本长期缓存；音效不再请求独立 OGG，见 [缓存与音效](docs/browser-cache-and-sounds.md)。
+
+## 内置数据的离线镜像
+
+面向直接使用者的发布包包含镜像、双语配方、索引、图标和 Bash / PowerShell 启动脚本，解压后执行
+`sh ./deploy.sh` 或包内 PowerShell 脚本。目标只需 Docker 和 Compose v2；运行不拉取远端镜像。
+默认端口 3330，`PLANNER_PORT`、`PLANNER_BIND_ADDRESS` 可调整；具体步骤见
+[包内使用说明](tools/docker/QUICKSTART.md)。
+
+维护者使用 [打包工具](tools/docker/README.md)，将已校验成品通过命名构建上下文加入
+`Dockerfile.dataset`。正式包应从干净的已提交源码构建，实际 revision、平台、镜像 ID 和数据 checksum
+记录在 `release.json`。数据在镜像内，不能用空数据卷覆盖它。根目录 Compose 的外置数据挂载方式仍保留。
+
+本轮本机验收成品位于 `scratch/rebuilt-bilingual-verified/gtnh/`：290,564 条配方、69,496 个资源、
+108,566 张图标，60,879 个资源有精确英文名称字段。其余多数原名已是英文，12 条含中文的资源因歧义
+或无精确匹配保留原名。完整配方对上一版验收数据的 ID 和非展示内容差异均为 0。
+这份数据与下面记录的 NAS 旧包不同；本机打包、提交或推送均不代表 NAS 已升级。
 
 ## 部署方式（生产）
 
@@ -24,7 +41,7 @@
   朋友访问由 Tailscale ACL 单独放行 `group:public → tag:nas:3330`。
 - 本机（Deck）开发时：把资源包解压到 `public/datasets/`，`npm run dev` 或 `docker compose up` 均可。
 
-## 资源包（不进 git）
+## 历史资源包（不进 git）
 
 - 内容：`datasets/gtnh/local-2.9.2/`（287,991 条配方、69,428 个资源、108,116 个图标）+
   `datasets/gtnh/datasets.manifest.json`，约 390 MB（tar 约 495 MB）。
@@ -64,6 +81,8 @@ Windows PowerShell 可使用同等参数包装：
 
 支持从已标准化正文重建：将 `--oracle` 换为 `--dataset`，正文的版本标识必须与参数一致。
 已有 `GTNH_ENGLISH_METADATA_PATH` 会传给标准化步骤，也可使用 `--english-metadata` 显式指定。
+英文补充必须来自同实例、同游戏及模组集合，只补名称。导出工具差异须核实后用
+`--english-allowed-mod-differences` 逐项声明；本轮唯一例外为 `RecEx`，不能将此参数当作通用绕过。
 失败保留 staging 并报告路径；未通过验证不会生成最终输出，既有数据集不会被覆盖。
 
 单独验证和打包：

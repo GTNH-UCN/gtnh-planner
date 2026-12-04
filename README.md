@@ -12,6 +12,11 @@ GregTech: New Horizons 的生产链规划器。本仓库是
 
 ## 本地启动
 
+已经取得内置数据的离线发布包时，解压后执行 `sh ./deploy.sh`；Windows 使用包内的
+`deploy.ps1`。只需 Docker 与 Compose v2，默认端口 3330，无需 Node.js 或另下数据。
+制作发布包、端口调整和升级说明见 [离线 Docker 包](tools/docker/README.md)。
+源码开发仍按下列步骤运行。
+
 推荐 Node.js 24（与 CI 一致），使用仓库锁文件安装依赖：
 
 ```bash
@@ -42,6 +47,8 @@ GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com
 - [文档索引](docs/README.md)：功能规则、求解数学和上游历史资料的导航。
 - [自托管与中文数据集](DEPLOYMENT.md)：本分支部署配置和数据集重建命令。
 - [中文化与数据修复](docs/localization-and-dataset.md)：语言字段、机器身份、迁移限制及验证记录。
+- [浏览器资源缓存与音效](docs/browser-cache-and-sounds.md)：缓存更新、OGG 下载弹窗处理和验证方法。
+- [离线 Docker 包](tools/docker/README.md)：内置双语数据的打包及一键启动。
 - [协作规则](AGENTS.md)：修改模块前继续阅读对应区域的 `CLAUDE.md`。
 
 技术栈为 Next.js App Router、React、TypeScript strict、Tailwind、React Flow、Zustand、
