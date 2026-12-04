@@ -2,7 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import path from "node:path";
 
 const packageFiles = vi.hoisted(() => new Map());
-vi.mock("node:fs", () => ({ readFileSync: vi.fn(name => packageFiles.get(path.basename(name))) }));
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, readFileSync: vi.fn(name => packageFiles.get(path.basename(name)) ?? actual.readFileSync(name)) };
+});
 
 afterEach(() => { packageFiles.clear(); vi.resetModules(); });
 

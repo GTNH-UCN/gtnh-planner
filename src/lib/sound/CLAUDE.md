@@ -11,8 +11,14 @@ The board sounds exactly like the in-game planner: the mod's own rendered files,
   and lands it on the pentatonic scale (0 2 4 7 9 12); loudness +-1 dB; pitch is playback rate, clamped 0.5..2.
   Repeats inside 120 ms duck x0.6 (three steps), inside 30 ms are dropped. The click gives way: a sound that says more
   within 80 ms drops it or stops it (it is scheduled 20 ms ahead so a stopped click is never heard).
-- Audio unlock: browsers start audio suspended; the first press or key resumes it (`installSfxUnlock`) and starts the
-  downloads (also on idle). A sound asked for while loading or waking plays if it is under 250 ms late.
+- Audio transport: `pack-source.mjs` wraps the untouched OGG bytes in a content-versioned JSON pack, served by
+  `/api/sounds/<hash>/pack.json` as JSON with `nosniff` and one-year immutable caching. Never fetch individual OGG
+  URLs or add a media-URL fallback: download managers intercept them. Changing any source bytes changes the URL.
+- Audio unlock: browsers start audio suspended; the first enabled press or key resumes it (`installSfxUnlock`) and
+  fetches the shared pack. Idle startup and Off fetch nothing; each take decodes only when needed. A sound asked
+  for while loading or waking plays if it is under 250 ms late and still allowed. Off stops active voices and
+  cancels pending voices; hidden, quiet, hurried and cancelled states are rechecked at asynchronous boundaries.
+  A failed pack is reported and can retry on a later gesture after a 30-second cooldown.
 - Where they come from: `board-diff.ts` (the plan before and after an edit: `soundForDiff`, pure and tested),
   `board-gestures.ts` (the page's own pointer, click and wheel events), and a few explicit calls where an action has a
   sound the plan cannot show. `components/flow/use-board-sound-effects.ts` wires them up. An explicit call that also
@@ -55,5 +61,5 @@ The board sounds exactly like the in-game planner: the mod's own rendered files,
 Not ported: `world.place` / `world.remove` (there is no world on the website).
 
 Verify with the Playwright probe pattern: hook `AudioBufferSourceNode.prototype.start` and `stop` (map buffers to
-files through `Response.arrayBuffer` and `decodeAudioData`), drive the tour (`window.__tour`) and a few scripted
+takes through decoded pack bytes and `decodeAudioData`), drive the tour (`window.__tour`) and a few scripted
 actions, and log which file started per action.

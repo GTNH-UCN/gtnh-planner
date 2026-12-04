@@ -22,45 +22,9 @@
  * plays once it resumes.
  */
 
-export const SFX_NAMES = [
-  "ui.click",
-  "ui.toggle_on",
-  "ui.toggle_off",
-  "ui.open",
-  "ui.close",
-  "ui.deny",
-  "ui.tick",
-  "ui.page",
-  "board.place",
-  "board.remove",
-  "board.lift",
-  "board.drop",
-  "board.clone",
-  "board.merge",
-  "board.sweep",
-  "board.undo",
-  "board.redo",
-  "board.pin",
-  "board.unpin",
-  "board.adjust",
-  "board.running",
-  "wire.grab",
-  "wire.snap",
-  "wire.item",
-  "wire.fluid",
-  "wire.power",
-  "wire.cut",
-  "wire.fluid_cut",
-  "wire.power_cut",
-  "dial.tier",
-  "note.stick",
-  "note.crumple",
-] as const;
-
-export type SfxName = (typeof SFX_NAMES)[number];
-
-/** Takes per sound, as the mod's synth renders them. */
-export const SFX_TAKES = 5;
+import { SFX_TAKES, type SfxName } from "./sfx-catalog";
+import { loadSoundPack, soundBytes } from "./sound-pack";
+export { SFX_NAMES, SFX_TAKES, sfxUrl, type SfxName } from "./sfx-catalog";
 
 /** The volume the mod plays its click at to match the game's own click (`Sfx.BASE`). */
 export const SFX_BASE = 0.573;
@@ -81,12 +45,6 @@ export const SOUND_LEVEL_GAINS: readonly number[] = [0, 0.5, 1, 1.7];
 export const DEFAULT_SOUND_LEVEL = 2;
 const LEVEL_KEY = "gtnh-factory-flow.sound-level.v2";
 
-/** The file one take lives in: `ui.toggle_on` take 3 is `/sounds/ui/toggle_on3.ogg`. */
-export function sfxUrl(name: SfxName, take: number): string {
-  const dot = name.indexOf(".");
-  return `/sounds/${name.slice(0, dot)}/${name.slice(dot + 1)}${take}.ogg`;
-}
-
 export function getSoundLevel(): number {
   let level = DEFAULT_SOUND_LEVEL;
   try {
@@ -103,6 +61,10 @@ export function getSoundLevel(): number {
 
 export function setSoundLevel(level: number): void {
   const clamped = Math.max(0, Math.min(SOUND_LEVEL_GAINS.length - 1, Math.round(level)));
+  if (clamped === 0) {
+    soundEpoch++;
+    for (const voice of voices) stopVoice(voice);
+  }
   try {
     if (clamped === DEFAULT_SOUND_LEVEL) window.localStorage.removeItem(LEVEL_KEY);
     else window.localStorage.setItem(LEVEL_KEY, String(clamped));
@@ -128,7 +90,10 @@ export function onScale(pitch: number): number {
 // Audio plumbing ------------------------------------------------------------
 
 let context: AudioContext | undefined;
-const buffers = new Map<string, AudioBuffer | null>();
+const buffers = new Map<string, AudioBuffer>();
+const decodeFailures = new Map<string, number>();
+const voices = new Set<Voice>();
+let soundEpoch = 0;
 const loading = new Map<string, Promise<AudioBuffer | null>>();
 let decoder: BaseAudioContext | undefined;
 
@@ -165,38 +130,44 @@ function getContext(): AudioContext | undefined {
   return context;
 }
 
-function load(url: string): Promise<AudioBuffer | null> {
-  const known = loading.get(url);
+function load(key: string): Promise<AudioBuffer | null> {
+  const known = loading.get(key);
   if (known) return known;
+  const target = getDecoder();
+  if (!target || Date.now() - (decodeFailures.get(key) ?? -Infinity) < 30_000) return Promise.resolve(null);
   const promise = (async () => {
+    // 下载失败由声音包统一限流和报告，只有实际解码失败才对单个 take 限流。
+    let bytes: ArrayBuffer;
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(String(response.status));
-      const bytes = await response.arrayBuffer();
-      const target = getDecoder();
-      if (!target) return null;
-      const buffer = await target.decodeAudioData(bytes);
-      buffers.set(url, buffer);
-      return buffer;
+      bytes = await soundBytes(key);
     } catch {
-      buffers.set(url, null);
       return null;
     }
-  })();
-  loading.set(url, promise);
+    try {
+      const buffer = await target.decodeAudioData(bytes);
+      buffers.set(key, buffer);
+      return buffer;
+    } catch (error) {
+      decodeFailures.set(key, Date.now());
+      console.warn(`Unable to decode optional board sound ${key}.`, error);
+      return null;
+    }
+  })().finally(() => loading.delete(key));
+  loading.set(key, promise);
   return promise;
 }
 
-/** Fetches and decodes every take (about 1.3 MB), once. */
+/** 手势后只取声音包，播放时才解码需要的 take。 */
 export function preloadSfx(): void {
-  if (typeof window === "undefined") return;
-  for (const name of SFX_NAMES) for (let k = 1; k <= SFX_TAKES; k++) void load(sfxUrl(name, k));
+  if (typeof window === "undefined" || soundGain() <= 0 || document.hidden || !getDecoder()) return;
+  void loadSoundPack().catch(() => { /* 声音包负责报告失败，音效不能阻断界面操作。 */ });
 }
 
-/** Resumes audio on the first gesture (browsers keep it suspended until one) and starts the downloads. */
+/** 首次有效手势恢复声音；静音、后台和空闲启动均不触发下载。 */
 export function installSfxUnlock(): () => void {
   if (typeof window === "undefined") return () => {};
   const unlock = () => {
+    if (soundGain() <= 0 || document.hidden) return;
     const ctx = getContext();
     if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
     preloadSfx();
@@ -205,9 +176,6 @@ export function installSfxUnlock(): () => void {
   window.addEventListener("pointerdown", unlock, options);
   window.addEventListener("keydown", unlock, options);
   window.addEventListener("touchend", unlock, options);
-  const idle = (window as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-  if (idle) idle(() => preloadSfx());
-  else window.setTimeout(preloadSfx, 2000);
   return () => {
     window.removeEventListener("pointerdown", unlock, options);
     window.removeEventListener("keydown", unlock, options);
@@ -229,15 +197,20 @@ interface Voice {
  */
 const CLICK_AHEAD_S = 0.02;
 
-function startVoice(url: string, volume: number, pitch: number, ahead = 0): Voice {
+function startVoice(key: string, volume: number, pitch: number, ahead = 0): Voice {
   const voice: Voice = { cancelled: false };
   const asked = performance.now();
+  const epoch = soundEpoch;
+  voices.add(voice);
+  const allowed = () => !voice.cancelled && epoch === soundEpoch && soundGain() > 0 && !document.hidden &&
+    performance.now() >= quietUntil && !hurried() && performance.now() - asked <= LATE_MS;
+  const discard = () => { voices.delete(voice); };
   const go = (buffer: AudioBuffer | null) => {
-    if (!buffer || voice.cancelled || performance.now() - asked > LATE_MS) return;
+    if (!buffer || !allowed()) { discard(); return; }
     const ctx = getContext();
-    if (!ctx) return;
+    if (!ctx) { discard(); return; }
     const start = () => {
-      if (voice.cancelled || performance.now() - asked > LATE_MS) return;
+      if (!allowed()) { discard(); return; }
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.playbackRate.value = pitch;
@@ -245,26 +218,27 @@ function startVoice(url: string, volume: number, pitch: number, ahead = 0): Voic
       gain.gain.value = volume;
       source.connect(gain);
       gain.connect(ctx.destination);
-      source.onended = () => gain.disconnect();
+      source.onended = () => { gain.disconnect(); voices.delete(voice); };
       source.start(ahead > 0 ? ctx.currentTime + ahead : 0);
       voice.source = source;
     };
     if (ctx.state !== "running") {
-      void ctx.resume().then(start).catch(() => {});
+      void ctx.resume().then(start).catch(discard);
     } else if (DEFERS_TO_TASK_END) {
       window.setTimeout(start, 0);
     } else {
       start();
     }
   };
-  const ready = buffers.get(url);
+  const ready = buffers.get(key);
   if (ready !== undefined) go(ready);
-  else void load(url).then(go);
+  else void load(key).then(go);
   return voice;
 }
 
 function stopVoice(voice: Voice): void {
   voice.cancelled = true;
+  voices.delete(voice);
   try {
     voice.source?.stop();
   } catch {
@@ -387,7 +361,7 @@ export function playSfx(name: SfxName, volume = 1, pitch = 1, vary = true): SfxP
   const loud = Math.pow(10, ((random() * 2 - 1) * LOUDNESS_DB) / 20);
   const take = deal(state) + 1;
   const level = Math.min(1, SFX_BASE * gain * volume * duck * loud);
-  const voice = startVoice(sfxUrl(name, take), level, p, name === "ui.click" ? CLICK_AHEAD_S : 0);
+  const voice = startVoice(`${name}:${take}`, level, p, name === "ui.click" ? CLICK_AHEAD_S : 0);
   if (name === "ui.click") {
     lastClick = voice;
     lastClickAt = now;

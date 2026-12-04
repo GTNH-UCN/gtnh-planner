@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { readSoundPack } from "./src/lib/sound/pack-source.mjs";
 
 const datasetBackendUrl = process.env.GTNH_DATASET_BACKEND_URL?.replace(/\/+$/, "");
 // 两个文件共用内容版本；升级任一文件都会更新 worker 的整对 URL。
@@ -11,9 +12,10 @@ for (const file of ["highs.js", "highs.wasm"]) {
   highsAssetHash.update(createHash("sha256").update(bytes).digest());
 }
 const highsAssetVersion = highsAssetHash.digest("hex");
+const soundPackVersion = readSoundPack(path.join(process.cwd(), "public", "sounds")).version;
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_HIGHS_ASSET_VERSION: highsAssetVersion },
+  env: { NEXT_PUBLIC_HIGHS_ASSET_VERSION: highsAssetVersion, NEXT_PUBLIC_SOUND_PACK_VERSION: soundPackVersion },
   outputFileTracingRoot: process.cwd(),
   turbopack: {
     root: process.cwd(),
