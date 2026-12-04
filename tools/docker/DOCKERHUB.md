@@ -12,14 +12,14 @@ GregTech: New Horizons 生产链规划器，自托管分支由 [GTNH-UCN/gtnh-pl
 
 | 项目         | 内容                                                                       |
 | ------------ | -------------------------------------------------------------------------- |
-| 镜像         | `ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298`                            |
+| 镜像         | `ruikoto/gtnh-planner:latest`                                              |
 | 平台         | `linux/amd64`，适用于 x86-64 主机；Windows 使用 Linux 容器模式             |
 | 内置数据     | GTNH 2.9.2，290,564 条配方、108,566 张图标                                 |
 | 容器端口     | `3000`                                                                     |
 | 默认访问端口 | `3330`                                                                     |
 | 运行依赖     | Docker Engine 或 Docker Desktop，以及支持 `up --wait` 的 Docker Compose v2 |
 
-请使用完整版本标签。当前发布平台为 `linux/amd64`，ARM 主机需要另行构建并验证对应架构镜像。
+默认使用 `latest` 标签。当前发布平台为 `linux/amd64`，ARM 主机需要另行构建并验证对应架构镜像。
 
 ## Docker Compose 部署
 
@@ -28,7 +28,7 @@ GregTech: New Horizons 生产链规划器，自托管分支由 [GTNH-UCN/gtnh-pl
 ```yaml
 services:
   planner:
-    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298}
+    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:latest}
     restart: unless-stopped
     ports:
       - "${PLANNER_BIND_ADDRESS:-0.0.0.0}:${PLANNER_PORT:-3330}:3000"
@@ -67,27 +67,27 @@ docker compose up -d --wait --wait-timeout 600
 国内下载可直接将 Compose 的镜像地址替换为 1ms 地址：
 
 ```yaml
-image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+image: docker.1ms.run/ruikoto/gtnh-planner:latest
 ```
 
 然后执行相同的 `docker compose pull` 和 `docker compose up` 命令。只需替换镜像地址，其他配置保持不变。
 也可以保留原 Compose，在同目录 `.env` 中设置：
 
 ```dotenv
-PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:latest
 ```
 
-如果已把 `image` 写成固定地址，`PLANNER_IMAGE` 不再生效；后续换版本时直接修改该行。
+如果已把 `image` 写成固定地址，`PLANNER_IMAGE` 不再生效；切换镜像源时直接修改该行。
 
 ## 端口与运行参数
 
 下列变量放在 Compose 同目录的 `.env` 中；已有文件请只增改对应项。它们由上面的 Compose 配置读取。
 
-| 变量                   | 默认值                   | 用途                                           |
-| ---------------------- | ------------------------ | ---------------------------------------------- |
-| `PLANNER_IMAGE`        | 上述 Docker Hub 版本镜像 | 选择镜像源及版本                               |
-| `PLANNER_PORT`         | `3330`                   | 修改主机访问端口，如 `3331`                    |
-| `PLANNER_BIND_ADDRESS` | `0.0.0.0`                | 默认监听所有接口；仅本机访问时设为 `127.0.0.1` |
+| 变量                   | 默认值                        | 用途                                           |
+| ---------------------- | ----------------------------- | ---------------------------------------------- |
+| `PLANNER_IMAGE`        | `ruikoto/gtnh-planner:latest` | 选择镜像源                                     |
+| `PLANNER_PORT`         | `3330`                        | 修改主机访问端口，如 `3331`                    |
+| `PLANNER_BIND_ADDRESS` | `0.0.0.0`                     | 默认监听所有接口；仅本机访问时设为 `127.0.0.1` |
 
 Compose 为容器设置 `NODE_ENV=production`、`GTNH_PREWARM_ON_STARTUP=1`，
 并通过 `NODE_OPTIONS=--max-old-space-size=2048` 设置 Node.js 堆上限为 2048 MiB；
@@ -112,15 +112,20 @@ docker compose ps
 docker compose logs --tail 100 planner
 ```
 
-升级前导出重要设计，记录当前镜像标签，并保留原 Compose、`.env` 和旧镜像。
-将镜像地址改为已发布的新标签，再执行：
+升级前导出重要设计，保留原 Compose、`.env` 和旧镜像，并记录当前容器实际使用的镜像 ID：
+
+```bash
+docker inspect --format '{{.Image}}' "$(docker compose ps -q planner)"
+```
+
+`latest` 会随发布更新，回退需保留实际旧镜像 ID。保持镜像地址不变，执行：
 
 ```bash
 docker compose pull
 docker compose up -d --wait --wait-timeout 600
 ```
 
-回退时恢复原镜像标签和配置，确认旧镜像仍在本机，再执行
+回退时恢复原配置，将 `image` 临时改为此前记录的完整镜像 ID，确认旧镜像仍在本机，再执行
 `docker compose up -d --pull never --wait --wait-timeout 600`。升级和回退会重建应用容器，期间服务短暂中断；
 旧版本未必能读取新版本保存的设计，请保留升级前导出的文件。
 服务器上的操作还需遵守目标主机的维护和审批约定。
@@ -129,7 +134,7 @@ docker compose up -d --wait --wait-timeout 600
 
 - [项目源码与 README](https://github.com/GTNH-UCN/gtnh-planner)
 - [部署与数据集说明](https://github.com/GTNH-UCN/gtnh-planner/blob/main/DEPLOYMENT.md)
-- [Agent 部署指南](https://github.com/GTNH-UCN/gtnh-planner/blob/main/tools/docker/AGENT-DEPLOY.md)
+- [本机部署提示词与 Compose](https://github.com/GTNH-UCN/gtnh-planner#docker-部署推荐)
 - [离线发布包工具](https://github.com/GTNH-UCN/gtnh-planner/blob/main/tools/docker/README.md)
 
 本分支基于 [jackwrichards/gtnh-factory-flow](https://github.com/jackwrichards/gtnh-factory-flow)，

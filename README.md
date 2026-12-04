@@ -14,10 +14,41 @@ GregTech: New Horizons 的生产链规划器。本仓库是
 
 已发布镜像 [ruikoto/gtnh-planner](https://hub.docker.com/r/ruikoto/gtnh-planner)，
 内置 GTNH 2.9.2 双语配方、索引和图标，无需 Node.js、源码构建或另下数据。
-当前标签为 `2.9.2-bilingual-9dce6298`，支持 `linux/amd64`；Windows 使用 Docker Desktop 的 Linux 容器模式。
+默认使用 `latest`，支持 `linux/amd64`；Windows 使用 Docker Desktop 的 Linux 容器模式。
 目标机器须安装并启动 Docker 与 Docker Compose v2（支持 `up --wait`）。
 
-新建 `gtnh-planner` 目录，将本仓库的 [docker-compose.yml](docker-compose.yml) 保存到其中，
+### Compose 配置
+
+在本机新建 `gtnh-planner` 目录，将以下内容保存为 `docker-compose.yml`
+（与仓库中的 [Compose 文件](docker-compose.yml) 一致）：
+
+```yaml
+services:
+  planner:
+    # 已内置 GTNH 2.9.2 双语数据，无需构建或挂载数据目录。
+    # 国内可将镜像改为 docker.1ms.run/ruikoto/gtnh-planner:latest。
+    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:latest}
+    restart: unless-stopped
+    ports:
+      - "${PLANNER_BIND_ADDRESS:-0.0.0.0}:${PLANNER_PORT:-3330}:3000"
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      GTNH_PREWARM_ON_STARTUP: "1"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/version').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 10s
+      start_period: 120s
+      retries: 20
+```
+
 在该目录执行：
 
 ```bash
@@ -30,10 +61,10 @@ docker compose up -d --wait --wait-timeout 600
 `PLANNER_BIND_ADDRESS=127.0.0.1`；端口冲突时设置 `PLANNER_PORT=3331`。
 
 **国内拉取**：直接把 Compose 的 `image` 改为以下地址，其他配置不变；也可在同目录
-`.env` 写入 `PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298`。
+`.env` 写入 `PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:latest`。
 
 ```yaml
-image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+image: docker.1ms.run/ruikoto/gtnh-planner:latest
 ```
 
 镜像已包含数据，**不要挂载空目录到 `/app/public/datasets` 或其 `gtnh` 子目录**。
@@ -41,8 +72,17 @@ image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
 此 Compose 仅运行规划器，账号、社区与实时协作需要另行配置后端。
 
 - [完整部署、升级与回退说明](DEPLOYMENT.md#docker-镜像部署)。
-- [交给 agent 的两段部署提示词](tools/docker/AGENT-DEPLOY.md)：填写主机和目录后直接复制使用。
 - [Docker Hub 说明文档](tools/docker/DOCKERHUB.md)：可直接粘贴到仓库 Overview。
+
+### 复制给 agent 的本机部署提示词
+
+将下面两段纯文本复制给 agent 即可：
+
+```text
+请在我的本机部署 GTNH Planner。先阅读 https://github.com/GTNH-UCN/gtnh-planner 的 README、仓库中的 docker-compose.yml 和 DEPLOYMENT.md，自行检查本机系统、CPU 架构、Docker 和 Compose，选择合适的本机部署目录，默认使用 3330 端口。镜像使用 ruikoto/gtnh-planner:latest，国内下载直接改为 docker.1ms.run/ruikoto/gtnh-planner:latest，无需另下或挂载配方数据。
+
+按照本机的操作约定完成部署，保留已有配置和其他服务；发现目录或端口冲突时先说明。启动后检查容器健康、版本接口和数据清单，并验证页面搜索、图标、求解和刷新保存，无法完成的验收如实报告。最后提供本机访问地址、实际部署目录和常用维护命令。
+```
 
 ## 离线部署
 
@@ -84,7 +124,7 @@ GTNH_DATASET_BACKEND_URL=https://gtnhplanner.com
 - [中文化与数据修复](docs/localization-and-dataset.md)：语言字段、机器身份、迁移限制及验证记录。
 - [浏览器资源缓存与音效](docs/browser-cache-and-sounds.md)：缓存更新、OGG 下载弹窗处理和验证方法。
 - [离线 Docker 包](tools/docker/README.md)：内置双语数据的打包及一键启动。
-- [Agent 部署提示词](tools/docker/AGENT-DEPLOY.md)：两段话交给 agent 自行阅读资料并部署。
+- [Agent 部署提示词](#复制给-agent-的本机部署提示词)：两段纯文本，交给 agent 在本机部署。
 - [Docker Hub 描述](tools/docker/DOCKERHUB.md)：镜像使用说明原文。
 - [协作规则](AGENTS.md)：修改模块前继续阅读对应区域的 `CLAUDE.md`。
 

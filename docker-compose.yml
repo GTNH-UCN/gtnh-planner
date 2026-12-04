@@ -1,8 +1,8 @@
 services:
   planner:
     # 已内置 GTNH 2.9.2 双语数据，无需构建或挂载数据目录。
-    # 国内可将镜像改为 docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298。
-    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298}
+    # 国内可将镜像改为 docker.1ms.run/ruikoto/gtnh-planner:latest。
+    image: ${PLANNER_IMAGE:-ruikoto/gtnh-planner:latest}
     restart: unless-stopped
     ports:
       - "${PLANNER_BIND_ADDRESS:-0.0.0.0}:${PLANNER_PORT:-3330}:3000"

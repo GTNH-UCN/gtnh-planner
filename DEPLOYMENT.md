@@ -20,7 +20,7 @@
 ## Docker 镜像部署
 
 发布仓库：[ruikoto/gtnh-planner](https://hub.docker.com/r/ruikoto/gtnh-planner)。
-当前固定标签 `2.9.2-bilingual-9dce6298`，平台 `linux/amd64`，内置 GTNH 2.9.2 双语配方、
+默认使用 `latest` 标签，平台 `linux/amd64`，内置 GTNH 2.9.2 双语配方、
 索引及图标。目标机器只需 Docker 与支持 `up --wait` 的 Docker Compose v2，无需 Node.js 或另备数据。
 Windows Docker Desktop 需使用 Linux 容器；ARM 设备需另行构建并验证对应平台。
 
@@ -44,13 +44,13 @@ docker compose ps
 直接将 Compose 中的 `image` 行替换为：
 
 ```yaml
-image: docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+image: docker.1ms.run/ruikoto/gtnh-planner:latest
 ```
 
 也可保留原 Compose，在同目录 `.env` 中设置：
 
 ```dotenv
-PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
+PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:latest
 ```
 
 保存后执行相同的 `docker compose pull` 和启动命令。无需修改 Docker daemon 的镜像源配置。
@@ -62,7 +62,7 @@ PLANNER_IMAGE=docker.1ms.run/ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `PLANNER_IMAGE` | `ruikoto/gtnh-planner:2.9.2-bilingual-9dce6298` | 发布镜像或 1ms 地址；直接写死 `image` 后该变量不再生效 |
+| `PLANNER_IMAGE` | `ruikoto/gtnh-planner:latest` | 发布镜像或 1ms 地址；直接写死 `image` 后该变量不再生效 |
 | `PLANNER_PORT` | `3330` | 主机端口，容器内始终为 `3000` |
 | `PLANNER_BIND_ADDRESS` | `0.0.0.0` | 所有接口；仅本机使用可改为 `127.0.0.1` |
 
@@ -83,8 +83,14 @@ curl --fail http://localhost:3330/datasets/gtnh/datasets.manifest.json
 
 ### 升级和回退
 
-升级前导出重要设计，保存当前 Compose、`.env`（如有）及实际使用的旧镜像引用，保留本机旧镜像。
-核实新标签后修改 `PLANNER_IMAGE`；若已直接写死 `image`，则修改该行。执行：
+升级前导出重要设计，保存当前 Compose、`.env`（如有），并记录当前容器使用的镜像 ID：
+
+```bash
+docker inspect --format '{{.Image}}' "$(docker compose ps -q planner)"
+```
+
+保留这个旧镜像，不执行镜像清理。`latest` 会随发布更新，记录字符串 `latest` 不足以用于回退。
+保持当前镜像地址不变，执行以下命令拉取并启动最新版本：
 
 ```bash
 docker compose config --quiet
@@ -93,12 +99,12 @@ docker compose up -d --wait --wait-timeout 600
 ```
 
 重建期间会短暂中断服务。按上述步骤验收；失败时先查看日志，不自动清理镜像或数据。
-回退时恢复原 Compose 和原 `.env`（如有），确认本机旧镜像存在，再执行
-`docker compose up -d --pull never --wait --wait-timeout 600`，重新验证。
+回退时恢复原 Compose 和原 `.env`（如有），确认本机旧镜像存在，将 `image` 临时改为此前记录的完整镜像 ID，
+再执行 `docker compose up -d --pull never --wait --wait-timeout 600`，重新验证。
 旧版本不保证能读取新版本写入的设计；镜像回退不会回退浏览器数据，因此需要升级前导出文件。
 停止服务可用 `docker compose stop`。这些维护操作在服务器上仍需按具体范围审批。
 
-可直接复制给 agent 的两段部署提示词见 [AGENT-DEPLOY.md](tools/docker/AGENT-DEPLOY.md)，
+完整 Compose 文本及可直接复制给 agent 的两段本机部署提示词见 [README](README.md#docker-部署推荐)，
 Docker Hub Overview 原文见 [DOCKERHUB.md](tools/docker/DOCKERHUB.md)。
 
 ## 内置数据的离线镜像

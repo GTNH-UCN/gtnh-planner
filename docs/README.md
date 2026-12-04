@@ -13,7 +13,7 @@
 | [中文化与数据修复](localization-and-dataset.md) | 语言字段、机器身份、旧加工缺陷与英文导出补充 |
 | [浏览器缓存与音效](browser-cache-and-sounds.md) | 内容版本缓存、更新边界、OGG 下载弹窗及浏览器验收 |
 | [内置数据的离线 Docker 包](../tools/docker/README.md) | 成品校验、镜像制作与离线一键启动 |
-| [Agent 一键部署](../tools/docker/AGENT-DEPLOY.md) | 两段可复制的部署提示词，引用项目资料供 agent 自行阅读 |
+| [本机 Docker 部署](../README.md#docker-部署推荐) | 完整 Compose 文本及两段可复制给 agent 的纯文本部署提示词 |
 | [Docker Hub 描述](../tools/docker/DOCKERHUB.md) | 可直接粘贴到镜像仓库 Overview 的使用说明 |
 | [浏览器图标检查](../tools/browser-tests/README.md) | Chromium / Firefox 图标布局验证 |
 
