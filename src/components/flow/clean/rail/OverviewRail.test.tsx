@@ -9,6 +9,9 @@ import {
 } from "@/lib/solver/plan/__fixtures__/mock-extras";
 import type { RecipeDataset } from "@/lib/datasets/types";
 import { getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
+import { enrichPassiveProductionRecipe } from "@/lib/model/passive-production";
+import { buildPowerRecipe } from "@/lib/power/power-recipe";
+import { getPowerMachineIcon } from "@/lib/power/planner-data";
 import type { FactoryProject, ThroughputResult } from "@/lib/model/types";
 import type { PlanNote } from "@/lib/solver/plan/types";
 import { useFactoryStore } from "@/store/factory-store";
@@ -697,4 +700,94 @@ it("资源与机器使用实际双语元数据，切换不修改求解与缓存�
   expect(container.querySelector(".rail-group .rail-name")?.textContent).toBe("Mock Machine");
   expect(container.querySelector(".rail-spare-name")?.textContent).toBe("Mock Machine");
   setResourceNames([]);
+});
+
+it.each([["HV", "HV"], ["MV", "HV"]] as const)("作物总览按实际 %s/%s 收割机选择图片和名称，语言切换保留分组与求解", (firstTier, otherTier) => {
+  const crop = enrichPassiveProductionRecipe({
+    ...mockLeftovers.project.recipes[0]!, id: "crop", machineType: "Crop Farm", minimumTier: "NONE", eut: 0,
+    source: { recipeMap: "Crop Farm" },
+    metadata: { cropsNh: { tier: 1, growthPoints: 100, dropChance: 1,
+      growthCycleTicks: 256, drops: [{ id: "crop-drop", stackSize: 1, weight: 10000 }] } },
+  });
+  load({
+    ...mockLeftovers,
+    project: {
+      ...mockLeftovers.project, recipes: [crop], edges: [], storages: [],
+      nodes: mockLeftovers.project.nodes.slice(0, 2).map((node, index) => ({
+        ...node, recipeId: crop.id, machineHandlerId: "crop-manager", overclockTier: "LV",
+        machineConfigTiers: { cropManagerTier: (index === 0 ? firstTier : otherTier) === "HV" ? "3" : "2" },
+      })),
+    },
+    result: { ...mockLeftovers.result, plan: undefined },
+  });
+  const face = (tier: string, english: string, chinese: string) => ({
+    kind: "item" as const, id: `crop-manager-${tier}`, displayName: chinese,
+    iconPath: `/test/crop-manager-${tier}.png`, localizedNames: { "zh-CN": chinese, "en-US": english },
+  });
+  const names = {
+    HV: { "en-US": "Advanced Crop Manager II", "zh-CN": "高级作物管理器 II" },
+    MV: { "en-US": "Advanced Crop Manager", "zh-CN": "高级作物管理器" },
+  };
+  useFactoryStore.setState({ dataset: {
+    schemaVersion: 1, datasetVersionId: "crop-tier-test", gtnhVersion: "2.9", generatedAt: "",
+    sourceInfo: { sourceId: "unknown", generatedAt: "" }, resources: [], recipes: [], oreDictionary: {}, recipeMaps: [],
+    machineHandlerIcons: [{ familyId: "crop-manager", resource: face("LV", "Basic Crop Manager", "基础作物管理器"),
+      tiers: [
+        { tier: "LV", resource: face("LV", "Basic Crop Manager", "基础作物管理器") },
+        { tier: "MV", resource: face("MV", names.MV["en-US"], names.MV["zh-CN"]) },
+        { tier: "HV", resource: face("HV", names.HV["en-US"], names.HV["zh-CN"]) },
+      ],
+    }],
+  } satisfies RecipeDataset });
+  const project = useFactoryStore.getState().project;
+  const result = useFactoryStore.getState().lastResult;
+  const snapshot = structuredClone(project);
+  const { container } = render(<OverviewRail />);
+  const group = container.querySelector(".rail-group")!;
+  const glyph = group.querySelector("img")!;
+  const check = (locale: "en-US" | "zh-CN") => {
+    expect(container.querySelectorAll(".rail-group")).toHaveLength(1);
+    expect(container.querySelectorAll(".rail-machine")).toHaveLength(2);
+    expect(group.querySelector(".rail-name")?.textContent).toBe(names[firstTier][locale]);
+    expect(glyph.getAttribute("src")).toBe(`/test/crop-manager-${firstTier}.png`);
+    expect(glyph.getAttribute("alt")).toBe(names[firstTier][locale]);
+    for (const [nodeId, tier] of [["alloy", firstTier], ["alloy2", otherTier]] as const) {
+      const row = container.querySelector(`[data-rail-machine="${nodeId}"]`)!;
+      expect(row.querySelector(".rail-rule")?.getAttribute("aria-label")).toContain(names[tier][locale]);
+      expect(row.querySelector(".rail-box")?.getAttribute("aria-label")).toContain(names[tier][locale]);
+    }
+    expect(useFactoryStore.getState().project).toBe(project);
+    expect(useFactoryStore.getState().lastResult).toBe(result);
+    expect(project).toEqual(snapshot);
+  };
+  check("en-US");
+  act(() => setLocale("zh-CN"));
+  check("zh-CN");
+  act(() => setLocale("en-US"));
+  check("en-US");
+});
+
+it("电源总览继续使用电源图像，优先于同 handler 的等级图标", () => {
+  const recipe = buildPowerRecipe("steam-turbine", { tier: "HV" }, "overview-power")!;
+  const handlerId = getRecipeMachineHandlers(recipe)[0]!.id;
+  load({
+    ...mockLeftovers,
+    project: {
+      ...mockLeftovers.project, recipes: [recipe], edges: [], storages: [],
+      nodes: [{ ...mockLeftovers.project.nodes[0]!, recipeId: recipe.id, machineConfigTiers: { tier: "HV" } }],
+    },
+    result: { ...mockLeftovers.result, plan: undefined },
+  });
+  useFactoryStore.setState({ dataset: {
+    schemaVersion: 1, datasetVersionId: "power-tier-test", gtnhVersion: "2.9", generatedAt: "",
+    sourceInfo: { sourceId: "unknown", generatedAt: "" }, resources: [], recipes: [], oreDictionary: {}, recipeMaps: [],
+    machineHandlerIcons: [{ familyId: handlerId,
+      resource: { kind: "item", id: "base", iconPath: "/test/base.png" },
+      tiers: [{ tier: "HV", resource: { kind: "item", id: "hv", iconPath: "/test/hv.png" } }],
+    }],
+  } satisfies RecipeDataset });
+  const { container } = render(<OverviewRail />);
+  const sourceIcon = getPowerMachineIcon("steam-turbine")!;
+  expect(sourceIcon.iconPath).toBeTruthy();
+  expect(container.querySelector(".rail-group img")?.getAttribute("src")).toBe(sourceIcon.iconPath);
 });

@@ -24,7 +24,7 @@ import {
 import { machineArtPixels } from "../../MachinePicker";
 import { FoldGlyph } from "../fold/FoldKey";
 import { BoardMenu, MenuRow } from "../menus/BoardMenu";
-import { useMachineHandlerIcons } from "../../machine-icons";
+import { machineIconAtTier, useMachineHandlerIconEntries } from "../../machine-icons";
 import { getFallbackFluidColor, ResourceIcon } from "@/components/nei/ResourceIcon";
 import { formatCompact } from "@/lib/model/resources";
 import {
@@ -1008,8 +1008,8 @@ function RuleMenu({
 function MachineGlyph({ entry }: { entry: RailMachine }) {
   const localeRevision = useLocaleRevision();
 
-  const icons = useMachineHandlerIcons();
-  const icon = entry.powerSourceId ? powerIcon(entry.powerSourceId) : icons.get(entry.handlerId);
+  const icons = useMachineHandlerIconEntries();
+  const icon = entry.powerSourceId ? powerIcon(entry.powerSourceId) : machineIconAtTier(icons.get(entry.handlerId), entry.tier);
   if (!icon) return <span className="rail-icon" />;
   return (
     <span className="rail-icon">
@@ -1029,8 +1029,8 @@ function MachineGlyph({ entry }: { entry: RailMachine }) {
 function GroupRow({ name, entries }: { name: string; entries: RailMachine[] }) {
   const localeRevision = useLocaleRevision();
 
-  const icons = useMachineHandlerIcons();
-  const icon = icons.get(entries[0]!.handlerId);
+  const icons = useMachineHandlerIconEntries();
+  const icon = machineIconAtTier(icons.get(entries[0]!.handlerId), entries[0]!.tier);
   const shownName = icon ? machineName({ machineType: resourceName(icon) }) : machineName({ machineType: name });
   const [hot, setHot] = useState(false);
   const go = () =>
@@ -1132,8 +1132,8 @@ const MachineRow = memo(function MachineRow({
   state: RailState;
 }) {
   const localeRevision = useLocaleRevision();
-  const icons = useMachineHandlerIcons();
-  const icon = icons.get(entry.handlerId);
+  const icons = useMachineHandlerIconEntries();
+  const icon = machineIconAtTier(icons.get(entry.handlerId), entry.tier);
   const shownName = icon ? machineName({ machineType: resourceName(icon) }) : machineName({ machineType: entry.label });
 
   useFontEpoch();
