@@ -1,8 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-// The solve worker loads HiGHS at runtime and fetches its wasm from
-// /highs.wasm; this puts the binary where Next serves it. Runs as predev and
+// The solve worker's public/ fallback needs highs.js and highs.wasm next to
+// each other; this puts both where Next serves them. Runs as predev and
 // prebuild so neither a dev checkout nor a deploy clone can forget it, and
 // the file itself stays out of git.
 mkdirSync("public", { recursive: true });
@@ -13,7 +13,8 @@ for (const file of ["highs.wasm", "highs.js"]) {
     console.error(`${source} not found; run npm install first.`);
     process.exit(1);
   }
-  if (!existsSync(target) || statSync(target).size !== statSync(source).size) {
+  // 升级后的文件可能大小相同，备用副本必须与当前包的内容一致。
+  if (!existsSync(target) || !readFileSync(target).equals(readFileSync(source))) {
     copyFileSync(source, target);
     console.log(`copied ${source} -> ${target}`);
   }

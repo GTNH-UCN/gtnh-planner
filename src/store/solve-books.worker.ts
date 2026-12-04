@@ -7,11 +7,14 @@ import type { FactoryProject } from "@/lib/model/types";
 // settle: a board routed here is slow by definition, so a one-time wasm
 // fetch is always the better trade than a minutes-long homegrown walk. A
 // failed load resolves too - solves then run on the homegrown simplex.
-// The route serves them from the package in any start mode; public/ (copied by predev and prebuild) is the fallback.
+// next.config 的内容版本同时固定胶水和 WASM；public/ 备用资源也使用同一版本参数。
+const assetVersion = process.env.NEXT_PUBLIC_HIGHS_ASSET_VERSION;
+const assetRoot = assetVersion ? `/api/highs/assets/${assetVersion}` : "/api/highs";
+const fallbackVersion = assetVersion ? `?v=${assetVersion}` : "";
 const engineReady = initLpEngine({
-  glueUrl: "/api/highs/highs.js",
-  wasmUrl: "/api/highs/highs.wasm",
-  fallback: { glueUrl: "/highs.js", wasmUrl: "/highs.wasm" },
+  glueUrl: `${assetRoot}/highs.js`,
+  wasmUrl: `${assetRoot}/highs.wasm`,
+  fallback: { glueUrl: `/highs.js${fallbackVersion}`, wasmUrl: `/highs.wasm${fallbackVersion}` },
 });
 
 /**
