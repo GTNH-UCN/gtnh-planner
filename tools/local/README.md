@@ -37,6 +37,34 @@ PowerShell 入口使用相同流程：
 尚未解析的 `asset:` 图标提示会明确报告并移除该提示，让 UI 使用资源回退；不会伪造纹理。
 原始导出仍保留这些提示。不同机器的数学正确性仍需使用对应的游戏导出和算例核验。
 
+## 从主数据包生成个人材质版
+
+主包已经验收、只需要改变物品外观时，使用下面的入口，不重新导入 Oracle 配方：
+
+```bash
+node tools/local/create-icon-variant.mjs \
+  --baseline-dir ./scratch/rebuilt-bilingual-verified/gtnh/local-2.9.2 \
+  --baseline-icons /data/original/GTNH-Calc-Oracle-Rendered-Icons \
+  --rendered-icons /data/personal/GTNH-Calc-Oracle-Rendered-Icons \
+  --output-root ./scratch/personal-texture-v1/gtnh \
+  --version local-2.9.2-personal-v1
+```
+
+两个图标目录都必须保留 `icon-map.json`；`--baseline-icons` 必须是生成主包的原始导出。
+工具按完整 stack key（包括 NBT）匹配，核对主包图片与原始图片字节相同后，才使用个人材质。
+不读取个人导出的配方，也不重新生成搜索索引。仅更新物品及机器物品的 `iconPath`、
+对应的 `dominantColor`，以及独立版本所需的根版本字段、图片和分片路径前缀。
+流体、要素及其他图片保留主包字节和颜色，配方 ID、顺序、计算字段、双语名称与搜索排序均不改变。
+
+个人图标原始 PNG 字节保持不变，用内容散列命名；缺失、空白或缺失材质占位图保留主包图标并报告。
+同一主包图片匹配到不同的个人图片时失败，不能猜选。输出目录必须不存在，不能位于输入目录内。
+全部正文、三个索引及每个分片逐项核对非图像字段，完成图标和分片校验后才将 staging 改名；
+失败保留 staging，输入和主包均不改写。
+
+结果包含独立 manifest、版本目录和 `icon-variant-report.json`。报告记录替换数量和保留主图标的条目。
+可用下文 `pack-dataset.mjs` 打包，归档只含 manifest 和版本数据；报告单独保留。
+以后只改网页代码时直接复用两套数据分别打包；更换材质后用新的输出目录重新生成个人版。
+
 ## 格式转换与旧入口
 
 ```bash
