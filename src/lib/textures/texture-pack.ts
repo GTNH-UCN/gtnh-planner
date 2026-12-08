@@ -337,13 +337,18 @@ export function markTextureImageFailed(path: string): void {
   if (!entry?.ready) return;
   entry.ready = false;
   for (const listener of entry.listeners) listener();
+  if (snapshot.phase === "modernity" && path.startsWith(`${ROOT}/${snapshot.revision}/images/`)) {
+    // 预载成功后仍可能加载失败，正在进行的截图应等原图回退后重拍。
+    advanceSnapshot(snapshot.phase, snapshot.revision);
+  }
 }
 
 /** 截图只等待本次实际显示的材质图，失败或超时会使用原图。 */
 export async function prepareTextureCapture(root: ParentNode): Promise<string> {
   await activeLoad;
+  const legacyPrefix = `/datasets/gtnh/${LEGACY_TEXTURE_DATASET_ID}/textures/icons/`;
   const hasLegacy = root.querySelector(
-    `[data-texture-source^="/datasets/gtnh/${LEGACY_TEXTURE_DATASET_ID}/textures/icons/"]`,
+    `[data-texture-source^="${legacyPrefix}"], img[src^="${legacyPrefix}"]`,
   );
   if (hasLegacy) {
     await ensureLegacyImages();
@@ -361,9 +366,11 @@ export async function prepareTextureCapture(root: ParentNode): Promise<string> {
     await waitForTexturePaint();
   }
   const pending = new Set(
-    [...root.querySelectorAll<HTMLImageElement>("img[data-texture-source]")].filter(
-      (img) => !img.complete,
-    ),
+    [
+      ...root.querySelectorAll<HTMLImageElement>(
+        'img[data-texture-source], img[src^="/datasets/gtnh/"]',
+      ),
+    ].filter((img) => !img.complete),
   );
   if (pending.size > 0) {
     // 原版回退也可能尚未载入。等待元素解除占位后再复制它的可见样式。

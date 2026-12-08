@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import {
   getTextureRevision,
   loadTextureIconPath,
+  markTextureImageFailed,
   prepareTextureCapture,
   selectItemTextures,
   setTextureDataset,
@@ -94,6 +95,10 @@ it("restores original images on failure and ignores a map that arrives after swi
     act(() => selectItemTextures("modernity"));
     await waitFor(() => expect(result.current?.endsWith(replacement)).toBe(true));
     expect(getTextureRevision()).not.toBe(firstActivation);
+    const beforeImageFailure = getTextureRevision();
+    act(() => markTextureImageFailed(result.current!));
+    expect(result.current).toBe(originalPath(original));
+    expect(getTextureRevision()).not.toBe(beforeImageFailure);
     expect(await loadTextureIconPath(originalPath(failed))).toBe(originalPath(failed));
     expect(await loadTextureIconPath(originalPath("icon-0000000000000000.png"))).toBe(
       originalPath("icon-0000000000000000.png"),
@@ -111,7 +116,8 @@ it("restores original images on failure and ignores a map that arrives after swi
     act(() => selectItemTextures("original"));
     const oldBoard = document.createElement("div");
     const oldImage = document.createElement("img");
-    oldImage.dataset.textureSource = oldStandalonePath;
+    // 旧液体封面的图片只有 src，不带 Modernity 的物品标记。
+    oldImage.setAttribute("src", oldStandalonePath);
     Object.defineProperty(oldImage, "complete", { value: false });
     const observeImage = vi.spyOn(oldImage, "addEventListener");
     oldBoard.append(oldImage);
