@@ -26,6 +26,11 @@ node tools/docker/package-release.mjs \
 原始 oracle、凭据和日志不进入数据上下文。数据快照、Docker 构建缓存和输出镜像都会占用磁盘，
 应为数据及镜像的多个副本预留空间；失败保留 staging，并报告其准确路径。
 
+同时内置原版和 Modernity 时，给上述命令追加 `--texture-pack <图包目录>` 并传入一份主数据。
+图包须与主数据的版本和校验值匹配。应用仍只读取一份配方、索引及分片，图包放在独立的
+`texture-packs/` 目录供设置切换时读取。`release.json` 会记录图包版本、图片数和大小。
+生成方式见[本地数据工具说明](../local/README.md#生成-modernity-增量图包)。
+
 构建顺序是根目录 `Dockerfile` → `<指定镜像>-application`，再用 `Dockerfile.dataset` 加入校验后的成品。
 两个镜像标签都保留在本地；只导出最终标签。发布目录包括：
 

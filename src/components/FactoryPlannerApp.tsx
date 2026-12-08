@@ -10,6 +10,7 @@ import {
 } from "@/lib/datasets/refresh-project-recipes";
 import type { Recipe } from "@/lib/model/types";
 import { useDeviceSettings, writeDeviceSettings } from "@/lib/device-settings";
+import { setTextureDataset } from "@/lib/textures/texture-pack";
 import { memo, useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
   DEFAULT_DATASET_MANIFEST_URL,
@@ -98,6 +99,9 @@ export function FactoryPlannerApp() {
   const datasetVersionId = useFactoryStore((state) => state.dataset?.datasetVersionId);
   const datasetManifest = useFactoryStore((state) => state.datasetManifest);
   const datasetManifestUrl = useFactoryStore((state) => state.datasetManifestUrl);
+  useEffect(() => {
+    setTextureDataset(datasetManifest?.versions.find((entry) => entry.id === datasetVersionId));
+  }, [datasetManifest, datasetVersionId]);
   useEffect(() => {
     if (!datasetVersionId) {
       return;

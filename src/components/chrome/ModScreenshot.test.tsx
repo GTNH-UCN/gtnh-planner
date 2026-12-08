@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FLOW_IMAGE_EXPORT_COMPLETE_EVENT, FLOW_IMAGE_EXPORT_EVENT } from "@/lib/import-export/plan-image";
 import { useDesignStore } from "@/store/design-store";
+import { getTextureRevision, selectItemTextures, setTextureDataset } from "@/lib/textures/texture-pack";
 import { ModScreenshot } from "./ModScreenshot";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
@@ -77,6 +78,39 @@ describe("the screenshot box", () => {
     });
     await waitFor(() => expect(asked).toHaveLength(2));
     expect(asked[1].cardDetail).toBe("glance");
+  });
+
+  it("设置切换后重新生成已打开的截图预览", async () => {
+    const baselineId = "local-2.9.2";
+    const baselineChecksum = "a".repeat(64);
+    const revision = "b".repeat(64);
+    const manifest = {
+      schemaVersion: 1,
+      baselineId,
+      baselineChecksum,
+      legacyId: "local-2.9.2-personal-v1",
+      revision,
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      Response.json(url.endsWith("manifest.json") ? manifest : {}),
+    ));
+    const revisions: string[] = [];
+    const onCapture = () => revisions.push(getTextureRevision());
+    window.addEventListener(FLOW_IMAGE_EXPORT_EVENT, onCapture);
+    try {
+      act(() => setTextureDataset({ id: baselineId, checksumSha256: baselineChecksum }));
+      render(<ModScreenshot onClose={vi.fn()} />);
+      await waitFor(() => expect(revisions).toContain("original"));
+      act(() => selectItemTextures("modernity"));
+      await waitFor(() => expect(revisions).toContain(revision));
+      await waitFor(() => expect(document.querySelector(".mshot-key[data-save]")?.hasAttribute("data-off")).toBe(false));
+    } finally {
+      cleanup();
+      selectItemTextures("original");
+      setTextureDataset(undefined);
+      window.removeEventListener(FLOW_IMAGE_EXPORT_EVENT, onCapture);
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each([

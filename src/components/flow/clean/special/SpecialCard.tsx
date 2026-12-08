@@ -25,8 +25,8 @@ import {
   AmpsChip,
   glyph,
 } from "../CleanCard";
+import { GlancePicture } from "../GlancePicture";
 import { frameTone, type CleanCardView, type CleanChipView } from "../clean-model";
-import { glanceFace } from "../glance";
 import { ensureInteractionHost, tipAttrs, useClickSlop, type TipSpec } from "../interaction";
 import { menuTip, powerPanelTip } from "../interaction/tips";
 import { syncPromptPhase } from "../../virtual/prompt-phase";
@@ -477,10 +477,6 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
   const pictureEnd = (powerRow ?? lastRailRow) + 1;
   const stripRow = pictureEnd;
   const countText = view.count?.text ?? "";
-  const glance = glanceFace(
-    view.glyph === "gauge" ? GAUGE_URL : view.glanceArt ? `url(${view.glanceArt})` : undefined,
-    view.glance,
-  );
 
   const powerRowView = view.power ? (
     <div
@@ -723,18 +719,13 @@ export function SpecialCard({ model, recipe, node }: SpecialCardProps) {
       ) : null}
       {view.foot ? <CardFoot nodeId={view.nodeId} foot={view.foot} gridRow={stripRow + 2} /> : null}
 
-      <div
-        className="cc-glance"
-        data-node-detail="glance"
-        data-count={countText}
-        data-name={glanceNames ? view.name : undefined}
-        data-bar={glance["data-bar"]}
-        data-tone={glance["data-tone"]}
-        aria-hidden
-        style={glance.style}
-      >
-        {glance.text}
-      </div>
+      <GlancePicture
+        art={view.glyph === "gauge" ? undefined : view.glanceArt}
+        staticImage={view.glyph === "gauge" ? GAUGE_URL : undefined}
+        bar={view.glance}
+        count={countText}
+        name={glanceNames ? view.name : undefined}
+      />
 
       {menu ? (
         <CardActionsMenu

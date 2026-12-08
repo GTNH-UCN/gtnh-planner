@@ -39,6 +39,7 @@ describe("the settings box", () => {
     expect(sections()).toEqual(["Board", "Minimap", "Sound", "Controls"]);
     expect(rowLabels()).toEqual([
       "Language",
+      "Item textures",
       "Size",
       "Names when zoomed out",
       "Zoomed-out view",

@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/datasets/gtnh/texture-packs/manifest.json",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
+        source: "/datasets/gtnh/texture-packs/:revision([a-f0-9]{64})/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/datasets/gtnh/:version/textures/icons/:path*",
         headers: [
           {

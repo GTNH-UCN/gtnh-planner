@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { APP_FONTS, getStoredAppFont, setAppFont, type AppFontId } from "@/lib/app-font";
 import { resetMeasuredFont } from "@/components/flow/clean/text-measure";
 import { useDeviceSettings, wheelChangesValues, writeDeviceSettings } from "@/lib/device-settings";
+import { selectItemTextures, useTexturePackStatus } from "@/lib/textures/texture-pack";
 import { MinimapSettingsRows } from "@/components/flow/clean/minimap/MinimapSettingsPanel";
 import {
   getSoundLevel,
@@ -67,6 +68,7 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
   const localeRevision = useLocaleRevision();
 
   const settings = useDeviceSettings();
+  const textures = useTexturePackStatus();
   const uiPercent = useUiScalePercent();
   const [font, setFont] = useState<AppFontId>(() => getStoredAppFont());
   const [soundIndex, setSoundIndex] = useState(() => getSoundLevel());
@@ -108,6 +110,17 @@ export function ModSettings({ onClose }: { onClose: () => void }) {
           names: ["简体中文", "English"],
           at: getLocale() === "zh-CN" ? 0 : 1,
           to: (index) => setLocale(index === 0 ? "zh-CN" : "en-US"),
+        },
+        {
+          label: tr("Item textures"),
+          hint: textures === "loading" ? tr("Loading textures…")
+            : textures === "failed" ? tr("Could not load Modernity. Showing original textures.")
+            : textures === "unavailable" ? tr("Modernity is unavailable for this dataset.") : undefined,
+          kind: "choice",
+          names: [tr("Original textures"), "Modernity"],
+          at: textures === "modernity" || textures === "loading" ? 1 : 0,
+          off: textures === "checking" || textures === "unavailable",
+          to: (index) => selectItemTextures(index === 1 ? "modernity" : "original"),
         },
         {
           label: tr("Size"),

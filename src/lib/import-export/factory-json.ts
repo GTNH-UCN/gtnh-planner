@@ -3,6 +3,7 @@ import { normalizeProjectFuelProfiles } from "../model/fuels";
 import { normalizeLoadedProject, type LoadOptions } from "../model/project-normalize";
 import { factoryProjectSchema } from "../model/schemas";
 import type { FactoryProject } from "../model/types";
+import { prepareLegacyPlanIcons } from "./prepare-plan-icons";
 
 export class FactoryJsonError extends Error {
   constructor(message: string) {
@@ -45,6 +46,11 @@ export function parseFactoryProjectJson(source: string, options?: LoadOptions): 
 export function serializeFactoryProject(project: FactoryProject): string {
   const validatedProject = factoryProjectSchema.parse(normalizeProjectFuelProfiles(project));
   return `${JSON.stringify(validatedProject, null, 2)}\n`;
+}
+
+/** 供用户文件和图片中的图纸使用；同一图纸可从任何材质导出。 */
+export async function serializeFactoryProjectForExport(project: FactoryProject): Promise<string> {
+  return serializeFactoryProject(await prepareLegacyPlanIcons(project));
 }
 
 export function cloneImportedProject(project: FactoryProject): FactoryProject {

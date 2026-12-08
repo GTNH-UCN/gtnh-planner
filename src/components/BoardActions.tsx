@@ -17,7 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { serializeFactoryProject } from "@/lib/import-export";
+import { serializeFactoryProjectForExport } from "@/lib/import-export";
 import { randomUUID } from "@/lib/random-id";
 import { formatBoardDump } from "./flow/board-dump";
 import { isEditableKeyboardTarget } from "./flow/keyboard";
@@ -123,7 +123,7 @@ export function BoardActions({
     setPendingExport({ format: "json", requestId });
     await nextAnimationFrame();
 
-    const json = serializeFactoryProject(project);
+    const json = await serializeFactoryProjectForExport(project);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");

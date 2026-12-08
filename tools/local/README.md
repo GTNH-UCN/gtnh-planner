@@ -63,7 +63,27 @@ node tools/local/create-icon-variant.mjs \
 
 结果包含独立 manifest、版本目录和 `icon-variant-report.json`。报告记录替换数量和保留主图标的条目。
 可用下文 `pack-dataset.mjs` 打包，归档只含 manifest 和版本数据；报告单独保留。
-以后只改网页代码时直接复用两套数据分别打包；更换材质后用新的输出目录重新生成个人版。
+个人版也可作为下列增量图包的输入。更换材质后用新的输出目录重新生成个人版。
+
+## 生成 Modernity 增量图包
+
+用验收过的主包和同源个人版生成图包，供网页设置切换或离线镜像打包：
+
+```bash
+node tools/local/build-texture-pack.mjs \
+  --baseline-dir scratch/rebuilt-bilingual-verified/gtnh/local-2.9.2 \
+  --variant-dir scratch/personal-texture-v1/gtnh/local-2.9.2-personal-v1 \
+  --output-root scratch/texture-packs-unified
+```
+
+输出目录的父目录必须已存在，输出本身必须在两个数据根之外且尚不存在。
+工具核对两个输入的 manifest 校验值，逐项比对正文和索引，再校验新增 PNG。
+只有通过验证后才生成正式输出，主包和个人版输入都保持只读。图包含独立清单、版本化映射、
+旧图纸兼容索引和去重后的替换 PNG。旧图纸索引按原有精确物品身份与 NBT 记录原图，
+只有原 PNG 内容与颜色等价时才合并候选。
+
+使用 [Docker 打包工具](../docker/README.md) 的 `--texture-pack scratch/texture-packs-unified`
+将图包与主数据一并封入镜像。网页代码更新后可以复用原图包。主数据校验值改变时需要重新生成并验证图包。
 
 ## 格式转换与旧入口
 

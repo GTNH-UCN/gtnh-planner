@@ -1,0 +1,445 @@
+"use client";
+
+import { useCallback, useSyncExternalStore } from "react";
+import {
+  readDeviceSettings,
+  subscribeDeviceSettings,
+  writeDeviceSettings,
+} from "@/lib/device-settings";
+import type { DatasetVersion } from "@/lib/datasets/types";
+import {
+  legacyTextureBasename,
+  resolveLegacyTextureIcon,
+} from "@/lib/import-export/legacy-plan-icons";
+
+const ROOT = "/datasets/gtnh/texture-packs";
+const ORIGINAL_PNG = /^icon-[a-f0-9]{16}\.png$/u;
+const MODERN_PNG = /^item-[a-f0-9]{64}\.png$/u;
+const VERSION = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u;
+const CHECKSUM = /^[a-f0-9]{64}$/u;
+const IMAGE_CACHE_LIMIT = 4096;
+const IMAGE_TIMEOUT_MS = 8000;
+
+type Manifest = {
+  schemaVersion: 1;
+  baselineId: string;
+  baselineChecksum: string;
+  legacyId: string;
+  revision: string;
+};
+type Art = { basename: string; color: string | null };
+export interface LegacyTexturePack {
+  baselineId: string;
+  legacyId: string;
+  lookup(basename: string, kind: string, id: string, nbtKey: string): readonly Art[];
+  lookupByIdentity(basename: string, kind: string, id: string): readonly Art[];
+}
+
+type Phase = "checking" | "unavailable" | "original" | "loading" | "modernity" | "failed";
+type Snapshot = { phase: Phase; revision: string };
+const initial: Snapshot = { phase: "checking", revision: "original" };
+let snapshot = initial;
+let dataset: Pick<DatasetVersion, "id" | "checksumSha256"> | undefined;
+let activeManifest: Manifest | undefined;
+let forward: ReadonlyMap<string, string> | undefined;
+let activeLoad: Promise<void> | undefined;
+let discovery: Promise<Manifest | undefined> | undefined;
+let legacyLoad: { revision: string; promise: Promise<LegacyTexturePack> } | undefined;
+let generation = 0;
+let choice = false;
+const listeners = new Set<() => void>();
+const skipSubscription = () => () => {};
+
+function publish(phase: Phase, revision = "original") {
+  if (phase === snapshot.phase && revision === snapshot.revision) return;
+  snapshot = { phase, revision };
+  for (const listener of listeners) listener();
+}
+
+async function readJson(url: string, optional = false): Promise<unknown> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (optional && response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`Texture pack request failed (${response.status}).`);
+  return response.json();
+}
+
+function discover() {
+  discovery ??= readJson(`${ROOT}/manifest.json`, true)
+    .then((raw) => {
+      if (raw === undefined) return undefined;
+      const value = raw as Partial<Manifest> | null;
+      if (
+        value?.schemaVersion !== 1 ||
+        typeof value.baselineId !== "string" ||
+        !VERSION.test(value.baselineId) ||
+        typeof value.legacyId !== "string" ||
+        !VERSION.test(value.legacyId) ||
+        value.legacyId === value.baselineId ||
+        typeof value.baselineChecksum !== "string" ||
+        !CHECKSUM.test(value.baselineChecksum) ||
+        typeof value.revision !== "string" ||
+        !CHECKSUM.test(value.revision)
+      ) {
+        throw new Error("Invalid texture pack manifest.");
+      }
+      return value as Manifest;
+    })
+    .catch((error: unknown) => {
+      discovery = undefined;
+      throw error;
+    });
+  return discovery;
+}
+
+function matchesBaseline(manifest: Manifest, version: typeof dataset): boolean {
+  return (
+    version?.id === manifest.baselineId && version.checksumSha256 === manifest.baselineChecksum
+  );
+}
+
+let forwardLoad: { revision: string; promise: Promise<ReadonlyMap<string, string>> } | undefined;
+
+function readForward(manifest: Manifest) {
+  if (forwardLoad?.revision === manifest.revision) return forwardLoad.promise;
+  const promise = readJson(`${ROOT}/${manifest.revision}/forward.json`)
+    .then((raw) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        throw new Error("Invalid texture map.");
+      const entries = Object.entries(raw);
+      if (entries.length > 200000) throw new Error("Texture map has too many entries.");
+      const result = new Map<string, string>();
+      for (const [from, to] of entries) {
+        if (!ORIGINAL_PNG.test(from) || typeof to !== "string" || !MODERN_PNG.test(to)) {
+          throw new Error("Invalid texture map entry.");
+        }
+        result.set(from, to);
+      }
+      return result;
+    })
+    .catch((error: unknown) => {
+      if (forwardLoad?.promise === promise) forwardLoad = undefined;
+      throw error;
+    });
+  forwardLoad = { revision: manifest.revision, promise };
+  return promise;
+}
+
+function update() {
+  const current = ++generation;
+  activeManifest = undefined;
+  forward = undefined;
+  if (!dataset) {
+    activeLoad = undefined;
+    publish("checking");
+    return;
+  }
+  publish(choice ? "loading" : "checking", choice ? `loading:${current}` : undefined);
+  activeLoad = (async () => {
+    try {
+      const manifest = await discover();
+      if (current !== generation) return;
+      if (!manifest || !matchesBaseline(manifest, dataset)) {
+        publish("unavailable");
+        return;
+      }
+      activeManifest = manifest;
+      if (!choice) {
+        publish("original");
+        return;
+      }
+      const result = await readForward(manifest);
+      if (current !== generation) return;
+      forward = result;
+      publish("modernity", manifest.revision);
+    } catch (error) {
+      if (current !== generation) return;
+      console.warn("Could not load the texture pack.", error);
+      publish("failed");
+    }
+  })();
+}
+
+/** 只有活动主包与图包来源相同才启用材质。切换代次会废弃迟到结果。 */
+export function setTextureDataset(version: typeof dataset): void {
+  const nextChoice = readDeviceSettings().itemTextures === "modernity";
+  if (
+    dataset?.id === version?.id &&
+    dataset?.checksumSha256 === version?.checksumSha256 &&
+    nextChoice === choice
+  )
+    return;
+  dataset = version;
+  choice = nextChoice;
+  update();
+  notifyLegacyImages();
+}
+
+subscribeDeviceSettings(() => {
+  const nextChoice = readDeviceSettings().itemTextures === "modernity";
+  if (nextChoice === choice) return;
+  choice = nextChoice;
+  update();
+});
+
+export function subscribeTextureRevision(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useTexturePackStatus(): Phase {
+  return useSyncExternalStore(
+    subscribeTextureRevision,
+    () => snapshot.phase,
+    () => initial.phase,
+  );
+}
+
+export function selectItemTextures(mode: "original" | "modernity"): void {
+  if (mode === "modernity" && choice && snapshot.phase === "failed") update();
+  writeDeviceSettings({ itemTextures: mode });
+}
+
+/** 选择及映射的代次用于使截图与 Canvas 缓存失效。 */
+export function getTextureRevision(): string {
+  return snapshot.revision;
+}
+
+export function useTextureRevision(): string {
+  return useSyncExternalStore(subscribeTextureRevision, getTextureRevision, () => initial.revision);
+}
+
+function modernPath(path: string | undefined): string | undefined {
+  if (!path || !forward || !activeManifest) return undefined;
+  const prefix = `/datasets/gtnh/${activeManifest.baselineId}/textures/icons/`;
+  if (!path.startsWith(prefix)) return undefined;
+  const basename = forward.get(path.slice(prefix.length));
+  return basename ? `${ROOT}/${activeManifest.revision}/images/${basename}` : undefined;
+}
+
+type ImageState = {
+  ready: boolean;
+  pending: Promise<void>;
+  listeners: Set<() => void>;
+  settled: boolean;
+};
+const images = new Map<string, ImageState>();
+
+function loadImage(url: string): ImageState {
+  const cached = images.get(url);
+  if (cached) return cached;
+  if (images.size >= IMAGE_CACHE_LIMIT) {
+    for (const [key, entry] of images) {
+      if (!entry.settled || entry.listeners.size > 0) continue;
+      images.delete(key);
+      break;
+    }
+  }
+  const entry: ImageState = {
+    ready: false,
+    settled: false,
+    listeners: new Set(),
+    pending: Promise.resolve(),
+  };
+  images.set(url, entry);
+  entry.pending = new Promise<void>((resolve) => {
+    const image = new Image();
+    const timeout = setTimeout(() => settle(false), IMAGE_TIMEOUT_MS);
+    function settle(ready: boolean) {
+      if (entry.settled) return;
+      clearTimeout(timeout);
+      image.onload = null;
+      image.onerror = null;
+      entry.settled = true;
+      entry.ready = ready;
+      resolve();
+      for (const listener of entry.listeners) listener();
+    }
+    image.onload = () => settle(image.naturalWidth > 0);
+    image.onerror = () => settle(false);
+    image.src = url;
+  });
+  return entry;
+}
+
+/** 请求期间及单张材质图失败时继续使用原图，适用于 IMG、CSS 和 Canvas。 */
+export function useTextureIconPath(
+  path?: string,
+  item = true,
+  identity?: Parameters<typeof resolveLegacyTextureIcon>[2],
+): string | undefined {
+  const canUsePack = item && path?.startsWith("/datasets/gtnh/");
+  useSyncExternalStore(
+    canUsePack ? subscribeTextureRevision : skipSubscription,
+    getTextureRevision,
+    () => initial.revision,
+  );
+  const legacy = Boolean(legacyTextureBasename(path));
+  const subscribeLegacy = useCallback(
+    (listener: () => void) => {
+      if (!legacy) return () => {};
+      legacyImageListeners.add(listener);
+      if (!getLoadedLegacyTexturePack() && !legacyImageLoad) {
+        legacyImageLoad = getLegacyTexturePack()
+          .catch((error: unknown) => {
+            console.warn("Could not look up legacy texture images.", error);
+          })
+          .finally(notifyLegacyImages);
+      }
+      return () => legacyImageListeners.delete(listener);
+    },
+    [legacy],
+  );
+  const pack = useSyncExternalStore(subscribeLegacy, getLoadedLegacyTexturePack, () => undefined);
+  const canonical = legacy
+    ? pack
+      ? resolveLegacyTextureIcon(path, pack, identity)?.path
+      : undefined
+    : path;
+  const target = item ? modernPath(canonical) : undefined;
+  const subscribeImage = useCallback(
+    (listener: () => void) => {
+      if (!target) return () => {};
+      const entry = loadImage(target);
+      entry.listeners.add(listener);
+      return () => entry.listeners.delete(listener);
+    },
+    [target],
+  );
+  const ready = useSyncExternalStore(
+    subscribeImage,
+    () => Boolean(target && images.get(target)?.ready),
+    () => false,
+  );
+  return ready ? target : canonical;
+}
+
+export async function loadTextureIconPath(path: string): Promise<string> {
+  const target = modernPath(path);
+  if (!target) return path;
+  const entry = loadImage(target);
+  await entry.pending;
+  return entry.ready && modernPath(path) === target ? target : path;
+}
+
+export function markTextureImageFailed(path: string): void {
+  const entry = images.get(path);
+  if (!entry?.ready) return;
+  entry.ready = false;
+  for (const listener of entry.listeners) listener();
+}
+
+/** 截图只等待本次实际显示的材质图，失败或超时会使用原图。 */
+export async function prepareTextureCapture(root: ParentNode): Promise<string> {
+  await activeLoad;
+  const revision = getTextureRevision();
+  if (snapshot.phase === "modernity") {
+    const paths = new Set(
+      Array.from(
+        root.querySelectorAll<HTMLElement>("[data-texture-source]"),
+        (element) => element.dataset.textureSource,
+      ).filter((path): path is string => Boolean(path)),
+    );
+    await Promise.all([...paths].map(loadTextureIconPath));
+    // 预载完成后等待叶节点提交新的 src。后台页签的绘制暂停时也要能退出。
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 250);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve();
+        }),
+      );
+    });
+  }
+  return revision;
+}
+
+function decodeLegacy(raw: unknown, manifest: Manifest): LegacyTexturePack {
+  if (!Array.isArray(raw) || raw.length > 400000) throw new Error("Invalid legacy texture map.");
+  const exact = new Map<string, Art[]>();
+  const identities = new Map<string, Art[]>();
+  function append(map: Map<string, Art[]>, key: string, art: Art) {
+    const list = map.get(key);
+    if (!list) map.set(key, [art]);
+    else if (!list.some((entry) => entry.basename === art.basename && entry.color === art.color))
+      list.push(art);
+  }
+  for (const row of raw) {
+    if (!Array.isArray(row) || row.length !== 6) throw new Error("Invalid legacy texture entry.");
+    const [from, kind, id, nbt, basename, color] = row;
+    if (
+      typeof from !== "string" ||
+      (!ORIGINAL_PNG.test(from) && !MODERN_PNG.test(from)) ||
+      !["", "item", "fluid", "aspect"].includes(kind) ||
+      typeof id !== "string" ||
+      typeof nbt !== "string" ||
+      typeof basename !== "string" ||
+      !ORIGINAL_PNG.test(basename) ||
+      (color !== null && (typeof color !== "string" || !/^#[a-f0-9]{6}$/iu.test(color)))
+    ) {
+      throw new Error("Invalid legacy texture entry.");
+    }
+    const art = { basename, color };
+    append(exact, JSON.stringify([from, kind, id, nbt]), art);
+    append(identities, JSON.stringify([from, kind, id]), art);
+  }
+  return {
+    baselineId: manifest.baselineId,
+    legacyId: manifest.legacyId,
+    lookup: (basename, kind, id, nbtKey) =>
+      exact.get(JSON.stringify([basename, kind, id, nbtKey])) ?? [],
+    lookupByIdentity: (basename, kind, id) =>
+      identities.get(JSON.stringify([basename, kind, id])) ?? [],
+  };
+}
+
+let loadedLegacy: { manifest: Manifest; pack: LegacyTexturePack } | undefined;
+let legacyImageLoad: Promise<unknown> | undefined;
+const legacyImageListeners = new Set<() => void>();
+
+function notifyLegacyImages() {
+  for (const listener of legacyImageListeners) listener();
+}
+
+export function getLoadedLegacyTexturePack(): LegacyTexturePack | undefined {
+  if (loadedLegacy && (!dataset || matchesBaseline(loadedLegacy.manifest, dataset)))
+    return loadedLegacy.pack;
+  return undefined;
+}
+
+/** 旧图纸可能先于 catalog 打开；此时独立核对主数据清单，避免等待整个 catalog。 */
+export async function getLegacyTexturePack(): Promise<LegacyTexturePack | undefined> {
+  if (typeof window === "undefined") return undefined;
+  const manifest = await discover();
+  if (!manifest) return undefined;
+  if (dataset) {
+    if (!matchesBaseline(manifest, dataset)) return undefined;
+  } else {
+    const url =
+      process.env.NEXT_PUBLIC_GTNH_DATASET_MANIFEST_URL ?? "/datasets/gtnh/datasets.manifest.json";
+    const data = (await readJson(url, true)) as
+      | { versions?: Array<Pick<DatasetVersion, "id" | "checksumSha256">> }
+      | undefined;
+    if (
+      !Array.isArray(data?.versions) ||
+      !data.versions.some((version) => matchesBaseline(manifest, version))
+    )
+      return undefined;
+  }
+  if (legacyLoad?.revision !== manifest.revision) {
+    const promise = readJson(`${ROOT}/${manifest.revision}/legacy.json`)
+      .then((raw) => {
+        const pack = decodeLegacy(raw, manifest);
+        loadedLegacy = { manifest, pack };
+        notifyLegacyImages();
+        return pack;
+      })
+      .catch((error: unknown) => {
+        if (legacyLoad?.promise === promise) legacyLoad = undefined;
+        throw error;
+      });
+    legacyLoad = { revision: manifest.revision, promise };
+  }
+  const pack = await legacyLoad.promise;
+  return !dataset || matchesBaseline(manifest, dataset) ? pack : undefined;
+}

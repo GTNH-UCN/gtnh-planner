@@ -1,6 +1,8 @@
 "use client";
 
 import { toBlob, toSvg } from "html-to-image";
+import { tr } from "@/lib/i18n";
+import { getTextureRevision, prepareTextureCapture } from "@/lib/textures/texture-pack";
 import { resolveExportFontCss } from "@/lib/import-export/export-fonts";
 import {
   dataUrlToText,
@@ -79,6 +81,7 @@ export async function capturePoolWorksheet(
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
+    const textureRevision = await prepareTextureCapture(worksheet);
     // scrollWidth includes any genuinely wide tables; scrollHeight includes
     // the worksheet's 130% inner zoom and every row of the scrollers unclipped above.
     const sourceWidth = Math.max(width, worksheet.scrollWidth);
@@ -116,6 +119,9 @@ export async function capturePoolWorksheet(
     } else {
       capture.blob = (await toBlob(worksheet, options)) ?? undefined;
       if (!capture.blob) throw new Error("The worksheet render came back empty.");
+    }
+    if (getTextureRevision() !== textureRevision) {
+      throw new Error(tr("The texture pack changed. Try again."));
     }
     return capture;
   } finally {

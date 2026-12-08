@@ -15,6 +15,7 @@ import type { ResourceAmount, ResourceIconAtlasRef, ResourceKind } from "@/lib/m
 import { NEI_TEXTURES } from "@/lib/nei-renderer/theme/textures";
 import { formatNumberWithThousands, isOreDictionaryResource, stripOreDictionaryPrefix, trimTrailingDecimalZeros } from "@/lib/model/resources";
 import { isProgrammedCircuitResource } from "@/lib/model/programmed-circuit";
+import { markTextureImageFailed, useTextureIconPath } from "@/lib/textures/texture-pack";
 import { MinecraftTooltip } from "./MinecraftTooltip";
 import { getSpriteFitScale, spriteFitStyle } from "./sprite-fit";
 
@@ -457,12 +458,14 @@ function IconImage({
 }: {
   resource?: Pick<
     ResourceAmount,
-    "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor"
+    "kind" | "id" | "displayName" | "iconPath" | "iconAtlas" | "dominantColor" | "tooltip"
   >;
   iconPixelSize?: number;
   onReady?: () => void;
 }) {
   const localeRevision = useLocaleRevision();
+  const originalPath = resource ? resource.iconPath ?? getFallbackIconPath(resource) : undefined;
+  const iconPath = useTextureIconPath(originalPath, resource?.kind === "item" && !resource.iconAtlas, resource);
 
   if (!resource) {
     return null;
@@ -479,7 +482,6 @@ function IconImage({
     return <PowerIconGlyph iconPixelSize={iconPixelSize} />;
   }
 
-  const iconPath = resource.iconPath ?? getFallbackIconPath(resource);
   if (!iconPath) {
     // The dataset ships no art for fluids at all — not one of the thousands of
     // fluid references carries an iconPath or an atlas entry — so without this
@@ -497,7 +499,15 @@ function IconImage({
     );
   }
 
-  return <SpriteImage resource={resource} iconPath={iconPath} iconPixelSize={iconPixelSize} onReady={onReady} />;
+  return (
+    <SpriteImage
+      resource={resource}
+      iconPath={iconPath}
+      textureSource={resource.kind === "item" ? originalPath : undefined}
+      iconPixelSize={iconPixelSize}
+      onReady={onReady}
+    />
+  );
 }
 
 /**
@@ -535,11 +545,13 @@ function PowerIconGlyph({ iconPixelSize }: { iconPixelSize?: number }) {
 function SpriteImage({
   resource,
   iconPath,
+  textureSource,
   iconPixelSize,
   onReady,
 }: {
   resource: Pick<ResourceAmount, "kind" | "id" | "displayName">;
   iconPath: string;
+  textureSource?: string;
   iconPixelSize?: number;
   onReady?: () => void;
 }) {
@@ -594,13 +606,17 @@ function SpriteImage({
         <img
           ref={imageRef}
           src={iconPath}
+          data-texture-source={textureSource}
           alt={resourceLabel(resource)}
           draggable={false}
           onLoad={(event) => {
             setFitScale(resource.kind === "item" ? getSpriteFitScale(event.currentTarget) : undefined);
             setStatus("loaded");
           }}
-          onError={() => setStatus("failed")}
+          onError={() => {
+            markTextureImageFailed(iconPath);
+            setStatus("failed");
+          }}
           className="block h-full w-full max-w-none object-contain"
           style={resource.kind === "fluid" ? { clipPath: FLUID_SPRITE_CLIP } : undefined}
         />

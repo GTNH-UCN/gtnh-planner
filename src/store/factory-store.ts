@@ -16,6 +16,12 @@ import { ownsItsRecipe } from "@/lib/model/owns-recipe";
 import { carryMachineVoltage, normalizeProjectHatchInputs } from "@/lib/solver/hatch-input";
 
 import { create, type StateCreator, type StoreApi } from "zustand";
+import {
+  hasLegacyPlanIcons,
+  normalizeLegacyPlanIcons,
+} from "@/lib/import-export/legacy-plan-icons";
+import { reportUnresolvedPlanIcons } from "@/lib/import-export/prepare-plan-icons";
+import { getLegacyTexturePack, getLoadedLegacyTexturePack } from "@/lib/textures/texture-pack";
 import { createNewProject } from "@/examples";
 import type { DatasetManifest, RecipeDataset } from "@/lib/datasets";
 import {
@@ -1082,11 +1088,55 @@ function withViewerGuard(
 /** Where the board's camera is looking, in flow space (setFlowViewportCenter); new cards land there. */
 let viewportCenter: FactoryNode["position"] | undefined;
 
+let canvasGeneration = 0;
+const refreshedLegacyIcons = new WeakSet<FactoryProject>();
+
+/** 图标恢复只影响本地展示，设计库不能将它登记为一次用户编辑。 */
+export function isLegacyIconRefresh(project: FactoryProject): boolean {
+  return refreshedLegacyIcons.has(project);
+}
+
+function normalizeLoadedIconArt<T extends Parameters<typeof hasLegacyPlanIcons>[0]>(plan: T): T {
+  const pack = getLoadedLegacyTexturePack();
+  if (!pack || !hasLegacyPlanIcons(plan)) return plan;
+  const result = normalizeLegacyPlanIcons(plan, pack);
+  reportUnresolvedPlanIcons(result.unresolved);
+  return result.plan;
+}
+
+function restoreIconArtWhenAvailable(
+  get: StoreApi<FactoryStore>["getState"],
+  write: StoreApi<FactoryStore>["setState"],
+): void {
+  const generation = canvasGeneration;
+  if (typeof window === "undefined" || getLoadedLegacyTexturePack() ||
+      !hasLegacyPlanIcons(get().project)) return;
+  void getLegacyTexturePack().then((pack) => {
+    if (generation !== canvasGeneration || !pack) return;
+    quietly(() => write((state) => {
+      // 资源等待期间的本地编辑、撤销和重做都留在最新快照上。
+      const { plan, unresolved } = normalizeLegacyPlanIcons(state.project, pack);
+      reportUnresolvedPlanIcons(unresolved);
+      if (plan === state.project) return state;
+      refreshedLegacyIcons.add(plan);
+      const update = (project: FactoryProject) => normalizeLegacyPlanIcons(project, pack).plan;
+      return {
+        project: plan,
+        undoHistory: state.undoHistory.map(update),
+        redoHistory: state.redoHistory.map(update),
+      };
+    }));
+  }).catch((error: unknown) => {
+    if (generation === canvasGeneration) console.warn("旧 Modernity 图标索引加载失败。", error);
+  });
+}
+
 export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, write, setPresentation) => ({
   isReadOnly: false,
   loadViewedProject: (project) => {
+    canvasGeneration++;
     quietBoardSoundsFor(1500);
-    const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(project);
+    const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(normalizeLoadedIconArt(project));
     quietly(() => write({
       isReadOnly: true,
       // Only a conversion speaks here; the design store clears it when another plan lands.
@@ -1099,6 +1149,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       nodeColorPaintMode: undefined, checklistMode: false,
       recipeBrowserResource: undefined, powerMenuOpen: false,
     }));
+    restoreIconArtWhenAvailable(get, write);
   },
   planNotice: null,
   dismissPlanNotice: () => set({ planNotice: null }),
@@ -1187,7 +1238,8 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
     // A plan ARRIVING (import, tab switch, setup open) is not an action;
     // its writes must not be mistaken for a giant paste and swept audibly.
     quietBoardSoundsFor(1500);
-    const { project: loaded, notice } = normalizeLoadedProjectWithNotice(project, options);
+    canvasGeneration++;
+    const { project: loaded, notice } = normalizeLoadedProjectWithNotice(normalizeLoadedIconArt(project), options);
     const nextProject = touchProject(loaded);
     quietly(() => set({
       ...(notice ? { planNotice: notice } : {}),
@@ -1200,10 +1252,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       undoHistory: [],
       redoHistory: [],
     }));
+    restoreIconArtWhenAvailable(get, write);
   },
   markHydratedProject: (project) => {
+    canvasGeneration++;
     quietBoardSoundsFor(1500);
-    const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(project);
+    const { project: nextProject, notice } = normalizeLoadedProjectWithNotice(normalizeLoadedIconArt(project));
     quietly(() => write({
       isReadOnly: false,
       ...(notice ? { planNotice: notice } : {}),
@@ -1216,6 +1270,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       undoHistory: [],
       redoHistory: [],
     }));
+    restoreIconArtWhenAvailable(get, write);
   },
   liveUndo: undefined,
   setLiveUndo: (liveUndo) => {
@@ -3647,11 +3702,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
   },
   pasteBoardItems: (clipboard, offset) => {
     const pastedIds: string[] = [];
+    const incoming = normalizeLoadedIconArt(clipboard);
     set((state) => {
       // Plan mode has no buffers, ratios, pool sides or groups, and cells meet
       // fluids only in a tank: what an older board copied (or a blueprint it
       // saved) is converted on the way in, like a plan that arrives.
-      const cells = convertLooseCellWires(clipboard).project;
+      const cells = convertLooseCellWires(incoming).project;
       const payload = state.project.planMode ? planClipboard(cells) : cells;
       const shift = (position: { x: number; y: number }) =>
         snapPositionToGrid({ x: position.x + offset.x, y: position.y + offset.y });
@@ -3810,6 +3866,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         lastResult: solveBooks(project),
       });
     });
+    if (pastedIds.length > 0 && hasLegacyPlanIcons(incoming)) restoreIconArtWhenAvailable(get, write);
     return pastedIds;
   },
   combineNodesIntoMachine: (ids) => {

@@ -61,12 +61,13 @@ import {
 } from "@/lib/designs/design-camera";
 import { computeDesignStats } from "@/lib/designs/design-stats";
 import { parseFactoryProjectJson } from "@/lib/import-export";
+import { prepareLegacyPlanIcons } from "@/lib/import-export/prepare-plan-icons";
 import { applyPlanView, capturePlanView } from "@/lib/plan-view";
 import { noteLibraryDeletion } from "@/lib/library/library-deletes";
 import { leaveLibrary, openLibrary } from "@/lib/library/library-tab";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
 import type { EntryIcon, FactoryProject } from "@/lib/model/types";
-import { LOCAL_STORAGE_KEY, useFactoryStore } from "./factory-store";
+import { isLegacyIconRefresh, LOCAL_STORAGE_KEY, useFactoryStore } from "./factory-store";
 import { liveDesignIdInThisTab } from "./live-edit-gate";
 import type { SharedPlanRef } from "@/lib/designs/design-library";
 
@@ -218,7 +219,8 @@ let canvasViewEdited = false;
 let landingCanvas = false;
 
 useFactoryStore.subscribe((state, previous) => {
-  if (state.project !== previous.project && !landingCanvas && isEditingInThisTab()) {
+  if (state.project !== previous.project && !landingCanvas &&
+      !isLegacyIconRefresh(state.project) && isEditingInThisTab()) {
     canvasPlanEdited = true;
   }
 });
@@ -616,10 +618,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   },
 
   importProjectAsDesign: async (project, name) => {
+    const normalized = await prepareLegacyPlanIcons(project);
     const { activeDesignId, designs } = get();
     await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
 
-    const record = createDesignRecord(project, name?.trim() || tr(UNTITLED_DESIGN_NAME));
+    const record = createDesignRecord(normalized, name?.trim() || tr(UNTITLED_DESIGN_NAME));
     await writeDesign(record);
     landOnDesign(set, record);
     // A plan that arrives is a plan meant to be LOOKED at, whichever door it
@@ -643,10 +646,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     if (!project) {
       return false;
     }
+    const normalized = await prepareLegacyPlanIcons(project);
     const { activeDesignId, designs } = get();
     await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
     const record: DesignRecord = {
-      ...createDesignRecord(project, name?.trim() || tr(UNTITLED_DESIGN_NAME)),
+      ...createDesignRecord(normalized, name?.trim() || tr(UNTITLED_DESIGN_NAME)),
       id: sharedDesignLocalId(ref),
       cloud: ref,
     };

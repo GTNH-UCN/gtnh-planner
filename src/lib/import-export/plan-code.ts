@@ -4,6 +4,7 @@ import type { FactoryProject } from "../model/types";
 import { isPowerRecipe } from "../power/power-recipe";
 import { isRestorableRecipe } from "../datasets/restorable-recipes";
 import { FactoryJsonError, parseFactoryProjectJson } from "./factory-json";
+import { prepareLegacyPlanIcons } from "./prepare-plan-icons";
 
 /**
  * A PLAN CODE: the whole plan as one line of text, for sharing without an
@@ -56,7 +57,9 @@ export function withoutRuntimeTables(
 }
 
 export async function encodePlanCode(project: FactoryProject): Promise<string> {
-  const plan = factoryProjectSchema.parse(normalizeProjectFuelProfiles(project));
+  const plan = factoryProjectSchema.parse(
+    normalizeProjectFuelProfiles(await prepareLegacyPlanIcons(project)),
+  );
   // A code is a copy, never the post: whoever opens it gets a plan of their
   // own, not a link to the sender's community setup.
   const { communityPlanId, ...metadata } = plan.metadata ?? {};

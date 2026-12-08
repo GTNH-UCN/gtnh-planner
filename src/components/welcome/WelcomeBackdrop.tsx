@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import {
+  loadTextureIconPath,
+  markTextureImageFailed,
+  useTextureRevision,
+} from "@/lib/textures/texture-pack";
 import { getUiScale } from "@/lib/ui-scale";
 
 /**
@@ -139,8 +144,8 @@ function makeDrifter(sprites: Sprite[], width: number, height: number, fresh: bo
 
 export function WelcomeBackdrop({ icons }: { icons: string[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const iconsRef = useRef(icons);
-  iconsRef.current = icons;
+  const loadSpritesRef = useRef<((paths: string[]) => void) | undefined>(undefined);
+  const textureRevision = useTextureRevision();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -341,47 +346,40 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
       }
     };
 
-    // The sprites arrive whenever the popular list does; until then the
-    // field runs on its own.
-    const loadSprites = (paths: string[]) => {
-      const loaded: Sprite[] = [];
-      let pending = paths.length;
-      const settle = () => {
-        pending -= 1;
-        if (pending > 0 || disposed) {
-          return;
-        }
-        sprites = loaded;
-        if (sprites.length > 0 && width > 0) {
-          drifters = Array.from({ length: DRIFTER_COUNT }, () =>
-            makeDrifter(sprites, width, height, false),
-          );
-          if (reduceMotion) {
-            draw();
-          }
-        }
-      };
-      for (const path of paths) {
-        const image = new Image();
-        image.decoding = "async";
-        image.onload = () => {
-          if (image.naturalWidth > 0) {
-            loaded.push({ image, tinted: new Map() });
-          }
-          settle();
-        };
-        image.onerror = settle;
-        image.src = path;
-      }
-      if (paths.length === 0) {
-        settle();
-      }
+    let spriteRequest = 0;
+    loadSpritesRef.current = (paths) => {
+      const request = ++spriteRequest;
+      // 新材质装载期间沿用已显示的素材。旧请求完成时不能把材质切回去。
+      void Promise.all(paths.map(async (path) => {
+        const resolved = await loadTextureIconPath(path);
+        if (disposed || request !== spriteRequest) return undefined;
+        return new Promise<Sprite | undefined>((resolve) => {
+          const image = new Image();
+          image.decoding = "async";
+          image.onload = () => resolve({ image, tinted: new Map() });
+          image.onerror = () => {
+            if (resolved !== path && image.getAttribute("src") === resolved) {
+              markTextureImageFailed(resolved);
+              image.src = path;
+            } else {
+              resolve(undefined);
+            }
+          };
+          image.src = resolved;
+        });
+      })).then((loaded) => {
+        if (disposed || request !== spriteRequest) return;
+        sprites = loaded.filter((sprite) => sprite !== undefined);
+        drifters = sprites.length > 0 && width > 0
+          ? Array.from({ length: DRIFTER_COUNT }, () => makeDrifter(sprites, width, height, false))
+          : [];
+        if (reduceMotion) draw();
+      });
     };
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
-    loadSprites(iconsRef.current);
     document.addEventListener("visibilitychange", onVisibility);
     if (!document.hidden) {
       start();
@@ -389,14 +387,16 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
 
     return () => {
       disposed = true;
+      loadSpritesRef.current = undefined;
       stop();
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-    // Re-run once when the icon list arrives, not on every re-render of the
-    // page: the list itself is read through the ref.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [icons.length > 0]);
+  }, []);
+
+  useEffect(() => {
+    loadSpritesRef.current?.(icons);
+  }, [icons, textureRevision]);
 
   return (
     <canvas

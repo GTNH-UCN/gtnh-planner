@@ -8,7 +8,8 @@ import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
 import { toBlob, toSvg } from "html-to-image";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
 import type { PlanResourceStat } from "@/lib/community/types";
-import { serializeFactoryProject } from "@/lib/import-export";
+import { serializeFactoryProjectForExport } from "@/lib/import-export";
+import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@/lib/textures/texture-pack";
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
   FLOW_IMAGE_EXPORT_EVENT,
@@ -100,6 +101,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   // photographs them again.
   const rateUnit = useFactoryStore((state) => state.rateUnit);
   const setRateUnit = useFactoryStore((state) => state.setRateUnit);
+  const textureRevision = useTextureRevision();
 
   const [format, setFormat] = useState<ExportFormat>("png");
   const [background, setBackground] = useState<ExportBackground>(
@@ -111,7 +113,8 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   const [includeIo, setIncludeIo] = useState(true);
   const [includeAnnotations, setIncludeAnnotations] = useState(false);
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const [capture, setCapture] = useState<FlowExportCapture>();
+  const [captured, setCaptured] = useState<{ capture: FlowExportCapture; textureRevision: string }>();
+  const capture = captured?.textureRevision === textureRevision ? captured.capture : undefined;
   const [isCapturing, setCapturing] = useState(true);
   const [busy, setBusy] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -195,7 +198,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
     [background, backgroundColor, cardDetail, includeAnnotations],
   );
 
-  // Recapture when the mode, card look, paper or rates change. The summary
+  // Recapture when the mode, card look, paper, rates or texture pack change. The summary
   // bar and its visibility controls compose on top of the existing image.
   useEffect(() => {
     let cancelled = false;
@@ -221,7 +224,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           );
           return;
         }
-        setCapture(result.capture);
+        setCaptured({ capture: result.capture, textureRevision });
         setCapturing(false);
       });
     };
@@ -233,7 +236,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
     };
     // rateUnit repaints the BOARD, not the request: the photograph must be
     // retaken to show the new numbers.
-  }, [requestBoardCapture, rateUnit, mode]);
+  }, [requestBoardCapture, rateUnit, mode, textureRevision]);
 
   const previewUrl = useMemo(
     () => (capture?.blob ? URL.createObjectURL(capture.blob) : undefined),
@@ -307,15 +310,21 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
   // ---- The export itself ------------------------------------------------
 
   const exportNow = async () => {
-    if (!capture || !layout || busy) {
+    if (!capture || !layout || busy || isCapturing) {
       return;
     }
     setError(undefined);
     setSaved(false);
+    const assertTextureRevision = () => {
+      if (getTextureRevision() !== textureRevision) throw new Error(tr("The texture pack changed. Try again."));
+    };
     try {
+      setBusy("Composing the image");
       const fileName = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "factory";
-      const projectJson = serializeFactoryProject(project);
+      const projectJson = await serializeFactoryProjectForExport(project);
       const wantFooter = footerVisible && footerElement !== null && layout.footerHeight > 0;
+      if (wantFooter && footerElement) await prepareTextureCapture(footerElement);
+      assertTextureRevision();
       const fontEmbedCSS =
         wantFooter && footerElement ? await resolveExportFontCss(footerElement) : undefined;
 
@@ -344,6 +353,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           background: backgroundColor,
           border: exportBorder,
         });
+        assertTextureRevision();
         downloadBlob(
           new Blob([embedProjectJsonInSvg(composed, projectJson)], { type: "image/svg+xml" }),
           `${fileName}.svg`,
@@ -352,7 +362,6 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
         if (!capture.blob) {
           throw new Error("The board capture is missing.");
         }
-        setBusy("Composing the image");
         const footerBlob =
           wantFooter && footerElement
             ? ((await toBlob(footerElement, {
@@ -375,6 +384,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           });
           setBusy("Embedding the plan");
           const withPlan = await embedProjectJsonInPng(composed, projectJson, backgroundColor);
+          assertTextureRevision();
           downloadBlob(withPlan, `${fileName}.png`);
         } else {
           const gifBlob = await renderPlanGif({
@@ -386,6 +396,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
             border: exportBorder,
             onProgress: (frame, total) => setBusy(`Drawing frame ${frame} of ${total}`),
           });
+          assertTextureRevision();
           downloadBlob(gifBlob, `${fileName}.gif`);
         }
       }

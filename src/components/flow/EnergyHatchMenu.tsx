@@ -1,6 +1,7 @@
 "use client";
 
 import { useDropdownDismiss } from "@/lib/hooks/use-dropdown-dismiss";
+import { markTextureImageFailed, useTextureIconPath } from "@/lib/textures/texture-pack";
 
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -27,13 +28,16 @@ export function EnergyHatchArt({
   entry?: EnergyHatchCatalogEntry;
   boxClass: string;
 }) {
+  const icon = useTextureIconPath(entry?.iconPath);
   return (
     <span
       className={`relative flex shrink-0 items-center justify-center overflow-hidden ${boxClass}`}
     >
-      {entry?.iconPath ? (
+      {entry && icon ? (
         <img
-          src={entry.iconPath}
+          src={icon}
+          data-texture-source={entry.iconPath}
+          onError={() => markTextureImageFailed(icon)}
           alt={entry.displayName}
           draggable={false}
           className="minecraft-pixel-art h-[220%] w-[220%] shrink-0 max-w-none object-contain"

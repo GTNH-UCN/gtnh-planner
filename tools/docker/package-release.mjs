@@ -23,6 +23,7 @@ import { createGzip } from "node:zlib";
 import { regularPath } from "../local/dataset-artifacts.mjs";
 import { validateDatasetVersion } from "../local/validate-dataset.mjs";
 import { computeDatasetChecksum } from "../dataset-pipeline/scripts/dataset-checksum.mjs";
+import { validateTexturePack } from "../local/build-texture-pack.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const execute = promisify(execFile);
@@ -76,12 +77,12 @@ export function optionsFromArgs(args) {
     const key = args[index].slice(2);
     if (
       !args[index].startsWith("--") ||
-      !["dataset-root", "output", "image"].includes(key) ||
+      !["dataset-root", "texture-pack", "output", "image"].includes(key) ||
       !args[index + 1] ||
       Object.hasOwn(options, key)
     )
       throw new Error(
-        "Usage: package-release.mjs --dataset-root <gtnh directory> --output <new directory> --image <local-name:tag>",
+        "Usage: package-release.mjs --dataset-root <gtnh directory> [--texture-pack <pack directory>] --output <new directory> --image <local-name:tag>",
       );
     options[key] = args[index + 1];
   }
@@ -215,9 +216,14 @@ export async function packageRelease(
       "Image must be a local repository name with an explicit tag, without a registry host.",
     );
   const source = await realpath(await regularPath(path.resolve(options["dataset-root"]), true));
+  const packSource =
+    options["texture-pack"] &&
+    (await realpath(await regularPath(path.resolve(options["texture-pack"]), true)));
   const requested = path.resolve(options.output);
   const output = path.join(await resolveMissing(path.dirname(requested)), path.basename(requested));
   if (within(source, output)) throw new Error("Release output must be outside the dataset root.");
+  if (packSource && within(packSource, output))
+    throw new Error("Release output must be outside the texture pack root.");
   await absent(output);
   const manifestFile = await regularPath(path.join(source, "datasets.manifest.json"));
   const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
@@ -227,6 +233,8 @@ export async function packageRelease(
     !manifest.versions.length
   )
     throw new Error("Manifest must have schemaVersion 1 and dataset versions.");
+  if (packSource && manifest.versions.length !== 1)
+    throw new Error("A release with a texture pack requires exactly one baseline dataset.");
   const ids = new Set();
   for (const version of manifest.versions) {
     if (
@@ -285,6 +293,14 @@ export async function packageRelease(
         sourceInfo: version.sourceInfo,
       });
     }
+    const texturePack =
+      packSource &&
+      (await validateTexturePack(
+        packSource,
+        path.join(context, datasets[0].id),
+        datasets[0].checksumSha256,
+        { copyTo: path.join(context, "texture-packs") },
+      ));
     const sourceBeforeBuild = await sourceState(staging);
     const applicationImage = `${options.image}-application`;
     await docker([
@@ -336,6 +352,7 @@ export async function packageRelease(
       sourceDirty: sourceBeforeBuild.sourceDirty,
       sourceChangesSha256: sourceBeforeBuild.sourceChangesSha256,
       datasets,
+      ...(texturePack ? { texturePack } : {}),
     };
     await writeFile(
       path.join(staging, "release.json"),

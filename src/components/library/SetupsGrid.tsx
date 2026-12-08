@@ -19,7 +19,7 @@ import { copyCommunityPost, openCommunityPost } from "@/lib/community/open-post"
 import { sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSort, CommunityPlanSummary, EntryIcon } from "@/lib/community/types";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { serializeFactoryProject } from "@/lib/import-export";
+import { serializeFactoryProjectForExport } from "@/lib/import-export";
 import { toggleSavedSetup, useSavedSetups } from "@/lib/library/saved-setups";
 import { capturePlanView } from "@/lib/plan-view";
 import { SETUPS_CHANGED_EVENT, type SetupsScope } from "@/lib/setups-tab";
@@ -395,7 +395,7 @@ export function SetupsGrid({
       const state = useFactoryStore.getState();
       await patchCommunityPlan(plan.id, {
         plan: JSON.parse(
-          serializeFactoryProject({ ...state.project, view: capturePlanView() }),
+          await serializeFactoryProjectForExport({ ...state.project, view: capturePlanView() }),
         ) as unknown,
       });
       state.setProjectCommunityLink(plan.id);

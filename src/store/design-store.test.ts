@@ -23,6 +23,10 @@ const storage = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/designs/design-storage", () => storage);
+vi.mock("@/lib/textures/texture-pack", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/textures/texture-pack")>(),
+  getLegacyTexturePack: vi.fn(),
+}));
 
 /** Another browser tab, as far as this one can tell: the focus it has, and the saves it hears. */
 const tabs = vi.hoisted(() => ({
@@ -58,6 +62,7 @@ import { createEmptyProject } from "@/examples";
 import { useDesignStore } from "./design-store";
 import { useFactoryStore } from "./factory-store";
 import { copyViewedPost } from "@/lib/community/open-post";
+import { getLegacyTexturePack, type LegacyTexturePack } from "@/lib/textures/texture-pack";
 
 function summary(id: string, extra: Partial<DesignSummary> = {}): DesignSummary {
   return {
@@ -468,6 +473,43 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     useFactoryStore.getState().renameProject("A recipe refresh, say");
     await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
     expect(storage.writeDesign).not.toHaveBeenCalled();
+  });
+
+  it("旧图标恢复不写入设计库，下一次实际编辑才保存原版引用", async () => {
+    library(summary("a", { updatedAt: T0 }));
+    const originalArt = "icon-01ee3e0af967b527.png";
+    const personalArt = `/datasets/gtnh/local-2.9.2-personal-v1/textures/icons/item-${"4".repeat(64)}.png`;
+    const before = {
+      ...createEmptyProject(),
+      icon: { kind: "item" as const, resourceId: "minecraft:iron_ingot", iconPath: personalArt },
+    };
+    storage.readDesign.mockResolvedValue({ ...summary("a", { updatedAt: T0 }), project: before });
+    const pending = Promise.withResolvers<LegacyTexturePack>();
+    const getPack = vi.mocked(getLegacyTexturePack);
+    getPack.mockReturnValueOnce(pending.promise);
+    vi.stubGlobal("window", {});
+    try {
+      await useDesignStore.getState().hydrate();
+      pending.resolve({
+        baselineId: "local-2.9.2",
+        legacyId: "local-2.9.2-personal-v1",
+        lookup: () => [],
+        lookupByIdentity: () => [{ basename: originalArt, color: "#777777" }],
+      });
+      await pending.promise;
+      const restored = useFactoryStore.getState().project;
+      expect(restored.icon?.iconPath).toBe(`/datasets/gtnh/local-2.9.2/textures/icons/${originalArt}`);
+      expect(before.icon.iconPath).toBe(personalArt);
+      await useDesignStore.getState().saveActiveProject("a", restored);
+      expect(writesOf("a")).toBe(0);
+      useFactoryStore.getState().renameProject("真实编辑");
+      await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+      expect(storage.writeDesign.mock.calls.at(-1)?.[0].project.icon).toEqual(restored.icon);
+      expect(writesOf("a")).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+      getPack.mockReset();
+    }
   });
 
   it("two saves in flight at once never make a conflict copy of this tab's own work", async () => {

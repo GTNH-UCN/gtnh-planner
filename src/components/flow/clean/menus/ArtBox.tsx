@@ -1,5 +1,6 @@
 "use client";
 import { resourceName } from "@/lib/i18n";
+import { markTextureImageFailed, useTextureIconPath } from "@/lib/textures/texture-pack";
 
 import { ResourceIcon } from "@/components/nei/ResourceIcon";
 
@@ -18,11 +19,20 @@ export function ArtBox({
   size?: number;
   alt?: string;
 }) {
+  const icon = useTextureIconPath(src);
   return (
     <span className="cm-icon" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", width: size, height: size }}>
-      {src ? (
+      {icon ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} draggable={false} className="minecraft-pixel-art" style={{ width: "220%", height: "220%", maxWidth: "none", flex: "none", objectFit: "contain" }} />
+        <img
+          src={icon}
+          data-texture-source={src}
+          onError={() => markTextureImageFailed(icon)}
+          alt={alt}
+          draggable={false}
+          className="minecraft-pixel-art"
+          style={{ width: "220%", height: "220%", maxWidth: "none", flex: "none", objectFit: "contain" }}
+        />
       ) : atlas ? (
         <ResourceIcon
           resource={{ kind: "item", amount: 1, displayName: resourceName(atlas), ...(atlas as object) } as never}

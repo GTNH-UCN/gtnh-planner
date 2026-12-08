@@ -10,6 +10,7 @@ import {
 describe("device settings", () => {
   it("starts at the mod's defaults: names on, problem outlines on, scroll changes values, items on the right, Board section", () => {
     expect(DEFAULT_DEVICE_SETTINGS).toEqual({
+      itemTextures: "original",
       zoomedOutNames: true,
       zoomedOutAt: 0.65,
       problemOutlines: true,
@@ -21,6 +22,11 @@ describe("device settings", () => {
     });
     expect(parseDeviceSettings(null)).toBe(DEFAULT_DEVICE_SETTINGS);
     expect(parseDeviceSettings("not json")).toBe(DEFAULT_DEVICE_SETTINGS);
+  });
+
+  it("restores the Modernity choice and uses original textures for an unknown choice", () => {
+    expect(parseDeviceSettings('{"itemTextures":"modernity"}').itemTextures).toBe("modernity");
+    expect(parseDeviceSettings('{"itemTextures":"unknown"}').itemTextures).toBe("original");
   });
 
   it("keeps a saved value, and an absent key falls back to its default", () => {
@@ -85,6 +91,7 @@ describe("device settings", () => {
       JSON.stringify({ circuitAsInput: false, zoomedOutNames: false }),
     );
     expect(read).toEqual({
+      itemTextures: "original",
       zoomedOutNames: false,
       zoomedOutAt: 0.65,
       problemOutlines: true,

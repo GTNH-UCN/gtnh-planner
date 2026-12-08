@@ -2,6 +2,7 @@
 
 import { resourceName, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
+import { useTextureIconPath } from "@/lib/textures/texture-pack";
 import "./clean.css";
 import { fluidSwatchStyle } from "./fluid-swatch";
 
@@ -56,7 +57,7 @@ import {
   reasonStripes,
   wheelDraft,
 } from "./clean-model";
-import { glanceFace } from "./glance";
+import { GlancePicture } from "./GlancePicture";
 import type { PinRule } from "@/lib/model/pin-rule";
 import { CountRuleMenu } from "./menus/CountRuleMenu";
 import { tierChipColors } from "./tokens";
@@ -841,6 +842,7 @@ export function StripChip({
   wasClick: (event: MouseEvent) => boolean;
 }) {
   const localeRevision = useLocaleRevision();
+  const icon = useTextureIconPath(chip.icon);
 
   return (
     <div
@@ -852,12 +854,13 @@ export function StripChip({
       data-warn={chip.warn ? "" : undefined}
       data-reading={chip.reading ? "" : undefined}
       data-menu-anchor=""
+      data-texture-source={chip.icon}
       {...tipAttrs(stripTip(nodeId, chip, control, needK))}
       style={{
         left: chip.x,
         top: chip.y,
         width: chip.width,
-        ...(chip.icon ? { backgroundImage: `url(${chip.icon})`, paddingLeft: 22 } : undefined),
+        ...(icon ? { backgroundImage: `url(${icon})`, paddingLeft: 22 } : undefined),
       }}
       onClick={(event) => {
         glyph(event);
@@ -897,7 +900,6 @@ export function CleanCard({ view, actions, context, recipe, node }: CleanCardPro
 
   const { wasClick, onPointerDownCapture } = useClickSlop();
   const { zoomedOutNames: glanceNames, problemOutlines } = useDeviceSettings();
-  const glance = glanceFace(view.glanceArt ? `url(${view.glanceArt})` : undefined, view.glance);
   // A task board somewhere on this device is about this card: the most pressing one's colour, a dot before the name.
   const taskStatus = useCardTaskStatus(view.nodeId);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1164,18 +1166,7 @@ export function CleanCard({ view, actions, context, recipe, node }: CleanCardPro
 
       {view.foot ? <CardFoot nodeId={view.nodeId} foot={view.foot} /> : null}
 
-      <div
-        className="cc-glance"
-        data-node-detail="glance"
-        data-count={view.count.text}
-        data-name={glanceNames ? view.name : undefined}
-        data-bar={glance["data-bar"]}
-        data-tone={glance["data-tone"]}
-        aria-hidden
-        style={glance.style}
-      >
-        {glance.text}
-      </div>
+      <GlancePicture art={view.glanceArt} bar={view.glance} count={view.count.text} name={glanceNames ? view.name : undefined} />
 
       {sheetAnchor ? (
         <SettingsSheet

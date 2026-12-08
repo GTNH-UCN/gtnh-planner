@@ -12,7 +12,6 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { PNG } from "pngjs";
 import {
   datasetEntries,
   rewriteDatasetJson,
@@ -21,6 +20,7 @@ import { getDominantOpaqueColor } from "../dataset-pipeline/scripts/icon-utils.m
 import { regularPath, walkObjects } from "./dataset-artifacts.mjs";
 import { computeDatasetChecksum } from "../dataset-pipeline/scripts/dataset-checksum.mjs";
 import { validateDatasetVersion } from "./validate-dataset.mjs";
+import { readTextureArt } from "./texture-pack-art.mjs";
 
 const artifacts = [
   "recipes.json.gz",
@@ -210,26 +210,8 @@ export async function createIconVariant({
       const digest = createHash("sha256").update(bytes).digest("hex");
       if (artByContent.has(digest)) art = artByContent.get(digest);
       else {
-        if (
-          bytes.length < 33 ||
-          !bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
-          bytes.readUInt32BE(16) > 4096 ||
-          bytes.readUInt32BE(20) > 4096
-        )
-          throw new Error(`Invalid or oversized personal PNG: ${filename}`);
-        const png = PNG.sync.read(bytes);
-        let visible = 0;
-        let colored = 0;
-        let missingTexture = 0;
-        for (let i = 0; i < png.data.length; i += 4) {
-          if (png.data[i + 3] === 0) continue;
-          visible++;
-          if (png.data[i] || png.data[i + 1] || png.data[i + 2]) colored++;
-          if (png.data[i] >= 220 && png.data[i + 1] <= 40 && png.data[i + 2] >= 220)
-            missingTexture++;
-        }
-        // 紫黑棋盘的黑格不稀释占位紫色；纯黑且不透明的合法物品仍保留。
-        if (!visible || missingTexture / colored > 0.5) reason = "blank-or-missing-texture";
+        const png = readTextureArt(bytes, filename);
+        if (!png) reason = "blank-or-missing-texture";
         else {
           const newFile = `textures/icons/item-${digest}.png`;
           await writeFile(path.join(target, newFile), bytes);

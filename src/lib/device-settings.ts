@@ -16,6 +16,8 @@ import {
  *
  */
 export interface DeviceSettings {
+  /** 物品材质仅为当前浏览器的显示偏好。 */
+  itemTextures: "original" | "modernity";
   /** "Names when zoomed out": the glance cards carry their names. */
   zoomedOutNames: boolean;
   /**
@@ -47,6 +49,7 @@ export const ZOOMED_OUT_AT_MIN = 0.35;
 export const ZOOMED_OUT_AT_MAX = 1;
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
+  itemTextures: "original",
   zoomedOutNames: true,
   zoomedOutAt: DEFAULT_ZOOMED_OUT_AT,
   problemOutlines: true,
@@ -69,6 +72,7 @@ export function parseDeviceSettings(raw: string | null): DeviceSettings {
   try {
     const parsed = JSON.parse(raw) as Partial<Record<keyof DeviceSettings, unknown>>;
     return {
+      itemTextures: parsed.itemTextures === "modernity" ? "modernity" : "original",
       zoomedOutNames:
         typeof parsed.zoomedOutNames === "boolean"
           ? parsed.zoomedOutNames

@@ -5,8 +5,11 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { PNG } from "pngjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { computeDatasetChecksum } from "../dataset-pipeline/scripts/dataset-checksum.mjs";
+import { buildTexturePack } from "../local/build-texture-pack.mjs";
 import { optionsFromArgs, packageRelease } from "./package-release.mjs";
 
 let temporary;
@@ -19,7 +22,7 @@ afterAll(async () => {
   await fs.rm(temporary, { recursive: true, force: true });
 });
 
-async function fixture() {
+async function fixture({ withPack = false } = {}) {
   const folder = path.join(temporary, String(ordinal++));
   const root = path.join(folder, "gtnh");
   const version = "local-fixture";
@@ -37,6 +40,14 @@ async function fixture() {
       },
     ],
   };
+  const originalName = "icon-1100110011001100.png";
+  const art = (red) =>
+    PNG.sync.write({ width: 1, height: 1, data: Buffer.from([red, 70, 40, 255]) });
+  if (withPack) {
+    await fs.mkdir(path.join(dir, "textures/icons"));
+    await fs.writeFile(path.join(dir, "textures/icons", originalName), art(40));
+    recipe.outputs[0].iconPath = `/datasets/gtnh/${version}/textures/icons/${originalName}`;
+  }
   const shards = [
     { start: 0, end: 1, path: `/datasets/gtnh/${version}/recipes-shards/0000.json.gz` },
   ];
@@ -84,19 +95,77 @@ async function fixture() {
   await fs.writeFile(path.join(root, ".env"), "never copy this", "utf8");
   await fs.mkdir(path.join(dir, "oracle"));
   await fs.writeFile(path.join(dir, "oracle/raw.json"), "raw export", "utf8");
+  const texturePack =
+    withPack &&
+    (await (async () => {
+      const personalId = "fixture-personal-v1";
+      const personal = path.join(folder, "variant", personalId);
+      await fs.mkdir(path.join(personal, "textures/icons"), { recursive: true });
+      const bytes = art(190);
+      const replacement = `item-${createHash("sha256").update(bytes).digest("hex")}.png`;
+      await fs.writeFile(path.join(personal, "textures/icons", replacement), bytes);
+      for (const [name, value] of Object.entries(data)) {
+        if (name.includes("/")) continue;
+        const body = JSON.stringify(value)
+          .replaceAll(version, personalId)
+          .replaceAll(originalName, replacement);
+        await fs.writeFile(path.join(personal, name), gzipSync(body));
+      }
+      await fs.writeFile(
+        path.join(folder, "variant", "datasets.manifest.json"),
+        JSON.stringify({
+          versions: [{ id: personalId, checksumSha256: await computeDatasetChecksum(personal) }],
+        }),
+        "utf8",
+      );
+      return buildTexturePack({
+        baselineDir: dir,
+        variantDir: personal,
+        outputRoot: path.join(folder, "texture-pack"),
+      });
+    })());
   return {
     root,
     dir,
     manifest,
+    texturePack,
     options: {
       "dataset-root": root,
       output: path.join(folder, "release"),
       image: "gtnh-planner:fixture",
+      ...(texturePack ? { "texture-pack": texturePack.directory } : {}),
     },
   };
 }
 
 describe("offline Docker release", () => {
+  it("names the verified Modernity pack in release metadata and bundles only one dataset", async () => {
+    const { options, texturePack } = await fixture({ withPack: true });
+    const docker = async (args, runOptions = {}) => {
+      if (args.includes("--build-context")) {
+        const context = args[args.indexOf("--build-context") + 1].slice("dataset=".length);
+        expect((await fs.readdir(context)).sort()).toEqual([
+          "datasets.manifest.json",
+          "local-fixture",
+          "texture-packs",
+        ]);
+        const artDir = path.join(context, "texture-packs", texturePack.revision, "images");
+        expect(await fs.readdir(artDir)).toHaveLength(1);
+      }
+      if (args[0] === "image") return `sha256:${"a".repeat(64)} linux/amd64\n`;
+      if (runOptions.gzipOutput)
+        await fs.writeFile(runOptions.gzipOutput, gzipSync("docker image fixture"));
+    };
+    const release = await packageRelease(options, { docker });
+    expect(release.datasets).toHaveLength(1);
+    expect(release.texturePack).toMatchObject({
+      baselineId: "local-fixture",
+      revision: texturePack.revision,
+      replacements: 1,
+      images: 1,
+    });
+  });
+
   it("packages a validated snapshot, bilingual bodies, fixed image and offline deployment scripts", async () => {
     const { options } = await fixture();
     const calls = [];

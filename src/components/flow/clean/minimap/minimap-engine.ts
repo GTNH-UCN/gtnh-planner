@@ -1,5 +1,10 @@
 import type { useStoreApi } from "@xyflow/react";
 import { useFactoryStore } from "@/store/factory-store";
+import {
+  loadTextureIconPath,
+  markTextureImageFailed,
+  subscribeTextureRevision,
+} from "@/lib/textures/texture-pack";
 import { drawMinimap, fitView, type MapView } from "./minimap-draw";
 import { readMinimapRoutes } from "./minimap-feed";
 import { getMinimap, MINIMAP_SIZES } from "./minimap-settings";
@@ -42,7 +47,7 @@ export function readExtras(
   if (!el) return undefined;
   if (type === "recipeNode") {
     const glance = el.querySelector<HTMLElement>(".cc-glance");
-    return { art: glance ? urlOf(glance.style.backgroundImage) : undefined };
+    return { art: glance?.dataset.textureSource ?? (glance ? urlOf(glance.style.backgroundImage) : undefined) };
   }
   if (type === "storageNode") {
     const cd = el.querySelector<HTMLElement>(".cd");
@@ -51,7 +56,7 @@ export function readExtras(
     const zero = num?.hasAttribute("data-zero");
     const icon = el.querySelector<HTMLElement>(".cd-icon");
     const img = icon?.querySelector("img");
-    const art = img?.getAttribute("src") ?? (icon ? urlOf(icon.style.backgroundImage) : undefined);
+    const art = img?.dataset.textureSource ?? img?.getAttribute("src") ?? (icon ? urlOf(icon.style.backgroundImage) : undefined);
     const text = num?.textContent?.trim();
     // Taken from a source, put into a product or trash; nothing signs what passes through a buffer.
     const sign = kind === "source" ? "-" : kind === "buffer" ? "" : "+";
@@ -122,6 +127,7 @@ export class MinimapEngine {
   private raf = 0;
   private dirty = { scene: true, draw: true };
   private extras = new Map<string, { data: unknown; extras: TileExtras | undefined }>();
+  private texturePaths = new Map<string, string>();
   private routesSig = "";
   private stopped = false;
   /** The map's face, read once: asking for a computed style every frame would cost a style recalculation. */
@@ -166,6 +172,10 @@ export class MinimapEngine {
         this.schedule("draw");
       }
     });
+    const unsubscribeTextures = subscribeTextureRevision(() => {
+      this.texturePaths = new Map();
+      this.schedule("draw");
+    });
     // New routes land after the nodes do: look again a few times a second while the map is up.
     const poll = window.setInterval(() => {
       const snapshot = readMinimapRoutes();
@@ -174,6 +184,7 @@ export class MinimapEngine {
     return () => {
       this.stopped = true;
       unsubscribe();
+      unsubscribeTextures();
       window.clearInterval(poll);
       window.clearTimeout(this.deferTimer);
       window.clearTimeout(this.drawTimer);
@@ -231,6 +242,40 @@ export class MinimapEngine {
       extras,
     });
     publishMinimapScene(this.scene);
+  }
+
+  private image(source: string): HTMLImageElement | undefined {
+    const paths = this.texturePaths;
+    let url = paths.get(source);
+    if (!url) {
+      // 沿用场景中缓存的原图路径。切换材质只重绘画布，无需重读卡片 DOM。
+      url = source;
+      paths.set(source, source);
+      void loadTextureIconPath(source).then((resolved) => {
+        if (this.stopped || paths !== this.texturePaths || resolved === source) return;
+        paths.set(source, resolved);
+        this.schedule("draw");
+      });
+    }
+    if (IMAGE_CACHE.get(url) === "failed") url = source;
+    const hit = IMAGE_CACHE.get(url);
+    if (hit instanceof HTMLImageElement) return hit;
+    if (hit === undefined) {
+      const imageUrl = url;
+      IMAGE_CACHE.set(imageUrl, "loading");
+      const img = new Image();
+      img.onload = () => {
+        IMAGE_CACHE.set(imageUrl, img);
+        this.schedule("draw");
+      };
+      img.onerror = () => {
+        IMAGE_CACHE.set(imageUrl, "failed");
+        markTextureImageFailed(imageUrl);
+        this.schedule("draw");
+      };
+      img.src = imageUrl;
+    }
+    return undefined;
   }
 
   private tick(): void {
@@ -311,21 +356,7 @@ export class MinimapEngine {
     drawMinimap(ctx, this.scene, view, {
       font: this.fontFor(canvas),
       viewRect,
-      image: (url) => {
-        const hit = IMAGE_CACHE.get(url);
-        if (hit instanceof HTMLImageElement) return hit;
-        if (hit === undefined) {
-          IMAGE_CACHE.set(url, "loading");
-          const img = new Image();
-          img.onload = () => {
-            IMAGE_CACHE.set(url, img);
-            this.schedule("draw");
-          };
-          img.onerror = () => IMAGE_CACHE.set(url, "failed");
-          img.src = url;
-        }
-        return undefined;
-      },
+      image: (url) => this.image(url),
     });
     this.view = view;
     minimapStats.view = { cx: view.cx, cy: view.cy, zoom: view.zoom };

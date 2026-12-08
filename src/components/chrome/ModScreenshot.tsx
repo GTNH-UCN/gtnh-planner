@@ -10,7 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toBlob } from "html-to-image";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
-import { serializeFactoryProject } from "@/lib/import-export";
+import { serializeFactoryProjectForExport } from "@/lib/import-export";
+import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@/lib/textures/texture-pack";
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
   FLOW_IMAGE_EXPORT_EVENT,
@@ -57,6 +58,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
     (state) => state.designs.find((design) => design.id === state.activeDesignId)?.name ?? "Untitled",
   );
   const rateUnit = useFactoryStore((state) => state.rateUnit);
+  const textureRevision = useTextureRevision();
   const [detail, setDetail] = useState<Detail>(chosen.detail);
   const [title, setTitle] = useState(chosen.title);
   const [io, setIo] = useState(chosen.io);
@@ -122,10 +124,9 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
     [],
   );
 
-  // What the picture needs to be taken again for: the cards' look, and the rate unit the board prints.
-  const wantKey = `${detail}|${rateUnit}`;
+  const wantKey = `${detail}|${rateUnit}|${textureRevision}`;
   const capturing = taken?.key !== wantKey;
-  const capture = taken?.capture;
+  const capture = taken?.key === wantKey ? taken.capture : undefined;
   const problem = taken?.key === wantKey ? taken.problem : undefined;
   useEffect(() => {
     let cancelled = false;
@@ -203,6 +204,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
   const compose = async (): Promise<Blob> => {
     if (!capture?.blob || !layout) throw new Error("The board capture is missing.");
     const wantFooter = footerVisible && footerElement !== null && layout.footerHeight > 0;
+    if (wantFooter && footerElement) await prepareTextureCapture(footerElement);
     const fontEmbedCSS = wantFooter && footerElement ? await resolveExportFontCss(footerElement) : undefined;
     const footerBlob =
       wantFooter && footerElement
@@ -221,7 +223,9 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
       pixelRatio: capture.pixelRatio,
     });
     const marked = footerBlob ? composed : await stampMark(composed, capture.pixelRatio);
-    return embedProjectJsonInPng(marked, serializeFactoryProject(project));
+    const blob = await embedProjectJsonInPng(marked, await serializeFactoryProjectForExport(project));
+    if (getTextureRevision() !== textureRevision) throw new Error(tr("The texture pack changed. Try again."));
+    return blob;
   };
 
   const save = async () => {

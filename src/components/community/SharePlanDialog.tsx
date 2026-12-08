@@ -18,7 +18,7 @@ import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
 import { capturePlanPreviewPng } from "@/lib/community/plan-preview-capture";
 import { sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSummary, EntryIcon } from "@/lib/community/types";
-import { serializeFactoryProject } from "@/lib/import-export";
+import { serializeFactoryProjectForExport } from "@/lib/import-export";
 import { capturePlanView } from "@/lib/plan-view";
 import { openLibrary } from "@/lib/library/library-tab";
 import { notifySetupsChanged } from "@/lib/setups-tab";
@@ -146,7 +146,7 @@ export function SharePlanDialog({
         // is shared with the plan. Captured at share time rather than stored
         // on the project, so it never leaks into unshared designs.
         plan: JSON.parse(
-          serializeFactoryProject({ ...project, view: capturePlanView() }),
+          await serializeFactoryProjectForExport({ ...project, view: capturePlanView() }),
         ) as unknown,
         tags: finalTags,
         icon,
@@ -190,7 +190,7 @@ export function SharePlanDialog({
         description: project.description ?? "",
         icon: project.icon ?? null,
         plan: JSON.parse(
-          serializeFactoryProject({ ...project, view: capturePlanView() }),
+          await serializeFactoryProjectForExport({ ...project, view: capturePlanView() }),
         ) as unknown,
       });
       setShared({ planId: linkedPost.id, updated: true });

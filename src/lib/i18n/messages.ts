@@ -2,6 +2,12 @@
 export const messages = {
   "Untitled design": "未命名设计",
   "Language": "语言",
+  "Item textures": "物品材质",
+  "Original textures": "原版",
+  "Loading textures…": "正在加载材质…",
+  "Could not load Modernity. Showing original textures.": "Modernity 加载失败，正在显示原版材质。",
+  "Modernity is unavailable for this dataset.": "此数据集没有可用的 Modernity 材质。",
+  "The texture pack changed. Try again.": "材质已切换，请重试。",
   "Sound": "声音",
   "Simplified Chinese": "简体中文",
   "English": "English",

@@ -2,6 +2,7 @@
 
 import { getLocale, tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
+import { getTextureRevision, prepareTextureCapture } from "@/lib/textures/texture-pack";
 import { ChecklistKeys, useChecklistBoard, checklistCursorStyle } from "./ChecklistMode";
 
 import { emitBoardCameraMove } from "@/lib/board-camera-signal";
@@ -4817,8 +4818,16 @@ export function FactoryFlow() {
       let capture: FlowExportCapture | undefined;
       let failure: string | undefined;
       try {
+        const textureRevision = await prepareTextureCapture(viewportElement);
+        const assertTextureRevision = () => {
+          if (getTextureRevision() !== textureRevision) {
+            throw new Error(tr("The texture pack changed. Try again."));
+          }
+        };
+        assertTextureRevision();
         if (format === "svg") {
           const svgText = dataUrlToText(await toSvg(viewportElement, options));
+          assertTextureRevision();
           if (request.capture) {
             capture = { ...captureFrame("svg"), svgText };
             return;
@@ -4834,6 +4843,7 @@ export function FactoryFlow() {
         }
 
         const imageBlob = await toBlob(viewportElement, { ...options, pixelRatio });
+        assertTextureRevision();
         if (!imageBlob) {
           failure = "The render came back empty.";
           return;
@@ -4848,6 +4858,7 @@ export function FactoryFlow() {
           return;
         }
         const pngBlob = await embedProjectJsonInPng(imageBlob, projectJson, background);
+        assertTextureRevision();
         downloadBlob(pngBlob, `${fileName}.png`);
       } catch (error) {
         failure = error instanceof Error ? error.message : "Plan image export failed.";
