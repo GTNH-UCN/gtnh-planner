@@ -345,7 +345,10 @@ export async function prepareTextureCapture(root: ParentNode): Promise<string> {
   const hasLegacy = root.querySelector(
     `[data-texture-source^="/datasets/gtnh/${LEGACY_TEXTURE_DATASET_ID}/textures/icons/"]`,
   );
-  if (hasLegacy) await ensureLegacyImages();
+  if (hasLegacy) {
+    await ensureLegacyImages();
+    await waitForTexturePaint();
+  }
   const revision = getTextureRevision();
   if (snapshot.phase === "modernity") {
     const paths = new Set(
@@ -355,20 +358,52 @@ export async function prepareTextureCapture(root: ParentNode): Promise<string> {
       ).filter((path): path is string => Boolean(path)),
     );
     await Promise.all([...paths].map(loadTextureIconPath));
+    await waitForTexturePaint();
   }
-  if (snapshot.phase === "modernity" || hasLegacy) {
-    // 预载完成后等待叶节点提交新的 src。后台页签的绘制暂停时也要能退出。
+  const pending = new Set(
+    [...root.querySelectorAll<HTMLImageElement>("img[data-texture-source]")].filter(
+      (img) => !img.complete,
+    ),
+  );
+  if (pending.size > 0) {
+    // 原版回退也可能尚未载入。等待元素解除占位后再复制它的可见样式。
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 250);
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          clearTimeout(timer);
-          resolve();
-        }),
-      );
+      const timeout = setTimeout(finish, IMAGE_TIMEOUT_MS);
+      function remove(img: HTMLImageElement) {
+        img.removeEventListener("load", settle);
+        img.removeEventListener("error", settle);
+        pending.delete(img);
+      }
+      function finish() {
+        clearTimeout(timeout);
+        for (const img of pending) remove(img);
+        resolve();
+      }
+      function settle(event: Event) {
+        remove(event.currentTarget as HTMLImageElement);
+        if (pending.size === 0) finish();
+      }
+      for (const img of pending) {
+        img.addEventListener("load", settle);
+        img.addEventListener("error", settle);
+      }
     });
+    await waitForTexturePaint();
   }
   return revision;
+}
+
+function waitForTexturePaint(): Promise<void> {
+  // 后台页签可能暂停绘制，等待上限仍然有效。
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, 250);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        clearTimeout(timer);
+        resolve();
+      }),
+    );
+  });
 }
 
 function decodeLegacy(raw: unknown, manifest: Manifest): LegacyTexturePack {

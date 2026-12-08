@@ -96,6 +96,7 @@ import {
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
   FLOW_IMAGE_EXPORT_EVENT,
+  PLAN_IMAGE_PLACEHOLDER,
   dataUrlToText,
   embedProjectJsonInPng,
   embedProjectJsonInSvg,
@@ -4778,6 +4779,7 @@ export function FactoryFlow() {
         request.background === "transparent" ? undefined : (request.background ?? canvasTheme.base);
       const pixelRatio = getExportPngPixelRatio(imageWidth, imageHeight);
       const options = {
+        imagePlaceholder: PLAN_IMAGE_PLACEHOLDER,
         backgroundColor: background,
         width: imageWidth,
         height: imageHeight,

@@ -6,6 +6,7 @@ import { getTextureRevision, prepareTextureCapture } from "@/lib/textures/textur
 import { resolveExportFontCss } from "@/lib/import-export/export-fonts";
 import {
   dataUrlToText,
+  PLAN_IMAGE_PLACEHOLDER,
   type FlowExportCapture,
   type FlowExportRequest,
 } from "@/lib/import-export/plan-image";
@@ -88,6 +89,7 @@ export async function capturePoolWorksheet(
     const sourceHeight = Math.max(worksheet.offsetHeight, worksheet.scrollHeight);
     const size = worksheetCaptureSize(sourceWidth, sourceHeight);
     const options = {
+      imagePlaceholder: PLAN_IMAGE_PLACEHOLDER,
       width: size.width,
       height: size.height,
       backgroundColor: background,

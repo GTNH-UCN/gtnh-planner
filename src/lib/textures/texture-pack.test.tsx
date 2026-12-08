@@ -112,6 +112,8 @@ it("restores original images on failure and ignores a map that arrives after swi
     const oldBoard = document.createElement("div");
     const oldImage = document.createElement("img");
     oldImage.dataset.textureSource = oldStandalonePath;
+    Object.defineProperty(oldImage, "complete", { value: false });
+    const observeImage = vi.spyOn(oldImage, "addEventListener");
     oldBoard.append(oldImage);
     const beforeLegacy = getTextureRevision();
     const capture = prepareTextureCapture(oldBoard);
@@ -121,6 +123,8 @@ it("restores original images on failure and ignores a map that arrives after swi
     await act(async () =>
       serveLegacy(Response.json([[replacement, "item", "test:ingot", "", original, null]])),
     );
+    await waitFor(() => expect(observeImage).toHaveBeenCalledWith("load", expect.any(Function)));
+    oldImage.dispatchEvent(new Event("load"));
     expect(await capture).not.toBe(beforeLegacy);
 
     act(() => setTextureDataset({ id: baselineId, checksumSha256: "0".repeat(64) }));

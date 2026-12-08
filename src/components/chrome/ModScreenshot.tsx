@@ -15,6 +15,7 @@ import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
   FLOW_IMAGE_EXPORT_EVENT,
+  PLAN_IMAGE_PLACEHOLDER,
   embedProjectJsonInPng,
   type FlowExportCapture,
 } from "@/lib/import-export/plan-image";
@@ -209,6 +210,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
     const footerBlob =
       wantFooter && footerElement
         ? ((await toBlob(footerElement, {
+            imagePlaceholder: PLAN_IMAGE_PLACEHOLDER,
             width: layout.footerWidth,
             height: layout.footerHeight,
             pixelRatio: layout.footerScale * capture.pixelRatio,

@@ -3,6 +3,9 @@
 const PLAN_METADATA_KEY = "gtnh-factory-flow-project";
 export const FLOW_IMAGE_EXPORT_EVENT = "gtnh-flow-export-image";
 export const FLOW_IMAGE_EXPORT_COMPLETE_EVENT = "gtnh-flow-export-image-complete";
+/** 图片地址失效时保留卡片占位，避免整张图纸截图失败。 */
+export const PLAN_IMAGE_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4AWMAAQAABQABNtCI3QAAAABJRU5ErkJggg==";
 
 /**
  * What the board is asked for over FLOW_IMAGE_EXPORT_EVENT.

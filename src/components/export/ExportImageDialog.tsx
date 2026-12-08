@@ -13,6 +13,7 @@ import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
   FLOW_IMAGE_EXPORT_EVENT,
+  PLAN_IMAGE_PLACEHOLDER,
   dataUrlToText,
   embedProjectJsonInPng,
   embedProjectJsonInSvg,
@@ -339,6 +340,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
           wantFooter && footerElement
             ? dataUrlToText(
                 await toSvg(footerElement, {
+                  imagePlaceholder: PLAN_IMAGE_PLACEHOLDER,
                   width: layout.footerWidth,
                   height: layout.footerHeight,
                   skipFonts: true,
@@ -365,6 +367,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
         const footerBlob =
           wantFooter && footerElement
             ? ((await toBlob(footerElement, {
+                imagePlaceholder: PLAN_IMAGE_PLACEHOLDER,
                 width: layout.footerWidth,
                 height: layout.footerHeight,
                 pixelRatio: layout.footerScale * capture.pixelRatio,
