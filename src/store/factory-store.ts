@@ -1089,6 +1089,7 @@ function withViewerGuard(
 let viewportCenter: FactoryNode["position"] | undefined;
 
 let canvasGeneration = 0;
+let pendingLegacyIconsGeneration: number | undefined;
 const refreshedLegacyIcons = new WeakSet<FactoryProject>();
 
 /** 图标恢复只影响本地展示，设计库不能将它登记为一次用户编辑。 */
@@ -1109,26 +1110,37 @@ function restoreIconArtWhenAvailable(
   write: StoreApi<FactoryStore>["setState"],
 ): void {
   const generation = canvasGeneration;
-  if (typeof window === "undefined" || getLoadedLegacyTexturePack() ||
-      !hasLegacyPlanIcons(get().project)) return;
-  void getLegacyTexturePack().then((pack) => {
-    if (generation !== canvasGeneration || !pack) return;
-    quietly(() => write((state) => {
-      // 资源等待期间的本地编辑、撤销和重做都留在最新快照上。
-      const { plan, unresolved } = normalizeLegacyPlanIcons(state.project, pack);
-      reportUnresolvedPlanIcons(unresolved);
-      if (plan === state.project) return state;
-      refreshedLegacyIcons.add(plan);
-      const update = (project: FactoryProject) => normalizeLegacyPlanIcons(project, pack).plan;
-      return {
-        project: plan,
-        undoHistory: state.undoHistory.map(update),
-        redoHistory: state.redoHistory.map(update),
-      };
-    }));
-  }).catch((error: unknown) => {
-    if (generation === canvasGeneration) console.warn("旧 Modernity 图标索引加载失败。", error);
-  });
+  if (
+    typeof window === "undefined" || getLoadedLegacyTexturePack() ||
+    pendingLegacyIconsGeneration === generation || !hasLegacyPlanIcons(get().project)
+  ) return;
+  pendingLegacyIconsGeneration = generation;
+  void (async () => {
+    try {
+      const pack = await getLegacyTexturePack();
+      if (generation !== canvasGeneration || !pack) return;
+      quietly(() => write((state) => {
+        // 等待期间撤销可能将所有旧引用移到重做历史，当前图纸无变化也要检查快照。
+        const { plan, unresolved } = normalizeLegacyPlanIcons(state.project, pack);
+        reportUnresolvedPlanIcons(unresolved);
+        const update = (history: FactoryProject[]) => {
+          const next = history.map((project) => normalizeLegacyPlanIcons(project, pack).plan);
+          return next.some((project, index) => project !== history[index]) ? next : history;
+        };
+        const undoHistory = update(state.undoHistory);
+        const redoHistory = update(state.redoHistory);
+        if (plan === state.project && undoHistory === state.undoHistory && redoHistory === state.redoHistory) {
+          return state;
+        }
+        if (plan !== state.project) refreshedLegacyIcons.add(plan);
+        return { project: plan, undoHistory, redoHistory };
+      }));
+    } catch (error) {
+      if (generation === canvasGeneration) console.warn("旧 Modernity 图标索引加载失败。", error);
+    } finally {
+      if (pendingLegacyIconsGeneration === generation) pendingLegacyIconsGeneration = undefined;
+    }
+  })();
 }
 
 export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, write, setPresentation) => ({
@@ -1347,11 +1359,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
 
       return {
-        ...restoreProjectState(state, previousProject),
+        ...restoreProjectState(state, normalizeLoadedIconArt(previousProject)),
         undoHistory: state.undoHistory.slice(0, -1),
         redoHistory: pushProjectHistory(state.redoHistory, state.project),
       };
     });
+    restoreIconArtWhenAvailable(get, write);
   },
   redo: () => {
     const live = liveUndoHandler();
@@ -1368,11 +1381,12 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
 
       return {
-        ...restoreProjectState(state, nextProject),
+        ...restoreProjectState(state, normalizeLoadedIconArt(nextProject)),
         undoHistory: pushProjectHistory(state.undoHistory, state.project),
         redoHistory: state.redoHistory.slice(0, -1),
       };
     });
+    restoreIconArtWhenAvailable(get, write);
   },
   setDatasetManifest: (manifest, manifestUrl) => {
     set((state) => ({

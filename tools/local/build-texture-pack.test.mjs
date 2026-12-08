@@ -62,7 +62,7 @@ async function dataset(folder, id, images, refs, amount = 2) {
   return { dir, checksum };
 }
 
-async function fixture(name, amount) {
+async function fixture(name, { amount, equivalent = false } = {}) {
   const folder = path.join(root, name);
   const replacement = art(180);
   const transparent = art(155, 0);
@@ -74,7 +74,7 @@ async function fixture(name, amount) {
     path.join(folder, "original"),
     "local-fixture",
     [
-      [icon(1), art(50)],
+      [icon(1), art(equivalent ? 60 : 50)],
       [icon(2), art(60)],
       [icon(3), art(60)],
       [icon(4), art(80)],
@@ -110,6 +110,7 @@ it("preserves precise NBT, collapses equal original bytes and falls back for a b
     images: 1,
     replacements: 3,
     ambiguous: 0,
+    equivalentIdentityGroups: 0,
     fallback: [icon(4)],
   });
   const dir = path.join(outputRoot, result.revision);
@@ -137,8 +138,33 @@ it("preserves precise NBT, collapses equal original bytes and falls back for a b
   );
 });
 
+it("allows a no-NBT lookup when distinct NBT rows point to equivalent original artwork", async () => {
+  const { baseline, variant, outputRoot, changed, nbt } = await fixture("equivalent-nbt", {
+    equivalent: true,
+  });
+  const result = await buildTexturePack({
+    baselineDir: baseline.dir,
+    variantDir: variant.dir,
+    outputRoot,
+  });
+  const legacy = JSON.parse(
+    await readFile(path.join(outputRoot, result.revision, "legacy.json"), "utf8"),
+  );
+  expect(legacy.filter(([name]) => name === changed)).toEqual(
+    nbt.map((line) => [
+      changed,
+      "item",
+      "fixture:material",
+      JSON.stringify([line]),
+      icon(1),
+      "#801000",
+    ]),
+  );
+  expect(result.equivalentIdentityGroups).toBe(1);
+});
+
 it("rejects variants that modified non-image data", async () => {
-  const { baseline, variant, outputRoot } = await fixture("changed-recipe", 3);
+  const { baseline, variant, outputRoot } = await fixture("changed-recipe", { amount: 3 });
   await expect(
     buildTexturePack({ baselineDir: baseline.dir, variantDir: variant.dir, outputRoot }),
   ).rejects.toThrow("Non-image data differs at amount");

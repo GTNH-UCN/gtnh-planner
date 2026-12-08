@@ -18,7 +18,8 @@ import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
 import { capturePlanPreviewPng } from "@/lib/community/plan-preview-capture";
 import { sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSummary, EntryIcon } from "@/lib/community/types";
-import { serializeFactoryProjectForExport } from "@/lib/import-export";
+import { serializeFactoryProject } from "@/lib/import-export";
+import { prepareLegacyPlanIcons } from "@/lib/import-export/prepare-plan-icons";
 import { capturePlanView } from "@/lib/plan-view";
 import { openLibrary } from "@/lib/library/library-tab";
 import { notifySetupsChanged } from "@/lib/setups-tab";
@@ -137,6 +138,8 @@ export function SharePlanDialog({
       const previewPromise = capturePlanPreviewPng();
       // Whatever is still sitting in the tag input counts as one last tag.
       const finalTags = tagInput.trim() ? addTagFromInput() : tags;
+      // 发布的封面、内嵌图纸和返回画布的封面使用同一次原版还原。
+      const prepared = await prepareLegacyPlanIcons({ ...project, icon, view: capturePlanView() });
       const payload = {
         name,
         description,
@@ -145,11 +148,9 @@ export function SharePlanDialog({
         // The author's workspace view (board and resource panel arrangement)
         // is shared with the plan. Captured at share time rather than stored
         // on the project, so it never leaks into unshared designs.
-        plan: JSON.parse(
-          await serializeFactoryProjectForExport({ ...project, view: capturePlanView() }),
-        ) as unknown,
+        plan: JSON.parse(serializeFactoryProject(prepared)) as unknown,
         tags: finalTags,
-        icon,
+        icon: prepared.icon,
       };
 
       const { id } = await uploadCommunityPlan(payload);
@@ -165,7 +166,7 @@ export function SharePlanDialog({
       // the plan card and the next share both start from it. Not the name:
       // the post's name and the tab's name are allowed to differ, and the
       // tab stamps its own name back over the plan on every save anyway.
-      setProjectIdentity({ description, icon: icon ?? null });
+      setProjectIdentity({ description, icon: prepared.icon ?? null });
       notifySetupsChanged();
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "Sharing failed.");
@@ -185,13 +186,12 @@ export function SharePlanDialog({
     setError(undefined);
     try {
       const previewPromise = capturePlanPreviewPng();
+      const prepared = await prepareLegacyPlanIcons({ ...project, view: capturePlanView() });
       await patchCommunityPlan(linkedPost.id, {
         name: project.name || linkedPost.name,
         description: project.description ?? "",
-        icon: project.icon ?? null,
-        plan: JSON.parse(
-          await serializeFactoryProjectForExport({ ...project, view: capturePlanView() }),
-        ) as unknown,
+        icon: prepared.icon ?? null,
+        plan: JSON.parse(serializeFactoryProject(prepared)) as unknown,
       });
       setShared({ planId: linkedPost.id, updated: true });
       const preview = await previewPromise;

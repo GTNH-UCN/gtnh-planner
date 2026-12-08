@@ -173,7 +173,7 @@ describe("旧 Modernity 图纸", () => {
     expect(useFactoryStore.getState().project).toBe(other);
   });
 
-  it("粘贴引用已有配方的旧卡片，撤销与重做仍保留原版图标", async () => {
+  it.each([false, true])("粘贴旧卡片，索引就绪前撤销：%s", async (undoBeforeLookup) => {
     vi.stubGlobal("window", {});
     const store = useFactoryStore.getState();
     const old = fixture();
@@ -187,11 +187,17 @@ describe("旧 Modernity 图纸", () => {
     expect(ids).toHaveLength(1);
     // 该配方已经存在，不会以新配方触发图标恢复。
     expect(useFactoryStore.getState().project.recipes).toBe(recipes);
+    if (undoBeforeLookup) store.undo();
     pending.resolve(pack);
     await pending.promise;
-    expect(useFactoryStore.getState().undoHistory).toHaveLength(1);
+    if (undoBeforeLookup) {
+      expect(useFactoryStore.getState().redoHistory).toHaveLength(1);
+      expect(hasLegacyPlanIcons(useFactoryStore.getState().redoHistory[0])).toBe(false);
+    } else {
+      expect(useFactoryStore.getState().undoHistory).toHaveLength(1);
+      store.undo();
+    }
     expect(hasLegacyPlanIcons(useFactoryStore.getState().project)).toBe(false);
-    store.undo();
     expect(useFactoryStore.getState().project.nodes).toHaveLength(1);
     store.redo();
     const pasted = useFactoryStore.getState().project.nodes.find((node) => node.id === ids[0]);
@@ -200,5 +206,24 @@ describe("旧 Modernity 图纸", () => {
       amount: 7,
       iconPath: standard + main.basename,
     });
+  });
+
+  it("重做带回旧引用后重新尝试加载索引", async () => {
+    vi.stubGlobal("window", {});
+    const store = useFactoryStore.getState();
+    const original = fixture();
+    const canonical = normalizeLegacyPlanIcons(original, pack).plan;
+    store.markHydratedProject({ ...canonical, storages: [] });
+    const old = captureBoardSelection(original, ["machine"])!;
+    const lookup = vi.mocked(getLegacyTexturePack);
+    lookup.mockResolvedValueOnce(undefined);
+    const [id] = store.pasteBoardItems(old, { x: 400, y: 0 });
+    store.undo();
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(1));
+    lookup.mockResolvedValueOnce(pack);
+    store.redo();
+    await vi.waitFor(() => expect(hasLegacyPlanIcons(useFactoryStore.getState().project)).toBe(false));
+    expect(useFactoryStore.getState().project.nodes.find((node) => node.id === id)).toBeDefined();
+    expect(lookup).toHaveBeenCalledTimes(2);
   });
 });

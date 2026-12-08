@@ -3,7 +3,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import {
+  getTextureRevision,
   loadTextureIconPath,
+  prepareTextureCapture,
   selectItemTextures,
   setTextureDataset,
   useTextureIconPath,
@@ -30,8 +32,25 @@ it("restores original images on failure and ignores a map that arrives after swi
   const delayedMap = new Promise<Response>((resolve) => {
     serveMap = resolve;
   });
+  let serveLegacy!: (response: Response) => void;
+  const delayedLegacy = new Promise<Response>((resolve) => {
+    serveLegacy = resolve;
+  });
+  const extraEntries = Array.from(
+    { length: 4100 },
+    (_, index) =>
+      [
+        `icon-${(index + 10).toString(16).padStart(16, "0")}.png`,
+        `item-${(index + 10).toString(16).padStart(64, "0")}.png`,
+      ] as const,
+  );
+  const imageRequests = vi.fn();
   const fetch = vi.fn((url: string) =>
-    url.endsWith("manifest.json") ? Promise.resolve(Response.json(manifest)) : delayedMap,
+    url.endsWith("manifest.json")
+      ? Promise.resolve(Response.json(manifest))
+      : url.endsWith("legacy.json")
+        ? delayedLegacy
+        : delayedMap,
   );
   vi.stubGlobal("fetch", fetch);
   vi.stubGlobal(
@@ -41,6 +60,7 @@ it("restores original images on failure and ignores a map that arrives after swi
       onerror?: () => void;
       naturalWidth = 256;
       set src(url: string) {
+        imageRequests(url);
         queueMicrotask(() => (url.endsWith(broken) ? this.onerror?.() : this.onload?.()));
       }
     },
@@ -54,20 +74,61 @@ it("restores original images on failure and ignores a map that arrives after swi
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(result.current).toBe(originalPath(original));
     act(() => selectItemTextures("original"));
-    await act(async () => serveMap(Response.json({ [original]: replacement, [failed]: broken })));
+    await act(async () =>
+      serveMap(
+        Response.json({
+          [original]: replacement,
+          [failed]: broken,
+          ...Object.fromEntries(extraEntries),
+        }),
+      ),
+    );
     expect(result.current).toBe(originalPath(original));
 
     act(() => selectItemTextures("modernity"));
     await waitFor(() =>
       expect(result.current).toBe(`/datasets/gtnh/texture-packs/${revision}/images/${replacement}`),
     );
+    const firstActivation = getTextureRevision();
+    act(() => selectItemTextures("original"));
+    act(() => selectItemTextures("modernity"));
+    await waitFor(() => expect(result.current?.endsWith(replacement)).toBe(true));
+    expect(getTextureRevision()).not.toBe(firstActivation);
     expect(await loadTextureIconPath(originalPath(failed))).toBe(originalPath(failed));
     expect(await loadTextureIconPath(originalPath("icon-0000000000000000.png"))).toBe(
       originalPath("icon-0000000000000000.png"),
     );
 
+    // 一次截图可能同时挂载超过缓存上限的候选，完成后淘汰最早的无订阅图片。
+    await Promise.all(extraEntries.map(([from]) => loadTextureIconPath(originalPath(from))));
+    imageRequests.mockClear();
+    await loadTextureIconPath(originalPath(extraEntries.at(-1)![0]));
+    expect(imageRequests).not.toHaveBeenCalled();
+    await loadTextureIconPath(originalPath(extraEntries[0][0]));
+    expect(imageRequests).toHaveBeenCalledTimes(1);
+
+    const oldStandalonePath = `/datasets/gtnh/${manifest.legacyId}/textures/icons/${replacement}`;
+    act(() => selectItemTextures("original"));
+    const oldBoard = document.createElement("div");
+    const oldImage = document.createElement("img");
+    oldImage.dataset.textureSource = oldStandalonePath;
+    oldBoard.append(oldImage);
+    const beforeLegacy = getTextureRevision();
+    const capture = prepareTextureCapture(oldBoard);
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("legacy.json"), expect.anything()),
+    );
+    await act(async () =>
+      serveLegacy(Response.json([[replacement, "item", "test:ingot", "", original, null]])),
+    );
+    expect(await capture).not.toBe(beforeLegacy);
+
     act(() => setTextureDataset({ id: baselineId, checksumSha256: "0".repeat(64) }));
     expect(result.current).toBe(originalPath(original));
+    act(() => setTextureDataset({ id: manifest.legacyId, checksumSha256: "0".repeat(64) }));
+    const old = renderHook(() => useTextureIconPath(oldStandalonePath));
+    expect(old.result.current).toBe(oldStandalonePath);
+    old.unmount();
   } finally {
     unmount();
     selectItemTextures("original");

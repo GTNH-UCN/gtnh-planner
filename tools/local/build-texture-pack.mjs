@@ -13,7 +13,7 @@ const replacementPng = /^item-([a-f0-9]{64})\.png$/u;
 const checksum = /^[a-f0-9]{64}$/u;
 const versionId = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
 const color = /^#[a-f0-9]{6}$/iu;
-const kinds = new Set(["item", "fluid", "aspect", "power"]);
+const kinds = new Set(["item", "fluid", "aspect"]);
 const artifacts = [
   "recipes.json.gz",
   "resource-index.json.gz",
@@ -111,6 +111,8 @@ export async function buildTexturePack({ baselineDir, variantDir, outputRoot }) 
     const before = original.iconPath;
     const after = personal.iconPath;
     if (before === after) return;
+    if (original.kind === "power")
+      throw new Error("Power glyphs cannot be part of a texture pack.");
     const beforePrefix = baseline.prefix + "textures/icons/";
     const afterPrefix = variant.prefix + "textures/icons/";
     const basename =
@@ -236,13 +238,21 @@ export async function buildTexturePack({ baselineDir, variantDir, outputRoot }) 
     }
     if (!Object.keys(forward).length) throw new Error("No usable replacement icons found.");
 
+    const iconDigests = new Map();
+    async function artKey(basename, tint) {
+      if (!iconDigests.has(basename)) {
+        const bytes = await readRegular(path.join(iconDir(baseline.root), basename));
+        iconDigests.set(basename, sha256(bytes));
+      }
+      return JSON.stringify([iconDigests.get(basename), tint]);
+    }
+
     let ambiguous = 0;
     for (const candidates of legacyGroups.values()) {
       if (candidates.size < 2) continue;
       const equivalent = new Map();
       for (const [basename, tint] of candidates) {
-        const bytes = await readRegular(path.join(iconDir(baseline.root), basename));
-        const key = JSON.stringify([sha256(bytes), tint]);
+        const key = await artKey(basename, tint);
         const previous = equivalent.get(key);
         if (!previous || basename < previous) equivalent.set(key, basename);
       }
@@ -250,6 +260,45 @@ export async function buildTexturePack({ baselineDir, variantDir, outputRoot }) 
       for (const basename of candidates.keys())
         if (!unique.has(basename)) candidates.delete(basename);
       if (candidates.size > 1) ambiguous++;
+    }
+
+    // 抽屉与图纸封面不保存 NBT。只有同一旧图和物品身份的所有原图都等价时，
+    // 才把各个 NBT 的记录归到同一个文件名，让无 NBT 的查询也能确定原图。
+    const groupsByIdentity = new Map();
+    for (const [key, candidates] of legacyGroups) {
+      const [legacy, kind, id] = JSON.parse(key);
+      const identity = JSON.stringify([legacy, kind, id]);
+      const groups = groupsByIdentity.get(identity);
+      if (groups) groups.push(candidates);
+      else groupsByIdentity.set(identity, [candidates]);
+    }
+    let equivalentIdentityGroups = 0;
+    for (const groups of groupsByIdentity.values()) {
+      if (groups.length < 2) continue;
+      const originals = new Map(groups.flatMap((candidates) => [...candidates]));
+      if (originals.size < 2) continue;
+      let sharedArt;
+      let representative;
+      let sharedTint;
+      for (const candidates of groups) {
+        for (const [basename, tint] of candidates) {
+          const key = await artKey(basename, tint);
+          if (sharedArt && key !== sharedArt) {
+            representative = undefined;
+            break;
+          }
+          sharedArt = key;
+          sharedTint = tint;
+          if (!representative || basename < representative) representative = basename;
+        }
+        if (!representative) break;
+      }
+      if (!representative) continue;
+      for (const candidates of groups) {
+        candidates.clear();
+        candidates.set(representative, sharedTint);
+      }
+      equivalentIdentityGroups++;
     }
 
     const legacy = orderedRows(legacyGroups);
@@ -275,7 +324,15 @@ export async function buildTexturePack({ baselineDir, variantDir, outputRoot }) 
     const stats = await validateTexturePack(staging, baseline.root, baseline.checksum);
     await requireNewOutput(output);
     await rename(staging, output);
-    return { directory: output, ...stats, recipes, references, ambiguous, fallback };
+    return {
+      directory: output,
+      ...stats,
+      recipes,
+      references,
+      ambiguous,
+      equivalentIdentityGroups,
+      fallback,
+    };
   } catch (error) {
     throw new Error(`Texture pack failed; staging retained at ${staging}: ${error.message}`, {
       cause: error,
@@ -324,14 +381,18 @@ export async function validateTexturePack(root, baselineDir, baselineChecksum, {
     !forward ||
     typeof forward !== "object" ||
     Array.isArray(forward) ||
-    !Object.keys(forward).length ||
     !Array.isArray(legacy) ||
-    !legacy.length
+    !legacy.length ||
+    legacy.length > 400_000
   )
+    throw new Error("Invalid texture pack index.");
+  // 发布包与浏览器使用同一条目上限，避免通过打包却无法加载。
+  const forwardEntries = Object.entries(forward);
+  if (forwardEntries.length === 0 || forwardEntries.length > 200_000)
     throw new Error("Invalid texture pack index.");
   const filenames = new Set();
   const canonical = new Set();
-  for (const [name, replacement] of Object.entries(forward)) {
+  for (const [name, replacement] of forwardEntries) {
     if (
       !sourcePng.test(name) ||
       typeof replacement !== "string" ||
@@ -382,7 +443,7 @@ export async function validateTexturePack(root, baselineDir, baselineChecksum, {
   return {
     ...manifest,
     images: filenames.size,
-    replacements: Object.keys(forward).length,
+    replacements: forwardEntries.length,
     legacyRows: legacy.length,
     imageBytes,
     indexBytes: forwardBytes.length + legacyBytes.length,

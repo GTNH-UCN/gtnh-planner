@@ -8,6 +8,7 @@ beforeEach(() => setLocale("en-US"));
 afterEach(() => setLocale("zh-CN"));
 import { useFactoryStore } from "@/store/factory-store";
 import { loadBiodieselDemoProject } from "@/examples";
+import { getLegacyTexturePack } from "@/lib/textures/texture-pack";
 import { SharePlanDialog } from "./SharePlanDialog";
 
 const client = vi.hoisted(() => ({
@@ -18,6 +19,11 @@ const client = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/community/client", () => client);
 vi.mock("@/lib/community/plan-preview-capture", () => ({ capturePlanPreviewPng: vi.fn(async () => undefined) }));
+vi.mock("@/lib/textures/texture-pack", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/textures/texture-pack")>(),
+  getLegacyTexturePack: vi.fn(),
+  useTextureIconPath: (path?: string) => path,
+}));
 // One user object, as the auth store keeps: the dialog loads the user's posts when it changes.
 const auth = vi.hoisted(() => ({ user: { username: "maker" }, isLoading: false, setUser: () => undefined }));
 vi.mock("./auth", () => ({
@@ -100,5 +106,30 @@ describe("saving to the library", () => {
     await renderDialog("update");
     fireEvent.click(screen.getByText("Post a new copy to Community"));
     expect(screen.getByRole("dialog", { name: "Post a new copy to Community" })).toBeTruthy();
+  });
+
+  it.each(["new", "update"] as const)("发布旧图纸时封面与内嵌图纸使用同一原图 (%s)", async (mode) => {
+    const name = "icon-01ee3e0af967b527.png";
+    const path = `/datasets/gtnh/local-2.9.2/textures/icons/${name}`;
+    const old = `/datasets/gtnh/local-2.9.2-personal-v1/textures/icons/item-${"4".repeat(64)}.png`;
+    const project = useFactoryStore.getState().project;
+    useFactoryStore.setState({
+      project: { ...project, icon: { kind: "item", resourceId: "minecraft:iron_ingot", iconPath: old } },
+    });
+    vi.mocked(getLegacyTexturePack).mockResolvedValueOnce({
+      baselineId: "local-2.9.2",
+      legacyId: "local-2.9.2-personal-v1",
+      lookup: () => [],
+      lookupByIdentity: () => [{ basename: name, color: "#777777" }],
+    });
+    await renderDialog(mode);
+    const submit = mode === "new" ? "Post a copy to Community" : "Update post";
+    await act(async () => fireEvent.click(screen.getByText(submit)));
+    const payload = mode === "new"
+      ? client.uploadCommunityPlan.mock.calls[0][0]
+      : client.patchCommunityPlan.mock.calls[0][1];
+    expect(payload.icon.iconPath).toBe(path);
+    expect(payload.plan.icon).toEqual(payload.icon);
+    if (mode === "new") expect(useFactoryStore.getState().project.icon).toEqual(payload.icon);
   });
 });
