@@ -100,9 +100,13 @@ describe("the screenshot box", () => {
     try {
       act(() => setTextureDataset({ id: baselineId, checksumSha256: baselineChecksum }));
       render(<ModScreenshot onClose={vi.fn()} />);
-      await waitFor(() => expect(revisions).toContain("original"));
-      act(() => selectItemTextures("modernity"));
-      await waitFor(() => expect(revisions).toContain(revision));
+      await waitFor(() => expect(revisions).toContain(getTextureRevision()));
+      const originalPreview = getTextureRevision();
+      await act(async () => selectItemTextures("modernity"));
+      await waitFor(() => {
+        expect(getTextureRevision()).not.toBe(originalPreview);
+        expect(revisions).toContain(getTextureRevision());
+      });
       await waitFor(() => expect(document.querySelector(".mshot-key[data-save]")?.hasAttribute("data-off")).toBe(false));
     } finally {
       cleanup();
