@@ -20,11 +20,13 @@ import { deleteCommunityPlan, listCommunityPlans, patchCommunityPlan } from "@/l
 import { sharedPlanLink } from "@/lib/community/shared-link";
 import type { CommunityPlanSummary } from "@/lib/community/types";
 import type { DesignSummary } from "@/lib/designs/design-library";
+import { readDesign } from "@/lib/designs/design-storage";
 import { SETUPS_CHANGED_EVENT, notifySetupsChanged, requestShareDialog } from "@/lib/setups-tab";
 import { setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
 import { playBoardSound } from "@/lib/board-sounds";
 import { useSavedSetups } from "@/lib/library/saved-setups";
 import { useDesignStore } from "@/store/design-store";
+import { useFactoryStore } from "@/store/factory-store";
 import { LibraryDetail, previewUrlFor } from "./LibraryDetail";
 import { ArmedMenuItem, LibraryMenu, MenuHeading, MenuItem, MenuRule } from "./library-menu";
 import { Face, InlineName, LibraryTile } from "./LibraryTile";
@@ -391,6 +393,26 @@ export function LibraryPage() {
   const detailPost = detailDesign?.communityPlanId
     ? myPosts?.get(detailDesign.communityPlanId)
     : undefined;
+  // 摘要不含说明。当前设计可能还没自动保存，只有其他本地设计要按需读取正文。
+  const activeId = useDesignStore((state) => state.activeDesignId);
+  const activeDescription = useFactoryStore((state) => state.project.description);
+  const storedDesign = detailDesign && !detailPost && detailId !== activeId ? detailDesign : undefined;
+  const [loadedDetail, setLoadedDetail] = useState<{ design: DesignSummary; description?: string }>();
+  useEffect(() => {
+    if (!storedDesign) return;
+    let cancelled = false;
+    readDesign(storedDesign.id).then((record) => {
+      if (!record) throw new Error("Plan not found.");
+      if (!cancelled) setLoadedDetail({ design: storedDesign, description: record.project.description });
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      setDetailId(undefined);
+      setError(error instanceof Error ? error.message : String(error));
+    });
+    return () => { cancelled = true; };
+  }, [storedDesign]);
+  const loadingDescription = storedDesign && loadedDetail?.design !== storedDesign;
+  const localDescription = storedDesign ? loadedDetail?.description : activeDescription;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-[#101215] text-[var(--mc-ink)]">
@@ -559,7 +581,7 @@ export function LibraryPage() {
                   tier: detailDesign.stats?.tier,
                   machines: detailDesign.stats?.machines,
                   euT: detailDesign.stats?.euT,
-                  description: detailPost?.description || undefined,
+                  description: detailPost ? detailPost.description : localDescription,
                   tags: detailPost?.tags,
                   needs: detailPost?.needs,
                   outputs: detailPost?.outputs,
@@ -577,7 +599,7 @@ export function LibraryPage() {
                       open(detailDesign.id);
                     },
                   },
-                  onEdit: async (patch) => {
+                  onEdit: loadingDescription ? undefined : async (patch) => {
                     await updateDesignIdentity(detailDesign.id, {
                       name: patch.name,
                       description: patch.description,
@@ -758,6 +780,8 @@ export function LibraryPage() {
                               if (suppressClickRef.current) {
                                 return;
                               }
+                              setError(undefined);
+                              setLoadedDetail(undefined);
                               setDetailId(design.id);
                             }}
                             onMenu={(left, top) => {
