@@ -298,14 +298,18 @@ function CommunityShelf() {
     }
   };
 
+  const loading = plans === undefined && error === undefined;
+  const tiles = loading ? Array.from({ length: COMMUNITY_TILE_COUNT }, () => undefined) : plans;
+
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2" aria-busy={loading}>
       <SectionTitle>
         <Factory className="h-3.5 w-3.5 text-cyan-300" aria-hidden />
         {"" + tr("New from the community") + " "}</SectionTitle>
       {error ? <p className="text-[12px] text-amber-300">{tr(error)}</p> : null}
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-        {(plans ?? Array.from({ length: COMMUNITY_TILE_COUNT }, () => undefined)).map(
+      {plans?.length === 0 ? <p className="text-[12px] text-fg-muted">{tr("Nothing shared yet.")}</p> : null}
+      <div className="grid grid-cols-1 gap-1.5 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
+        {tiles?.map(
           (plan, index) =>
             plan ? (
               <button
