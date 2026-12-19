@@ -10,6 +10,7 @@ import {
 } from "@/lib/datasets/refresh-project-recipes";
 import type { Recipe } from "@/lib/model/types";
 import { useDeviceSettings, writeDeviceSettings } from "@/lib/device-settings";
+import { pendingPowerMachineIcons } from "@/lib/power/planner-data";
 import { setTextureDataset } from "@/lib/textures/texture-pack";
 import { memo, useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
@@ -97,7 +98,9 @@ export function FactoryPlannerApp() {
   const checkedRecipesRef = useRef<Map<string, boolean>>(new Map());
   const requestedRecipesRef = useRef<WeakSet<Recipe>>(new WeakSet());
   const datasetVersionId = useFactoryStore((state) => state.dataset?.datasetVersionId);
-  const powerIconPaths = useFactoryStore((state) => state.dataset?.powerIconPaths);
+  const powerIconPaths = useFactoryStore((state) =>
+    !state.dataset && state.isDatasetLoading ? pendingPowerMachineIcons : state.dataset?.powerIconPaths,
+  );
   const datasetManifest = useFactoryStore((state) => state.datasetManifest);
   const datasetManifestUrl = useFactoryStore((state) => state.datasetManifestUrl);
   useEffect(() => {

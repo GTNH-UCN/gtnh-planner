@@ -2,15 +2,40 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { getPowerMachineIcon, pendingPowerMachineIcons } from "@/lib/power/planner-data";
 import {
   getTextureRevision,
   loadTextureIconPath,
   markTextureImageFailed,
+  originalTextureUrl,
   prepareTextureCapture,
   selectItemTextures,
   setTextureDataset,
   useTextureIconPath,
 } from "./texture-pack";
+
+it("恢复图纸时仅等待电力机器的目录映射，目录加载失败后可恢复原图", async () => {
+  const turbine = getPowerMachineIcon("steam-turbine")!.iconPath!;
+  const current = "/datasets/gtnh/local-2.9.2/textures/icons/icon-0123456789abcdef.png";
+  const custom = "/datasets/gtnh/custom/textures/rendered/turbine.png";
+  setTextureDataset(undefined, pendingPowerMachineIcons);
+  const { result, unmount } = renderHook(() => [
+    useTextureIconPath(turbine),
+    useTextureIconPath(turbine, false),
+    useTextureIconPath(current),
+    useTextureIconPath(custom),
+  ]);
+  try {
+    expect(result.current).toEqual([undefined, undefined, current, custom]);
+    expect(originalTextureUrl(turbine)).toBeUndefined();
+    expect(await loadTextureIconPath(turbine)).toBeUndefined();
+    act(() => setTextureDataset(undefined));
+    expect(result.current).toEqual([turbine, turbine, current, custom]);
+  } finally {
+    unmount();
+    setTextureDataset(undefined);
+  }
+});
 
 it("restores original images on failure and ignores a map that arrives after switching back", async () => {
   const baselineChecksum = "a".repeat(64);
@@ -68,9 +93,11 @@ it("restores original images on failure and ignores a map that arrives after swi
   );
 
   const { result, unmount } = renderHook(() => useTextureIconPath(originalPath(original)));
-  const powerPath = "/datasets/gtnh/local-2.9.0-beta-2/textures/rendered/turbine.png";
+  const powerPath = getPowerMachineIcon("steam-turbine")!.iconPath!;
+  act(() => setTextureDataset(undefined, pendingPowerMachineIcons));
   const power = renderHook(() => useTextureIconPath(powerPath));
   try {
+    expect(power.result.current).toBeUndefined();
     act(() => setTextureDataset(
       { id: baselineId, checksumSha256: baselineChecksum },
       { [powerPath]: originalPath(original) },

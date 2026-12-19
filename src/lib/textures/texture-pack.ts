@@ -137,7 +137,8 @@ function update() {
   forward = undefined;
   if (!dataset) {
     activeLoad = undefined;
-    publish("checking");
+    // 目录加载失败时也要撤销等待中的电力图标映射。
+    advanceSnapshot("checking", "original");
     return;
   }
   // 即使前一份目录还在检查，新的电力图标映射也应立即刷新。
@@ -218,13 +219,16 @@ export function useTextureRevision(): string {
   return useSyncExternalStore(subscribeTextureRevision, getTextureRevision, () => "0:original");
 }
 
-function originalPath(path: string): string {
-  return path.includes("/textures/rendered/") ? powerIconPaths?.[path] ?? path : path;
+function originalPath(path: string): string | undefined {
+  if (!path.includes("/textures/rendered/")) return path;
+  const mapped = powerIconPaths?.[path];
+  return mapped === null ? undefined : mapped ?? path;
 }
 
 /** Canvas 首次绘制和材质回退均使用当前数据集的原图。 */
-export function originalTextureUrl(path: string): string {
-  return textureUrl(originalPath(path));
+export function originalTextureUrl(path: string): string | undefined {
+  const source = originalPath(path);
+  return source && textureUrl(source);
 }
 
 function modernPath(path: string | undefined): string | undefined {
@@ -335,12 +339,12 @@ export function useTextureIconPath(
     () => Boolean(target && images.get(target)?.ready),
     () => false,
   );
-  if (identity?.kind === "fluid" && path && powerIconPaths?.[path] === null) return undefined;
   return ready ? target : canonical && textureUrl(canonical);
 }
 
-export async function loadTextureIconPath(path: string): Promise<string> {
+export async function loadTextureIconPath(path: string): Promise<string | undefined> {
   const source = originalPath(path);
+  if (!source) return undefined;
   const target = modernPath(source);
   if (!target) return textureUrl(source);
   const entry = loadImage(target);

@@ -251,14 +251,16 @@ export class MinimapEngine {
     if (!url) {
       // 沿用场景中缓存的原图路径。切换材质只重绘画布，无需重读卡片 DOM。
       url = originalTextureUrl(source);
+      if (!url) return undefined;
       paths.set(source, url);
       void loadTextureIconPath(source).then((resolved) => {
-        if (this.stopped || paths !== this.texturePaths || resolved === url) return;
+        if (this.stopped || paths !== this.texturePaths || !resolved || resolved === url) return;
         paths.set(source, resolved);
         this.schedule("draw");
       });
     }
     if (IMAGE_CACHE.get(url) === "failed") url = originalTextureUrl(source);
+    if (!url) return undefined;
     const hit = IMAGE_CACHE.get(url);
     if (hit instanceof HTMLImageElement) return hit;
     if (hit === undefined) {

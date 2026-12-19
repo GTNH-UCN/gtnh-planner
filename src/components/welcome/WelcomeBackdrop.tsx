@@ -353,15 +353,16 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
       // 新材质装载期间沿用已显示的素材。旧请求完成时不能把材质切回去。
       void Promise.all(paths.map(async (path) => {
         const resolved = await loadTextureIconPath(path);
-        if (disposed || request !== spriteRequest) return undefined;
+        if (disposed || request !== spriteRequest || !resolved) return undefined;
         return new Promise<Sprite | undefined>((resolve) => {
           const image = new Image();
           image.decoding = "async";
           image.onload = () => resolve({ image, tinted: new Map() });
           image.onerror = () => {
-            if (resolved !== originalTextureUrl(path) && image.getAttribute("src") === resolved) {
+            const original = originalTextureUrl(path);
+            if (original && resolved !== original && image.getAttribute("src") === resolved) {
               markTextureImageFailed(resolved);
-              image.src = originalTextureUrl(path);
+              image.src = original;
             } else {
               resolve(undefined);
             }

@@ -132,6 +132,11 @@ export interface PowerMachineIcon {
 
 const machineIcons = (rawMachineIcons as { machines: Record<string, PowerMachineIcon> }).machines;
 
+/** 本地图纸可先于目录恢复。只暂缓工作簿的旧机器图，其他图片照常加载。 */
+export const pendingPowerMachineIcons: Readonly<Record<string, null>> = Object.fromEntries(
+  Object.values(rawMachineIcons.machines).map(({ iconPath }) => [iconPath, null]),
+);
+
 /** The in-game machine item this source is drawn as (tools/power-machine-icons.mjs). */
 export function getPowerMachineIcon(sourceId: string): PowerMachineIcon | undefined {
   return machineIcons[sourceId];
