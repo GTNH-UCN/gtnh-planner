@@ -8,6 +8,7 @@ import {
   keepStoredPlanMarks,
   createFolder,
   duplicateDesign,
+  isBlankDesign,
   makeUniqueDesignName,
   normalizeDesignName,
   normalizeFolderName,
@@ -33,6 +34,15 @@ describe("normalizeDesignName", () => {
 
   it("trims surrounding whitespace", () => {
     expect(normalizeDesignName("  Platline  ")).toBe("Platline");
+  });
+});
+
+describe("isBlankDesign", () => {
+  it.each([UNTITLED_DESIGN_NAME, "未命名设计"])("保留只有说明或自选图标的 %s", (name) => {
+    const project = createEmptyProject();
+    expect(isBlankDesign({ name, project })).toBe(true);
+    expect(isBlankDesign({ name, project: { ...project, description: "准备 15 个大钢罐" } })).toBe(false);
+    expect(isBlankDesign({ name, project: { ...project, icon: { kind: "item", resourceId: "steel" } } })).toBe(false);
   });
 });
 

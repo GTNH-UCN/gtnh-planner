@@ -86,6 +86,8 @@ export const UNTITLED_FOLDER_NAME = "New folder";
 export function isBlankDesign({ name, project }: Pick<DesignRecord, "name" | "project">): boolean {
   return (
     (name === UNTITLED_DESIGN_NAME || name === "未命名设计") &&
+    !project.description?.trim() &&
+    !project.icon &&
     project.nodes.length === 0 &&
     (project.storages?.length ?? 0) === 0 &&
     (project.annotations?.length ?? 0) === 0 &&
