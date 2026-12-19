@@ -96,28 +96,12 @@ export async function writeDesign(record: DesignRecord): Promise<void> {
   }
 }
 
-/** One design's metadata alone: cheap, for asking "has it moved?". */
-export async function readDesignSummary(id: string): Promise<DesignSummary | undefined> {
-  if (!isDesignStorageAvailable()) {
-    return undefined;
-  }
-
-  const db = await openDesignDb();
-  try {
-    return await requestToPromise<DesignSummary | undefined>(
-      db.transaction(META_STORE, "readonly").objectStore(META_STORE).get(id),
-    );
-  } finally {
-    db.close();
-  }
-}
-
 /**
  * Writes the design only if its stored plan is still the version the writer
  * started from (`expectedUpdatedAt`, the stored `updatedAt` it loaded or last
  * wrote). The check and the write are one transaction, so two browser tabs
  * saving at once cannot both pass it. `expectedUpdatedAt` undefined writes
- * unconditionally, and so does a design not stored yet.
+ * unconditionally. A missing record with an expected version was deleted.
  *
  * This stops a tab left open on an old copy from overwriting work saved from
  * another tab (design-tab-sync.ts).
@@ -139,7 +123,7 @@ export async function writeDesignIfUnchanged(
       current.onerror = () => reject(current.error);
       current.onsuccess = () => {
         const stored = current.result as DesignSummary | undefined;
-        if (stored && expectedUpdatedAt !== undefined && stored.updatedAt !== expectedUpdatedAt) {
+        if (expectedUpdatedAt !== undefined && stored?.updatedAt !== expectedUpdatedAt) {
           resolve("conflict");
           return;
         }
@@ -173,7 +157,8 @@ export async function writeDesignSummary(summary: DesignSummary): Promise<void> 
     const meta = transaction.objectStore(META_STORE);
     const current = meta.get(summary.id);
     current.onsuccess = () => {
-      meta.put(keepStoredPlanMarks(summary, current.result as DesignSummary | undefined));
+      // 改名、关闭等操作只更新已有设计，不能为另一页删除的正文重建空摘要。
+      if (current.result) meta.put(keepStoredPlanMarks(summary, current.result));
     };
     await transactionToPromise(transaction);
   } finally {

@@ -32,7 +32,6 @@ import {
   listDesignSummaries,
   readActiveDesignId,
   readDesign,
-  readDesignSummary,
   writeActiveDesignId,
   writeDesign as storeDesignRecord,
   writeDesignFolder,
@@ -210,8 +209,8 @@ function showProject(project: FactoryProject, designId?: string) {
  * reload when they have nothing of their own to keep.
  */
 
-/** The stored version of the active design this tab's canvas started from. */
-let canvasBase: { designId: string; updatedAt: string } | undefined;
+/** 画布载入时的摘要。另一页删除设计后，仍需要它来保存本页的冲突副本。 */
+let canvasBase: DesignSummary | undefined;
 /** The plan was edited in this tab since it last matched storage. */
 let canvasPlanEdited = false;
 /** Only the dressing (paper, ruling, worksheet layout) was changed here. */
@@ -243,7 +242,7 @@ subscribeWorkspaceView(noteViewEdit);
  */
 function landOnDesign(
   set: (partial: Partial<DesignStore>) => void,
-  record: Pick<DesignRecord, "id" | "project" | "updatedAt">,
+  record: DesignRecord,
   rest?: Partial<DesignStore>,
 ) {
   beginDesignCameraHandover();
@@ -251,7 +250,7 @@ function landOnDesign(
   writeActiveDesignId(record.id);
   set({ ...rest, activeDesignId: record.id, publicView: undefined });
   showProject(record.project, record.id);
-  canvasBase = { designId: record.id, updatedAt: record.updatedAt };
+  canvasBase = toDesignSummary(record);
 }
 
 /**
@@ -268,6 +267,13 @@ function landOnNothing(set: (partial: Partial<DesignStore>) => void, rest?: Part
 
 function currentProject(): FactoryProject {
   return useFactoryStore.getState().project;
+}
+
+function summaryForSave(id: string | undefined): DesignSummary | undefined {
+  const summary = useDesignStore.getState().designs.find((design) => design.id === id);
+  // 实时画布只写本机缓存，不参与普通设计的版本冲突处理。
+  if (summary || liveDesignIdInThisTab() === id) return summary;
+  return canvasBase?.id === id ? canvasBase : undefined;
 }
 
 /**
@@ -302,9 +308,9 @@ let persistQueue: Promise<unknown> = Promise.resolve();
  *
  * - "clean": nothing was edited here; nothing is written.
  * - "written": saved, and the other tabs told.
- * - "copied": another tab saved a newer version first. That version stays,
- *   and this tab's edits are written as a new design, `copy`.
- * - "stale": another tab saved a newer version and this tab had only changed
+ * - "copied": another tab changed or deleted the design. This tab's edits
+ *   are written as a new design, `copy`.
+ * - "stale": another tab changed or deleted the design and this tab had only changed
  *   the dressing; nothing is written.
  * - "gone": by its turn the canvas had moved to another design (a save ahead
  *   of it kept a conflict copy, say); nothing is written.
@@ -319,7 +325,7 @@ function persistCanvas(summary: DesignSummary, canvas: FactoryProject): Promise<
 let lastLiveCopy: { designId: string; canvas: FactoryProject } | undefined;
 
 async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject): Promise<PersistOutcome> {
-  if (liveDesignIdInThisTab() === summary.id && canvasBase?.designId === summary.id) {
+  if (liveDesignIdInThisTab() === summary.id && canvasBase?.id === summary.id) {
     return persistLiveCopy(summary, canvas);
   }
   if (!canvasPlanEdited && !canvasViewEdited) {
@@ -327,7 +333,7 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
   }
   // Never written without the version check: a save for a design the canvas
   // has left would otherwise go through unguarded.
-  if (canvasBase?.designId !== summary.id) {
+  if (canvasBase?.id !== summary.id) {
     return { outcome: "gone" };
   }
   // The strip's copy of the summary is fresher than the one captured when
@@ -337,7 +343,7 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
   const record = withStats(updateDesignProject({ ...current, project }, project));
   const outcome = await writeDesignIfUnchanged(record, canvasBase.updatedAt);
   if (outcome === "written") {
-    canvasBase = { designId: summary.id, updatedAt: record.updatedAt };
+    canvasBase = toDesignSummary(record);
     if (currentProject() === canvas) {
       canvasPlanEdited = false;
       canvasViewEdited = false;
@@ -391,19 +397,20 @@ async function persistLiveCopy(summary: DesignSummary, canvas: FactoryProject): 
 }
 
 /**
- * Writes whatever is on the canvas into `summary`'s record.
+ * Writes whatever is on the canvas into the selected design.
  *
  * Runs before every switch, copy and close: autosave is debounced, and
  * skipping this would drop the last edits of the design being left. Guarded
  * like every save (persistCanvas): a tab holding an old copy never writes it
  * back.
  */
-async function flushCanvasInto(summary: DesignSummary | undefined): Promise<PersistOutcome | undefined> {
+async function flushCanvasInto(id: string | undefined): Promise<PersistOutcome | undefined> {
   const viewing = useDesignStore.getState().publicView;
   if (viewing) {
     const snapshot = { ...viewing, project: withCurrentView(currentProject()) };
     useDesignStore.setState((state) => ({ publicViews: state.publicViews.map((view) => view.id === viewing.id ? snapshot : view) }));
   }
+  const summary = summaryForSave(id);
   if (!summary || useFactoryStore.getState().isReadOnly) {
     return;
   }
@@ -450,8 +457,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     landOnNothing(set);
   },
   viewPublicProject: async (post, project) => {
-    const { activeDesignId, designs } = get();
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(get().activeDesignId);
     beginDesignCameraHandover();
     // No design record is created, and autosave has no design to write into.
     const view = { id: post.id, name: post.name, authorName: post.authorName, project };
@@ -548,7 +554,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   },
 
   switchToDesign: async (id) => {
-    const { activeDesignId, designs } = get();
+    const { activeDesignId } = get();
     if (id === activeDesignId) {
       // Already on the canvas; the only thing left to do is show it.
       leaveLibrary();
@@ -560,7 +566,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       return;
     }
 
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(activeDesignId);
     if (target.closed) {
       // Opening from the shelf puts the design back on the strip, at the end.
       const reopened = touchDesignMeta(toDesignSummary(target));
@@ -577,8 +583,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   },
 
   addDesign: async () => {
-    const { activeDesignId, designs } = get();
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(get().activeDesignId);
 
     const record = createDesignRecord(createNewProject(), tr(UNTITLED_DESIGN_NAME));
     await writeDesign(record);
@@ -589,7 +594,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   addTaskBoard: async () => {
     const { activeDesignId, designs } = get();
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(activeDesignId);
 
     const record = createDesignRecord(
       { ...createNewProject(), primaryView: "tasks" },
@@ -607,8 +612,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   importProjectAsDesign: async (project, name) => {
     const normalized = await prepareLegacyPlanIcons(project);
-    const { activeDesignId, designs } = get();
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(get().activeDesignId);
 
     const record = createDesignRecord(normalized, name?.trim() || tr(UNTITLED_DESIGN_NAME));
     await writeDesign(record);
@@ -635,8 +639,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       return false;
     }
     const normalized = await prepareLegacyPlanIcons(project);
-    const { activeDesignId, designs } = get();
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(get().activeDesignId);
     const record: DesignRecord = {
       ...createDesignRecord(normalized, name?.trim() || tr(UNTITLED_DESIGN_NAME)),
       id: sharedDesignLocalId(ref),
@@ -652,7 +655,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   copyDesign: async (id) => {
     const { activeDesignId, designs } = get();
-    const saved = await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    const saved = await flushCanvasInto(activeDesignId);
     let copy: DesignRecord;
     if (id === activeDesignId && saved?.outcome === "copied") {
       // 冲突副本已有当前画布的编辑，重读原件会拿到另一个标签页的内容。
@@ -718,7 +721,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
     // The tab being closed may be the one on the canvas, with edits autosave
     // has not written yet. Those go into its record before it leaves.
-    await flushCanvasInto(closing.find((design) => design.id === activeDesignId));
+    await flushCanvasInto(closing.find((design) => design.id === activeDesignId)?.id);
     const nextActiveId =
       activeDesignId && doomed.has(activeDesignId)
         ? (keepActiveId ?? pickDesignAfterDelete(openDesigns(designs), activeDesignId))
@@ -900,11 +903,19 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   reloadActiveDesign: async () => {
     const { activeDesignId } = get();
-    if (!activeDesignId) {
+    const base = canvasBase;
+    if (!activeDesignId || canvasPlanEdited) {
       return;
     }
     const record = await readDesign(activeDesignId);
-    if (record) {
+    // 读取大图期间可能已经编辑、保存、切换设计或进入实时协作。
+    if (
+      record &&
+      get().activeDesignId === activeDesignId &&
+      canvasBase === base &&
+      !canvasPlanEdited &&
+      liveDesignIdInThisTab() !== activeDesignId
+    ) {
       // Same landing as a switch, so the camera and the dressing come back
       // as they were; the plan underneath is the account's newer one.
       landOnDesign(set, record);
@@ -956,12 +967,12 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   },
 
   saveActiveProject: async (designId, project) => {
-    const { activeDesignId, designs } = get();
+    const { activeDesignId } = get();
     if (!designId || designId !== activeDesignId || useFactoryStore.getState().isReadOnly) {
       return;
     }
 
-    const summary = designs.find((design) => design.id === designId);
+    const summary = summaryForSave(designId);
     if (!summary) {
       return;
     }
@@ -972,7 +983,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       if (result.outcome === "copied" && get().activeDesignId === designId) {
         // 保留画布和编辑历史，只切换到副本的身份，避免下次保存把原帖关联写回副本。
         writeActiveDesignId(result.copy.id);
-        canvasBase = { designId: result.copy.id, updatedAt: result.copy.updatedAt };
+        canvasBase = toDesignSummary(result.copy);
         canvasPlanEdited = currentProject() !== project;
         set({ activeDesignId: result.copy.id });
         const factory = useFactoryStore.getState();
@@ -1009,26 +1020,34 @@ export function startDesignTabSync(): () => void {
     if (checking || !activeDesignId || publicView || !isHydrated) {
       return;
     }
-    if (liveDesignIdInThisTab() === activeDesignId) {
-      // Live: other tabs' edits arrive through the live service, not storage.
-      useDesignStore.setState({ designs: sortDesigns(await listDesignSummaries()) });
-      return;
-    }
     checking = true;
     try {
-      const stored = await readDesignSummary(activeDesignId);
+      // 用同一份列表判断版本和删除，避免两次读取间原件被另一页移除。
+      const base = canvasBase;
+      const designs = sortDesigns(await listDesignSummaries());
       const store = useDesignStore.getState();
-      if (
-        stored &&
-        store.activeDesignId === activeDesignId &&
-        canvasBase?.designId === activeDesignId &&
-        stored.updatedAt !== canvasBase.updatedAt &&
-        !canvasPlanEdited
-      ) {
+      if (store.activeDesignId !== activeDesignId || base !== canvasBase || base?.id !== activeDesignId) {
+        return;
+      }
+      if (liveDesignIdInThisTab() === activeDesignId) {
+        // Live: other tabs' edits arrive through the live service, not storage.
+        useDesignStore.setState({ designs });
+        return;
+      }
+      const stored = designs.find((design) => design.id === activeDesignId);
+      if (!stored) {
+        if (canvasPlanEdited) {
+          // 版本检查会把本地编辑写入冲突副本。
+          await store.saveActiveProject(activeDesignId, currentProject());
+        } else {
+          landOnNothing(useDesignStore.setState, { designs });
+        }
+        return;
+      }
+      useDesignStore.setState({ designs });
+      if (stored.updatedAt !== base.updatedAt && !canvasPlanEdited) {
         await store.reloadActiveDesign();
       }
-      // Names, order and closed tabs may have moved too.
-      useDesignStore.setState({ designs: sortDesigns(await listDesignSummaries()) });
     } finally {
       checking = false;
     }

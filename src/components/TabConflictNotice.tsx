@@ -5,11 +5,7 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { CopyCheck, X } from "lucide-react";
 import { useDesignStore } from "@/store/design-store";
 
-/**
- * Shown once when this tab's edits collided with a newer save from another
- * tab (design-store.ts, persistCanvas): the newer version stayed and this
- * tab's edits became a copy, so the notice says where each went.
- */
+/** 原设计发生变更或被删除时，告诉玩家在哪里找到本页的修改。 */
 export function TabConflictNotice() {
   const localeRevision = useLocaleRevision();
 
@@ -25,7 +21,8 @@ export function TabConflictNotice() {
     >
       <CopyCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
       <p className="min-w-0 flex-1">
-        {tr("Another browser tab saved a newer version of “")}{conflict.name}{tr("”, so your edits from this tab were kept as “")}{conflict.copyName}{tr("”. Nothing was lost.")}</p>
+        {tr("The design “")}{conflict.name}{tr("” was changed or deleted. Your edits were saved as “")}{conflict.copyName}{tr("”.")}
+      </p>
       <button
         type="button"
         onClick={dismiss}

@@ -9,7 +9,6 @@ const storage = vi.hoisted(() => ({
   listDesignSummaries: vi.fn<() => Promise<DesignSummary[]>>(),
   listDesignFolders: vi.fn<() => Promise<DesignFolder[]>>(async () => []),
   readDesign: vi.fn<(id: string) => Promise<DesignRecord | undefined>>(),
-  readDesignSummary: vi.fn<(id: string) => Promise<DesignSummary | undefined>>(),
   writeDesignIfUnchanged: vi.fn<
     (record: DesignRecord, expectedUpdatedAt: string | undefined) => Promise<"written" | "conflict">
   >(),
@@ -59,8 +58,9 @@ vi.mock("@/lib/designs/design-camera", () => ({
 
 import { readLibraryTabState } from "@/lib/library/library-tab";
 import { createEmptyProject } from "@/examples";
-import { useDesignStore } from "./design-store";
+import { startDesignTabSync, useDesignStore } from "./design-store";
 import { useFactoryStore } from "./factory-store";
+import { setLiveDesignId } from "./live-edit-gate";
 import { copyViewedPost } from "@/lib/community/open-post";
 import { getLegacyTexturePack, type LegacyTexturePack } from "@/lib/textures/texture-pack";
 
@@ -94,10 +94,9 @@ function library(...designs: DesignSummary[]) {
   storage.deleteDesign.mockImplementation(async (id: string) => {
     current.delete(id);
   });
-  storage.readDesignSummary.mockImplementation(async (id: string) => current.get(id));
   storage.writeDesignIfUnchanged.mockImplementation(async (record, expectedUpdatedAt) => {
     const stored = current.get(record.id);
-    if (stored && expectedUpdatedAt !== undefined && stored.updatedAt !== expectedUpdatedAt) {
+    if (expectedUpdatedAt !== undefined && stored?.updatedAt !== expectedUpdatedAt) {
       return "conflict";
     }
     await storage.writeDesign(record);
@@ -118,7 +117,6 @@ beforeEach(() => {
   storage.listDesignFolders.mockResolvedValue([]);
   tabs.editing = true;
   tabs.announced = [];
-  storage.readDesignSummary.mockResolvedValue(undefined);
   storage.writeDesignIfUnchanged.mockImplementation(async (record) => {
     await storage.writeDesign(record);
     return "written";
@@ -710,17 +708,136 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     expect(tabs.announced[0]?.updatedAt).toBe(current.get("a")?.updatedAt);
   });
 
-  it("loads another tab's save when it has nothing of its own, and keeps its edits when it has", async () => {
-    const current = await openAt();
+  async function withTabSync(check: (focus: () => void) => Promise<void>) {
+    const events = new EventTarget();
     vi.stubGlobal("document", {
       visibilityState: "visible",
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     });
-    vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-    const { startDesignTabSync } = await import("./design-store");
+    vi.stubGlobal("window", events);
     const stop = startDesignTabSync();
     try {
+      await check(() => events.dispatchEvent(new Event("focus")));
+    } finally {
+      stop();
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it("另一页删除当前设计后，重新聚焦时回到设计库，避免继续编辑无法保存的画布", async () => {
+    const current = await openAt(summary("b"));
+    await withTabSync(async (focus) => {
+      current.delete("a");
+      focus();
+      await vi.waitFor(() => expect(useDesignStore.getState().designs.map((design) => design.id)).toEqual(["b"]));
+      expect(useDesignStore.getState().activeDesignId).toBeUndefined();
+      expect(readLibraryTabState().active).toBe(true);
+      expect(storage.writeDesign).not.toHaveBeenCalled();
+    });
+  });
+
+  it("另一页删除当前设计时，将尚未保存的编辑保留为冲突副本", async () => {
+    const current = await openAt();
+    useFactoryStore.getState().setProjectIdentity({ description: "本地修改" });
+    await withTabSync(async (focus) => {
+      current.delete("a");
+      focus();
+      await vi.waitFor(() => expect(useDesignStore.getState().designs.some((design) => design.id === "a")).toBe(false));
+      expect(storage.writeDesign).toHaveBeenCalledTimes(1);
+      const copy = storage.writeDesign.mock.calls[0][0];
+      expect(copy.name).toBe("Design a (conflict copy)");
+      expect(copy.project.description).toBe("本地修改");
+      expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+      expect([...current.keys()]).toEqual([copy.id]);
+    });
+  });
+
+  it.each(["自动保存", "切换设计"])("设计列表先刷新时，%s 仍保留被另一页删除的画布编辑", async (action) => {
+    const current = await openAt(summary("b"));
+    useFactoryStore.getState().setProjectIdentity({ description: "本地修改" });
+    current.delete("a");
+    const store = useDesignStore.getState();
+    await store.refreshLibrary();
+    if (action === "自动保存") {
+      await store.saveActiveProject("a", useFactoryStore.getState().project);
+    } else {
+      await store.switchToDesign("b");
+    }
+    expect(storage.writeDesign).toHaveBeenCalledTimes(1);
+    const copy = storage.writeDesign.mock.calls[0][0];
+    expect(copy.name).toBe("Design a (conflict copy)");
+    expect(copy.project.description).toBe("本地修改");
+    expect(current.has("a")).toBe(false);
+    expect(useDesignStore.getState().activeDesignId).toBe(action === "自动保存" ? copy.id : "b");
+  });
+
+  function delayReload(design: DesignSummary) {
+    const pending = Promise.withResolvers<DesignRecord>();
+    storage.readDesign.mockReturnValueOnce(pending.promise);
+    const reload = useDesignStore.getState().reloadActiveDesign();
+    return () => {
+      pending.resolve({ ...design, project: createEmptyProject() });
+      return reload;
+    };
+  }
+
+  it("读取另一页的版本期间新做的编辑仍能存为冲突副本", async () => {
+    const current = await openAt();
+    otherTabSaves(current);
+    const finish = delayReload(current.get("a")!);
+    useFactoryStore.getState().setProjectIdentity({ description: "本地修改" });
+    await finish();
+
+    expect(useFactoryStore.getState().project.description).toBe("本地修改");
+    await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+    expect(writesOf("a")).toBe(0);
+    expect(storage.writeDesign.mock.calls[0][0].project.description).toBe("本地修改");
+  });
+
+  it("切换设计后不被上一个设计迟到的读取结果拉回", async () => {
+    const current = await openAt(summary("b"));
+    const finish = delayReload(current.get("a")!);
+    await useDesignStore.getState().switchToDesign("b");
+    await finish();
+    expect(useDesignStore.getState().activeDesignId).toBe("b");
+  });
+
+  it("读取期间切换到只读帖子时保留帖子画布", async () => {
+    const current = await openAt();
+    const finish = delayReload(current.get("a")!);
+    await useDesignStore.getState().viewPublicProject({ id: "post", name: "公开设计" }, createEmptyProject());
+    await finish();
+    expect(useDesignStore.getState().publicView?.id).toBe("post");
+    expect(useFactoryStore.getState().isReadOnly).toBe(true);
+    expect(storage.writeDesign).not.toHaveBeenCalled();
+  });
+
+  it("读取期间已保存的新版本不会被旧快照覆盖", async () => {
+    const current = await openAt();
+    const finish = delayReload(current.get("a")!);
+    useFactoryStore.getState().setProjectIdentity({ description: "刚保存" });
+    await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+    await finish();
+    expect(useFactoryStore.getState().project.description).toBe("刚保存");
+  });
+
+  it("读取期间已进入实时编辑的画布不再从本地副本加载", async () => {
+    const current = await openAt();
+    const finish = delayReload(current.get("a")!);
+    const canvas = useFactoryStore.getState().project;
+    setLiveDesignId("a");
+    try {
+      await finish();
+      expect(useFactoryStore.getState().project).toBe(canvas);
+    } finally {
+      setLiveDesignId(undefined);
+    }
+  });
+
+  it("loads another tab's save when it has nothing of its own, and keeps its edits when it has", async () => {
+    const current = await openAt();
+    await withTabSync(async () => {
       otherTabSaves(current);
       const newer = { ...createEmptyProject(), notes: "Three hours of tetranitromethane" };
       storage.readDesign.mockImplementation(async (id) =>
@@ -737,9 +854,6 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
       tabs.heard?.({ designId: "a", updatedAt: "2026-09-23T16:00:00.000Z" });
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(useFactoryStore.getState().project.name).toBe("Mine");
-    } finally {
-      stop();
-      vi.unstubAllGlobals();
-    }
+    });
   });
 });
