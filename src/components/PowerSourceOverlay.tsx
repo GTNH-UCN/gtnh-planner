@@ -1,6 +1,8 @@
 "use client";
 
 import { tr, trf } from "@/lib/i18n";
+import { powerLabel } from "@/lib/i18n/power-label";
+import { searchPowerPicker } from "./power-picker-search";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,7 +13,6 @@ import { useWorkspaceView } from "@/lib/workspace-view";
 import { getPowerMachineIcon } from "@/lib/power/planner-data";
 import {
   hitPlacementSettings,
-  searchPowerSources,
   type PowerSearchHit,
 } from "@/lib/power/power-search";
 import { getPowerStructureArt } from "@/lib/power/structure-art";
@@ -75,7 +76,7 @@ export function PowerSourceOverlay() {
     if (!open) {
       return [];
     }
-    let all = searchPowerSources(query);
+    let all = searchPowerPicker(query);
     if (groupFilter !== "all") {
       all = all.filter((hit) => hit.source.group === groupFilter);
     }
@@ -83,7 +84,7 @@ export function PowerSourceOverlay() {
       all = all.filter((hit) => hit.source.unlock === tierFilter);
     }
     return all;
-  }, [open, query, groupFilter, tierFilter]);
+  }, [open, query, groupFilter, tierFilter, localeRevision]);
 
   if (!open) {
     return null;
@@ -178,7 +179,7 @@ export function PowerSourceOverlay() {
                 <option value="all">{"" + tr("All types") + ""}</option>
                 {POWER_GROUPS.map((group) => (
                   <option key={group.id} value={group.id}>
-                    {group.name}
+                    {tr(group.name)}
                   </option>
                 ))}
               </select>
@@ -253,7 +254,7 @@ export function PowerSourceOverlay() {
                             {/* The pixel face has one weight, so the half
                                 pixel of shadow is what bold means here. */}
                             <span className="truncate text-[16px] font-black uppercase leading-none text-amber-100 [text-shadow:0.5px_0_0_currentColor]">
-                              {group.name}
+                              {tr(group.name)}
                             </span>
                             <span className="ml-auto text-[13px] font-black leading-none tabular-nums text-amber-100/60">
                               {groupHits.length}
@@ -368,7 +369,7 @@ function PowerSourceCard({
       <span className="flex min-w-0 flex-col gap-0.5 px-2 py-1">
         <span className="flex items-center gap-1.5">
           <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[var(--mc-ink)]">
-            {source.name}
+            {powerLabel(source.name)}
           </span>
           {source.unlock ? <TierBadge tier={source.unlock} /> : null}
         </span>
@@ -381,7 +382,7 @@ function PowerSourceCard({
             ) : (
               <ArrowLeft className="h-3 w-3 shrink-0" aria-hidden />
             )}
-            {via.direction === "takes" ? trf`Takes ${via.name}` : trf`Makes ${via.name}`}
+            {via.direction === "takes" ? trf`Takes ${powerLabel(via.name)}` : trf`Makes ${powerLabel(via.name)}`}
           </span>
         ) : null}
       </span>

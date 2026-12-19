@@ -12,7 +12,8 @@ import { playBoardSound } from "@/lib/board-sounds";
 import { getUiScale } from "@/lib/ui-scale";
 import { GT_VOLTAGE_TIERS } from "@/lib/model";
 import { getPowerMachineIcon } from "@/lib/power/planner-data";
-import { hitPlacementSettings, searchPowerSources, type PowerSearchHit } from "@/lib/power/power-search";
+import { hitPlacementSettings, type PowerSearchHit } from "@/lib/power/power-search";
+import { searchPowerPicker } from "../power-picker-search";
 import { POWER_GROUPS, POWER_SOURCES } from "@/lib/power/registry";
 import { getPowerStructureArt } from "@/lib/power/structure-art";
 import type { PowerGroupId } from "@/lib/power/types";
@@ -141,7 +142,7 @@ export function ModPowerPicker() {
       }
     }
     // Then the sources: Other's own (the Railcraft Water Tank) come after its planning cards.
-    for (const hit of searchPowerSources(query)) {
+    for (const hit of searchPowerPicker(query)) {
       if (groupFilter !== "all" && hit.source.group !== groupFilter) continue;
       if (tierFilter !== "all" && hit.source.unlock !== tierFilter) continue;
       out.push({ kind: "source", hit });

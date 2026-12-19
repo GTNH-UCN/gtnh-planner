@@ -4,8 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFactoryStore } from "@/store/factory-store";
 import { ModPowerPicker } from "./ModPowerPicker";
+import { PowerSourceOverlay } from "../PowerSourceOverlay";
 
-vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
+vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false, useIsCompactViewport: () => true }));
 
 beforeAll(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -35,6 +36,21 @@ afterEach(() => {
 const titles = () => [...document.querySelectorAll(".mp-brass span")].map((element) => element.textContent);
 
 describe("the non-recipe machines picker", () => {
+  it.each([
+    ["桌面", ModPowerPicker],
+    ["手机", PowerSourceOverlay],
+  ] as const)("%s 选择器能按简中显示名查找机器，保留英文查询和原始 ID", (_, Picker) => {
+    setLocale("zh-CN");
+    render(<Picker />);
+    expect(screen.getByText("蒸汽轮机")).toBeDefined();
+    const search = screen.getByRole("textbox");
+    fireEvent.change(search, { target: { value: "蒸汽轮机" } });
+    expect(screen.getByText("蒸汽轮机")).toBeDefined();
+    fireEvent.change(search, { target: { value: "Steam Turbine" } });
+    fireEvent.click(screen.getByText("蒸汽轮机"));
+    expect(added.source).toHaveBeenCalledExactlyOnceWith("steam-turbine", undefined);
+  });
+
   it("is the mod's sheet: title, search, the two filter keys and a close key", () => {
     render(<ModPowerPicker />);
     expect(screen.getByRole("dialog", { name: "Non-recipe machines" })).toBeTruthy();
