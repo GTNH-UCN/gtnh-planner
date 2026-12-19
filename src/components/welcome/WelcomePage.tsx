@@ -21,7 +21,7 @@ import { openCommunityPost } from "@/lib/community/open-post";
 import { openLibrary } from "@/lib/library/library-tab";
 import { openSidebarTab } from "@/lib/sidebar-tab";
 import { APP_VERSION } from "@/lib/version";
-import { leaveWelcomeTab, setWelcomeOnStartup, useWelcomeTab } from "@/lib/welcome/welcome-tab";
+import { leaveWelcomeTab, readWelcomeTabState, setWelcomeOnStartup, useWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { writeWorkspaceView } from "@/lib/workspace-view";
 import { isBlankDesign } from "@/lib/designs/design-library";
 import { useDesignStore } from "@/store/design-store";
@@ -290,7 +290,15 @@ function CommunityShelf() {
   const open = async (plan: CommunityPlanSummary) => {
     setBusyId(plan.id);
     try {
-      await openCommunityPost({ id: plan.id, name: plan.name, isMine: plan.isMine === true, authorName: plan.authorName });
+      const outcome = await openCommunityPost({ id: plan.id, name: plan.name, isMine: plan.isMine === true, authorName: plan.authorName });
+      // 新导入的计划会自行退出欢迎页。切换到已有设计时，记录缺失也会正常返回，须核对画布上的帖子。
+      if (outcome === "opened" && readWelcomeTabState().active) {
+        if (useFactoryStore.getState().project.metadata?.communityPlanId !== plan.id) {
+          setError("Design not found.");
+          return;
+        }
+        leaveWelcomeTab();
+      }
     } catch (openError) {
       setError(openError instanceof Error ? openError.message : "Opening the setup failed.");
     } finally {

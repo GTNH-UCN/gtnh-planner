@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createNewProject } from "@/examples/empty-project";
 import { listCommunityPlans } from "@/lib/community/client";
 import { openCommunityPost } from "@/lib/community/open-post";
-import { createDesign } from "@/lib/designs/design-library";
+import { createDesign, toDesignSummary } from "@/lib/designs/design-library";
+import { readDesign } from "@/lib/designs/design-storage";
 import { setLocale } from "@/lib/i18n";
+import { openWelcomeTab, readWelcomeTabState } from "@/lib/welcome/welcome-tab";
 import { useDesignStore } from "@/store/design-store";
 import { useFactoryStore } from "@/store/factory-store";
 import { WelcomePage } from "./WelcomePage";
 
 vi.mock("./WelcomeBackdrop", () => ({ WelcomeBackdrop: () => null }));
 vi.mock("@/lib/community/client", () => ({ listCommunityPlans: vi.fn(async () => ({ plans: [] })) }));
-vi.mock("@/lib/community/open-post", () => ({ openCommunityPost: vi.fn() }));
+vi.mock("@/lib/community/open-post", { spy: true });
+vi.mock("@/lib/designs/design-storage", { spy: true });
 
 afterEach(() => {
   cleanup();
@@ -39,11 +42,10 @@ it("社区列表成功返回空数组后显示空状态", async () => {
   expect(container.querySelector("section .animate-pulse")).toBeNull();
 });
 
-it("打开社区计划失败后保留可重试的计划卡片", async () => {
-  setLocale("zh-CN");
+function listSteelPlan(isMine: boolean) {
   vi.mocked(listCommunityPlans).mockResolvedValueOnce({
     plans: [{
-      id: "steel", name: "钢板产线", authorName: "Alice", tags: [], createdAt: "2026-01-01",
+      id: "steel", name: "钢板产线", authorName: "Alice", isMine, tags: [], createdAt: "2026-01-01",
       description: "", gameVersion: "2.9.2", datasetVersionId: "test", isPublic: true,
       upvotes: 0, downvotes: 0, views: 0, nodeCount: 0, storageCount: 0, edgeCount: 0,
       highestTierIndex: -1, machineCount: 0, totalEuT: 0, score: 0, downloads: 0,
@@ -51,12 +53,42 @@ it("打开社区计划失败后保留可重试的计划卡片", async () => {
     }],
     total: 1, page: 1, pageSize: 15, gameVersions: [],
   });
+}
+
+it("打开社区计划失败后保留可重试的计划卡片", async () => {
+  setLocale("zh-CN");
+  listSteelPlan(false);
   vi.mocked(openCommunityPost).mockRejectedValueOnce(new Error("下载失败"));
   render(<WelcomePage />);
   fireEvent.click(await screen.findByRole("button", { name: /钢板产线/ }));
   await screen.findByText("下载失败");
   expect(screen.getByRole<HTMLButtonElement>("button", { name: /钢板产线/ }).disabled).toBe(false);
   expect(openCommunityPost).toHaveBeenCalledWith({ id: "steel", name: "钢板产线", authorName: "Alice", isMine: false });
+});
+
+it.each(["已打开", "切换成功", "记录缺失", "读取失败"])("从欢迎页打开自己已关联的计划时确认画布切换结果（%s）", async (scenario) => {
+  setLocale("zh-CN");
+  openWelcomeTab();
+  listSteelPlan(true);
+  const design = createDesign({ ...createNewProject(), metadata: { communityPlanId: "steel" } }, "钢板产线");
+  useDesignStore.setState({ designs: [toDesignSummary(design)], isHydrated: true });
+  if (scenario === "已打开") {
+    useDesignStore.setState({ activeDesignId: design.id });
+    useFactoryStore.setState({ project: design.project });
+  } else if (scenario === "读取失败") {
+    vi.mocked(readDesign).mockRejectedValueOnce(new Error("读取失败"));
+  } else {
+    vi.mocked(readDesign).mockResolvedValueOnce(scenario === "切换成功" ? design : undefined);
+  }
+  render(<WelcomePage />);
+  const card = await screen.findByRole("button", { name: /钢板产线/ });
+  await act(async () => { fireEvent.click(card); });
+  const failed = scenario === "记录缺失" || scenario === "读取失败";
+  expect(readWelcomeTabState().active).toBe(failed);
+  expect(useDesignStore.getState().activeDesignId).toBe(failed ? undefined : design.id);
+  if (failed) {
+    expect(screen.getByText(scenario === "记录缺失" ? "找不到此设计。" : "读取失败")).toBeTruthy();
+  }
 });
 
 it.each([
