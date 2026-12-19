@@ -65,7 +65,7 @@ export const FLOW_MESSAGES: Record<string, string> = {
   "Double-click to edit": "双击编辑",
   "Background menu": "背景菜单",
   "BACKGROUND": "背景",
-  "Board menu": "分组菜单",
+  "Board menu": "画布菜单",
   "New product drawer": "新建产物抽屉",
   "Background": "背景",
   "Clone drawer": "复制抽屉",
