@@ -398,7 +398,7 @@ async function persistLiveCopy(summary: DesignSummary, canvas: FactoryProject): 
  * like every save (persistCanvas): a tab holding an old copy never writes it
  * back.
  */
-async function flushCanvasInto(summary: DesignSummary | undefined): Promise<void> {
+async function flushCanvasInto(summary: DesignSummary | undefined): Promise<PersistOutcome | undefined> {
   const viewing = useDesignStore.getState().publicView;
   if (viewing) {
     const snapshot = { ...viewing, project: withCurrentView(currentProject()) };
@@ -408,7 +408,7 @@ async function flushCanvasInto(summary: DesignSummary | undefined): Promise<void
     return;
   }
 
-  await persistCanvas(summary, currentProject());
+  return persistCanvas(summary, currentProject());
 }
 
 /**
@@ -652,26 +652,26 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   copyDesign: async (id) => {
     const { activeDesignId, designs } = get();
-    // Copying the tab you are editing has to copy what is on screen, not the
-    // last debounced write, so the canvas is flushed first either way.
-    await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
-
-    const source = await readDesign(id);
-    if (!source) {
-      return;
+    const saved = await flushCanvasInto(designs.find((design) => design.id === activeDesignId));
+    let copy: DesignRecord;
+    if (id === activeDesignId && saved?.outcome === "copied") {
+      // 冲突副本已有当前画布的编辑，重读原件会拿到另一个标签页的内容。
+      copy = saved.copy;
+    } else {
+      const source = await readDesign(id);
+      if (!source) {
+        return;
+      }
+      copy = {
+        ...duplicateDesignRecord(
+          source,
+          designs.map((design) => design.name),
+        ),
+        folderId: source.folderId,
+        stats: source.stats,
+      };
+      await writeDesign(copy);
     }
-
-    const copy: DesignRecord = {
-      ...duplicateDesignRecord(
-        source,
-        designs.map((design) => design.name),
-      ),
-      // The copy is filed beside its original, and it opens: a copy you
-      // asked for is a copy you want to look at.
-      folderId: source.folderId,
-      stats: source.stats,
-    };
-    await writeDesign(copy);
     landOnDesign(set, copy);
     leaveLibrary();
     set(await listLibrary());

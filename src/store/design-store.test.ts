@@ -489,6 +489,46 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
   const writesOf = (id: string) =>
     storage.writeDesign.mock.calls.filter(([record]) => record.id === id).length;
 
+  it("复制当前设计遇到冲突时只打开本地冲突副本", async () => {
+    const current = await openAt();
+    useFactoryStore.getState().setProjectIdentity({ description: "本地编辑" });
+    otherTabSaves(current);
+    await useDesignStore.getState().copyDesign("a");
+
+    expect(storage.writeDesign).toHaveBeenCalledTimes(1);
+    const copy = storage.writeDesign.mock.calls[0][0];
+    expect(copy.name).toBe("Design a (conflict copy)");
+    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+    expect(useFactoryStore.getState().project.description).toBe("本地编辑");
+    expect(current.get("a")?.updatedAt).toBe(T1);
+  });
+
+  it("复制后台设计时另存当前画布的冲突，打开选中的设计副本", async () => {
+    const current = await openAt(summary("b"));
+    useFactoryStore.getState().setProjectIdentity({ description: "本地编辑" });
+    otherTabSaves(current);
+    await useDesignStore.getState().copyDesign("b");
+
+    const [[conflict], [copy]] = storage.writeDesign.mock.calls;
+    expect(conflict.project.description).toBe("本地编辑");
+    expect(copy.name).toBe("Design b copy");
+    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+    expect(current.get("a")?.updatedAt).toBe(T1);
+  });
+
+  it("复制没有冲突的当前设计时先保存原件，再打开普通副本", async () => {
+    await openAt();
+    useFactoryStore.getState().setProjectIdentity({ description: "本地编辑" });
+    storage.readDesign.mockImplementationOnce(async () => storage.writeDesign.mock.calls.at(-1)?.[0]);
+    await useDesignStore.getState().copyDesign("a");
+
+    const [[original], [copy]] = storage.writeDesign.mock.calls;
+    expect(original.id).toBe("a");
+    expect(copy.name).toBe("Design a copy");
+    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+    expect(useFactoryStore.getState().project.description).toBe("本地编辑");
+  });
+
   it("never saves an old copy over a newer version: this tab's edits become a copy", async () => {
     const current = await openAt();
     otherTabSaves(current);
