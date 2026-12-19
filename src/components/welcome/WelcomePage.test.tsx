@@ -5,7 +5,7 @@ import { createNewProject } from "@/examples/empty-project";
 import { listCommunityPlans } from "@/lib/community/client";
 import { openCommunityPost } from "@/lib/community/open-post";
 import { createDesign, toDesignSummary } from "@/lib/designs/design-library";
-import { readDesign } from "@/lib/designs/design-storage";
+import { readDesign, writeDesign } from "@/lib/designs/design-storage";
 import { setLocale } from "@/lib/i18n";
 import { openWelcomeTab, readWelcomeTabState } from "@/lib/welcome/welcome-tab";
 import { useDesignStore } from "@/store/design-store";
@@ -106,4 +106,45 @@ it.each([
   render(<WelcomePage />);
   fireEvent.click(await screen.findByRole("button", { name: locale === "zh-CN" ? "新建计划" : "New design" }));
   expect(addDesign).toHaveBeenCalledTimes(created);
+});
+
+it("首次设计写入完成前不重复新建，完成后直接使用该设计", async () => {
+  setLocale("zh-CN");
+  openWelcomeTab();
+  const writing = Promise.withResolvers<void>();
+  vi.mocked(writeDesign).mockImplementationOnce(async (design) => {
+    vi.mocked(readDesign).mockResolvedValueOnce(design);
+    await writing.promise;
+  });
+  const hydration = useDesignStore.getState().hydrate();
+  render(<WelcomePage />);
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "新建计划" });
+  expect(writeDesign).toHaveBeenCalledOnce();
+  fireEvent.click(button);
+  const stillWaiting = button.disabled && readWelcomeTabState().active;
+  await act(async () => {
+    writing.resolve();
+    await hydration;
+  });
+  expect(stillWaiting).toBe(true);
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
+  expect(readWelcomeTabState().active).toBe(false);
+  expect(writeDesign).toHaveBeenCalledOnce();
+  expect(useDesignStore.getState().activeDesignId).toBe(vi.mocked(writeDesign).mock.calls[0][0].id);
+});
+
+it("首次写入失败后仍可从欢迎页新建计划", async () => {
+  setLocale("zh-CN");
+  openWelcomeTab();
+  vi.mocked(writeDesign).mockRejectedValueOnce(new Error("首次写入失败"));
+  render(<WelcomePage />);
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "新建计划" });
+  await act(async () => { await useDesignStore.getState().hydrate(); });
+  expect(useDesignStore.getState().error).toBe("首次写入失败");
+  expect(button.disabled).toBe(false);
+  await act(async () => { fireEvent.click(button); });
+  expect(readWelcomeTabState().active).toBe(false);
+  expect(writeDesign).toHaveBeenCalledTimes(2);
+  expect(useDesignStore.getState().activeDesignId).toBe(vi.mocked(writeDesign).mock.calls[1][0].id);
 });

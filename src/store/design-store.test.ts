@@ -160,6 +160,21 @@ describe("opening the design library", () => {
     expect(storage.writeDesign).not.toHaveBeenCalled();
   });
 
+  it("另一页关闭了记住的设计，恢复标签失败也能完成加载且不改写原计划", async () => {
+    const records = library(summary("a", { closed: true }), summary("b"));
+    storage.writeDesignSummary.mockRejectedValueOnce(new Error("无法恢复标签"));
+
+    await useDesignStore.getState().hydrate();
+
+    const state = useDesignStore.getState();
+    expect(state.isHydrated).toBe(true);
+    expect(state.error).toBe("无法恢复标签");
+    expect(state.activeDesignId).toBeUndefined();
+    expect(state.designs).toEqual([...records.values()]);
+    expect(records.get("a")?.closed).toBe(true);
+    expect(storage.writeDesign).not.toHaveBeenCalled();
+  });
+
   it("lands on the shelf when every design is closed", async () => {
     library(summary("a", { closed: true }), summary("b", { closed: true }));
     storage.readActiveDesignId.mockReturnValue(undefined);

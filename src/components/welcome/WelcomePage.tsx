@@ -84,6 +84,7 @@ export function WelcomePage() {
   const localeRevision = useLocaleRevision();
 
   const welcome = useWelcomeTab();
+  const designsReady = useDesignStore((state) => state.isHydrated);
   const addDesign = useDesignStore((state) => state.addDesign);
   const backdropIcons = useBackdropIcons();
 
@@ -116,6 +117,7 @@ export function WelcomePage() {
             <div className="mt-1 flex flex-wrap gap-2">
               <PrimaryButton
                 icon={Plus}
+                disabled={!designsReady}
                 onClick={() => {
                   // Step off first: adding a design does not, and the new
                   // tab would otherwise sit under this page unseen.
@@ -180,10 +182,12 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function PrimaryButton({
   icon: Icon,
+  disabled,
   onClick,
   children,
 }: {
   icon: typeof Plus;
+  disabled: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -192,6 +196,7 @@ function PrimaryButton({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       className="inline-flex items-center gap-2 bg-cyan-400 text-[#062026]"
     >

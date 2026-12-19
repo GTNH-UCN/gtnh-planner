@@ -499,14 +499,6 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
     const remembered = readActiveDesignId();
     const rememberedDesign = summaries.find((design) => design.id === remembered);
-    // A remembered design that is somehow closed is reopened rather than
-    // second-guessed: it is what was on the canvas.
-    if (rememberedDesign?.closed) {
-      const reopened = touchDesignMeta({ ...rememberedDesign });
-      delete reopened.closed;
-      await writeDesignSummary(reopened);
-      summaries = summaries.map((design) => (design.id === reopened.id ? reopened : design));
-    }
     const activeId = rememberedDesign?.id ?? openDesigns(summaries)[0]?.id;
 
     if (!activeId) {
@@ -521,6 +513,13 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     // cannot be read lands NOWHERE: made active over an empty canvas, the
     // next autosave would write that emptiness over its record.
     try {
+      // 另一页可能已关闭最近使用的设计。恢复标签写入失败时也要结束加载，保留原列表。
+      if (rememberedDesign?.closed) {
+        const reopened = touchDesignMeta({ ...rememberedDesign });
+        delete reopened.closed;
+        await writeDesignSummary(reopened);
+        summaries = summaries.map((design) => (design.id === reopened.id ? reopened : design));
+      }
       const active = await readDesign(activeId);
       if (active) {
         landOnDesign(set, active, {
