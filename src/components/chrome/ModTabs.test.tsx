@@ -4,12 +4,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { act } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesignSummary } from "@/lib/designs/design-library";
+import { openPlanFile } from "@/lib/import-export/open-plan-file";
 import { readLibraryTabState, openLibrary } from "@/lib/library/library-tab";
 import { onSfx } from "@/lib/sound/sfx";
 import { useDesignStore } from "@/store/design-store";
 import { ModTabs } from "./ModTabs";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
+vi.mock("@/lib/import-export/open-plan-file", () => ({ openPlanFile: vi.fn(async () => undefined) }));
 
 beforeAll(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,7 +47,10 @@ beforeEach(() => {
     ...actions,
   });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  setLocale("zh-CN");
+});
 
 const props = { onPaste: vi.fn(), onShare: vi.fn() };
 const rows = () => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((element) => element.textContent);
@@ -114,9 +119,26 @@ describe("the plan tabs", () => {
   it("the + menu: New plan, Open a plan, Paste plan, Browse Community", () => {
     render(<ModTabs {...props} />);
     fireEvent.click(screen.getByLabelText("New plan"));
-    expect(rows()).toEqual(["New plan", "Open a plan...My plans", "Open plan file....json", "Paste plana plan link, code or file", "Browse Communitypublic plans"]);
+    expect(rows()).toEqual(["New plan", "Open a plan...My plans", "Open plan file....json, .png, .svg", "Paste plana plan link, code or file", "Browse Communitypublic plans"]);
     fireEvent.click(screen.getByText("Paste plan"));
     expect(props.onPaste).toHaveBeenCalled();
+  });
+
+  it("加号菜单的文件选择器允许打开 JSON 计划和嵌有计划的 PNG、SVG", () => {
+    render(<ModTabs {...props} />);
+    const picker = screen.getByLabelText<HTMLInputElement>("Open plan file");
+    const clicked = vi.fn();
+    picker.addEventListener("click", clicked);
+    fireEvent.click(screen.getByLabelText("New plan"));
+    fireEvent.click(screen.getByText("Open plan file..."));
+    expect(clicked).toHaveBeenCalledOnce();
+    const accepted = picker.accept.split(",");
+    for (const [extension, type] of [[".json", "application/json"], [".png", "image/png"], [".svg", "image/svg+xml"]]) {
+      expect(accepted).toEqual(expect.arrayContaining([extension, type]));
+      const file = new File([], `钢板产线${extension}`, { type });
+      fireEvent.change(picker, { target: { files: [file] } });
+      expect(openPlanFile).toHaveBeenLastCalledWith(file);
+    }
   });
 
   it("Rename edits the tab in place and Enter commits it", () => {
@@ -277,4 +299,3 @@ describe("dragging the plan tabs", () => {
 
 // 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
 beforeEach(() => setLocale("en-US"));
-afterEach(() => setLocale("zh-CN"));

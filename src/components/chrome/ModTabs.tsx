@@ -354,7 +354,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
             ]
           : []),
         { label: tr("Open a plan..."), detail: tr("My plans"), onSelect: () => openLibrary({ kind: "all" }) },
-        { label: tr("Open plan file..."), detail: ".json", onSelect: () => document.querySelector<HTMLInputElement>("[data-plan-file-input]")?.click() },
+        { label: tr("Open plan file..."), detail: ".json, .png, .svg", onSelect: () => document.querySelector<HTMLInputElement>("[data-plan-file-input]")?.click() },
         { label: tr("Paste plan"), detail: tr("a plan link, code or file"), onSelect: onPaste },
         { label: tr("Browse Community"), detail: tr("public plans"), onSelect: () => openLibrary({ kind: "public" }) },
       ];
@@ -592,7 +592,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
       </div>
       <input
         type="file"
-        accept="application/json,.json"
+        accept="application/json,image/png,image/svg+xml,.json,.png,.svg"
         className="hidden"
         data-plan-file-input=""
         aria-label={tr("Open plan file")} data-ui-label={"Open plan file"}
