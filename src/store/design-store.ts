@@ -968,13 +968,14 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     try {
       const result = await persistCanvas(summary, project);
       if (result.outcome === "copied" && get().activeDesignId === designId) {
-        // This tab's work carries on, under the copy's name: the canvas is
-        // already the copy, so it stays exactly as it is, camera and all.
+        // 保留画布和编辑历史，只切换到副本的身份，避免下次保存把原帖关联写回副本。
         writeActiveDesignId(result.copy.id);
         canvasBase = { designId: result.copy.id, updatedAt: result.copy.updatedAt };
         canvasPlanEdited = currentProject() !== project;
         set({ activeDesignId: result.copy.id });
-        useFactoryStore.getState().renameProject(result.copy.name);
+        const factory = useFactoryStore.getState();
+        if (factory.project.metadata?.communityPlanId) factory.clearProjectCommunityLink();
+        factory.renameProject(result.copy.name);
       }
       set({ saveState: "saved", designs: sortDesigns(await listDesignSummaries()) });
     } catch (error) {

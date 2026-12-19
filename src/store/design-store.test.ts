@@ -492,6 +492,44 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     });
   });
 
+  it("冲突副本接管画布后不再指向原帖，撤销和再次保存也不带回关联", async () => {
+    const current = await openAt();
+    const factory = useFactoryStore.getState();
+    factory.setProjectCommunityLink("post-a");
+    factory.addAnnotation({
+      kind: "text", text: "钢板", position: { x: 0, y: 0 }, size: { width: 200, height: 100 },
+    });
+    otherTabSaves(current);
+    await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+
+    const copy = storage.writeDesign.mock.calls.at(-1)![0];
+    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+    expect(copy.project.metadata?.communityPlanId).toBeUndefined();
+    expect(useFactoryStore.getState().project.metadata?.communityPlanId).toBeUndefined();
+    factory.undo();
+    expect(useFactoryStore.getState().project.annotations ?? []).toHaveLength(0);
+    await useDesignStore.getState().saveActiveProject(copy.id, useFactoryStore.getState().project);
+    const saved = storage.writeDesign.mock.calls.at(-1)![0];
+    expect(saved.id).toBe(copy.id);
+    expect(saved.project.metadata?.communityPlanId).toBeUndefined();
+    expect(writesOf(copy.id)).toBe(2);
+    expect(writesOf("a")).toBe(0);
+  });
+
+  it("切换设计时保存的冲突副本不关联原帖，新画布保留自己的关联", async () => {
+    const current = await openAt(summary("b"));
+    useFactoryStore.getState().setProjectCommunityLink("post-a");
+    otherTabSaves(current);
+    storage.readDesign.mockResolvedValueOnce({
+      ...summary("b"), project: { ...createEmptyProject(), metadata: { communityPlanId: "post-b" } },
+    });
+    await useDesignStore.getState().switchToDesign("b");
+
+    expect(storage.writeDesign.mock.calls.at(-1)![0].project.metadata?.communityPlanId).toBeUndefined();
+    expect(useDesignStore.getState().activeDesignId).toBe("b");
+    expect(useFactoryStore.getState().project.metadata?.communityPlanId).toBe("post-b");
+  });
+
   it("an untouched old copy is never written, not even on the way out", async () => {
     const current = await openAt(summary("b"));
     otherTabSaves(current);
