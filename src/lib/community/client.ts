@@ -201,7 +201,9 @@ export async function loginCommunityUser(
 }
 
 export async function logoutCommunityUser(): Promise<void> {
-  await fetch(`${BASE_PATH}/api/community/auth/logout`, { method: "POST" });
+  const response = await fetch(`${BASE_PATH}/api/community/auth/logout`, { method: "POST" });
+  const body = await parseJsonOrThrow<{ ok: boolean }>(response);
+  if (body.ok !== true) throw new Error("Sign out was not confirmed.");
 }
 
 /**

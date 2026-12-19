@@ -101,6 +101,37 @@ describe("the mod's top bar", () => {
     expect(rows).toEqual(["ann_smith", "Sign out"]);
   });
 
+  it.each([
+    ["401", () => Response.json({ error: "Unauthorized" }, { status: 401 })],
+    ["403", () => Response.json({ error: "Forbidden" }, { status: 403 })],
+    ["503", () => new Response("Unavailable", { status: 503 })],
+    ["HTML", () => new Response("<html>Login</html>")],
+    ["未确认", () => Response.json({ ok: false })],
+    ["断网", () => { throw new TypeError("Failed to fetch"); }],
+  ] as const)("退出登录失败时提示并保留账号，重试成功才退出（%s）", async (_case, fail) => {
+    const request = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(async () => fail())
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    try {
+      useCommunityAuthStore.getState().setUser({ username: "ann_smith" });
+      renderBar();
+      const signOut = async () => {
+        fireEvent.click(key("account"));
+        await act(async () => { fireEvent.click(shareRow("Sign out")); });
+      };
+      await signOut();
+      expect(key("account").textContent).toBe("AS");
+      expect(alert).toHaveBeenCalledExactlyOnceWith("Could not sign out. Try again.");
+      await signOut();
+      expect(key("account").textContent).toBe("Sign in");
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      request.mockRestore();
+      alert.mockRestore();
+    }
+  });
+
   const shareRows = () =>
     [...document.querySelectorAll('[role="menu"] [role="menuitem"] .mm-label')].map((element) => element.textContent);
   const shareRow = (label: string) =>

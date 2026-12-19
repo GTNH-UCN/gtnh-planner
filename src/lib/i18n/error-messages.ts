@@ -77,6 +77,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   "Username and password required.": "请填写用户名和密码。",
   "Too many attempts. Slow down.": "尝试次数过多，请稍后再试。",
   "Wrong username or password.": "用户名或密码错误。",
+  "Could not sign out. Try again.": "退出登录失败，请重试。",
   "Username must be 3-24 characters: letters, numbers, - or _.": "用户名须为 3 至 24 个字符，只能使用英文字母、数字、连字符或下划线。",
   "Password must be at least 6 characters.": "密码至少需要 6 个字符。",
   "Too many accounts created. Try again later.": "账号创建次数过多，请稍后再试。",

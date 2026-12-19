@@ -14,11 +14,19 @@ export function useCommunityUser() {
   const hasHydrated = useCommunityAuthStore((state) => state.hasHydrated);
   const hydrate = useCommunityAuthStore((state) => state.hydrate);
   const setUser = useCommunityAuthStore((state) => state.setUser);
-  const signOut = useCommunityAuthStore((state) => state.signOut);
+  const endSession = useCommunityAuthStore((state) => state.signOut);
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  const signOut = async () => {
+    try {
+      await endSession();
+    } catch {
+      window.alert(tr("Could not sign out. Try again."));
+    }
+  };
 
   return { user, isLoading: !hasHydrated, setUser, signOut };
 }
