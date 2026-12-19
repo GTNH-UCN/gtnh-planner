@@ -213,6 +213,47 @@ it("在设计库修改后台设计的说明或图标时保留它自己的耗电�
   expect(useDesignStore.getState().activeDesignId).toBe("a");
 });
 
+it("社区发布完成时只更新原设计的帖子关联和封面，通知仍打开该设计的其他标签", async () => {
+  library(summary("a"), summary("b"));
+  storage.readActiveDesignId.mockReturnValue("b");
+  await useDesignStore.getState().hydrate();
+  const current = useFactoryStore.getState().project;
+  const icon = { kind: "item" as const, resourceId: "plate" };
+  await useDesignStore.getState().updateDesignIdentity("a", { communityPlanId: "post-a", description: "钢板", icon });
+  expect(useFactoryStore.getState().project).toBe(current);
+  expect(storage.writeDesign).toHaveBeenCalledWith(expect.objectContaining({
+    id: "a", project: expect.objectContaining({
+      description: "钢板", icon, metadata: expect.objectContaining({ communityPlanId: "post-a" }),
+    }),
+  }));
+  expect(tabs.announced.map(({ designId }) => designId)).toEqual(["a"]);
+});
+
+it("替换社区帖子时只更新原设计的关联，保留它自己的说明", async () => {
+  library(summary("a"), summary("b"));
+  storage.readActiveDesignId.mockReturnValue("b");
+  await useDesignStore.getState().hydrate();
+  const project = { ...createEmptyProject(), description: "计划原说明" };
+  storage.readDesign.mockResolvedValueOnce({ ...summary("a"), project });
+  await useDesignStore.getState().updateDesignIdentity("a", { communityPlanId: "updated-post" });
+  expect(storage.writeDesign).toHaveBeenCalledWith(expect.objectContaining({
+    id: "a", project: expect.objectContaining({
+      description: "计划原说明", metadata: expect.objectContaining({ communityPlanId: "updated-post" }),
+    }),
+  }));
+});
+
+it("发布返回时若原设计已被其他标签删除，不重新写回原件", async () => {
+  const records = library(summary("a"), summary("b"));
+  storage.readActiveDesignId.mockReturnValue("b");
+  await useDesignStore.getState().hydrate();
+  const saving = useDesignStore.getState().updateDesignIdentity("a", { communityPlanId: "post-a", description: "钢板" });
+  records.delete("a");
+  await saving;
+  expect(records.has("a")).toBe(false);
+  expect(tabs.announced).toEqual([]);
+});
+
 it("复制后台设计时沿用来源设计的耗电和物料筛选", async () => {
   const stats = {
     cards: 3, machines: 1, tierIndex: 1, euT: 24, takes: ["item:steel"], makes: ["item:plate"],

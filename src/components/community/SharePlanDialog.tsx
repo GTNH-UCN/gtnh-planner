@@ -61,8 +61,8 @@ export function SharePlanDialog({
   const result = useFactoryStore((state) => state.lastResult);
   const manifest = useFactoryStore((state) => state.datasetManifest);
   const selectedDatasetVersionId = useFactoryStore((state) => state.selectedDatasetVersionId);
-  const setProjectCommunityLink = useFactoryStore((state) => state.setProjectCommunityLink);
-  const setProjectIdentity = useFactoryStore((state) => state.setProjectIdentity);
+  const activeDesignId = useDesignStore((state) => state.activeDesignId);
+  const updateDesignIdentity = useDesignStore((state) => state.updateDesignIdentity);
   const activeTabName = useDesignStore(
     (state) =>
       state.designs.find((design) => design.id === state.activeDesignId)?.name ?? "Untitled",
@@ -155,18 +155,15 @@ export function SharePlanDialog({
 
       const { id } = await uploadCommunityPlan(payload);
       setShared({ planId: id });
-      // The plan remembers its post, so Share offers to update it.
-      setProjectCommunityLink(id);
+      // 新帖只关联发起发布的设计。封面随帖子一起写回，不等待预览图，也不改标签名。
+      if (activeDesignId) {
+        await updateDesignIdentity(activeDesignId, { communityPlanId: id, description, icon: prepared.icon ?? null });
+      }
 
       const preview = await previewPromise;
       if (preview) {
         await uploadPlanPreview(id, preview).catch(() => undefined);
       }
-      // The face the post just went out wearing becomes the plan's own, so
-      // the plan card and the next share both start from it. Not the name:
-      // the post's name and the tab's name are allowed to differ, and the
-      // tab stamps its own name back over the plan on every save anyway.
-      setProjectIdentity({ description, icon: prepared.icon ?? null });
       notifySetupsChanged();
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "Sharing failed.");

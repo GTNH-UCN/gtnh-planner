@@ -134,13 +134,11 @@ interface DesignStore {
   /** Realigns the canvas plan's name with the active design's (sync renamed it). */
   syncActiveName: () => void;
   /**
-   * The library's edit form: name, description and icon, for any design,
-   * open or not. The plan is rewritten (description and icon live on it),
-   * and the canvas follows when it is the active one.
+   * 按设计 ID 更新名称、说明、图标或社区帖子关联。上传完成时，原计划可能已在后台。
    */
   updateDesignIdentity: (
     id: string,
-    patch: { name?: string; description?: string; icon?: EntryIcon | null },
+    patch: { name?: string; description?: string; icon?: EntryIcon | null; communityPlanId?: string },
   ) => Promise<void>;
   /**
    * Rearranges the strip to `orderedIds`, stamping each summary's `order`.
@@ -967,16 +965,16 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     if (patch.name !== undefined) {
       await get().renameDesign(id, patch.name);
     }
-    if (patch.description === undefined && patch.icon === undefined) {
+    const updateFace = patch.description !== undefined || patch.icon !== undefined;
+    if (!updateFace && patch.communityPlanId === undefined) {
       return;
     }
     if (id === get().activeDesignId) {
       // The canvas is the source of truth for the active design; autosave
       // writes it through.
-      useFactoryStore.getState().setProjectIdentity({
-        ...(patch.description !== undefined ? { description: patch.description } : {}),
-        ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
-      });
+      const factory = useFactoryStore.getState();
+      if (patch.communityPlanId !== undefined) factory.setProjectCommunityLink(patch.communityPlanId);
+      if (updateFace) factory.setProjectIdentity({ description: patch.description, icon: patch.icon });
       return;
     }
     const record = await readDesign(id);
@@ -984,6 +982,9 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       return;
     }
     const project = { ...record.project };
+    if (patch.communityPlanId !== undefined) {
+      project.metadata = { ...project.metadata, communityPlanId: patch.communityPlanId };
+    }
     if (patch.description !== undefined) {
       project.description = patch.description;
     }
@@ -994,8 +995,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
         delete project.icon;
       }
     }
-    // 说明和图标不改变产线。画布的求解结果属于另一个设计。
-    await writeDesign(updateDesignProject(record, project));
+    // 后台设计沿用自己的产线统计。读取后若其他标签已删除或修改原件，不覆盖新状态。
+    const updated = updateDesignProject(record, project);
+    if (await writeDesignIfUnchanged(updated, record.updatedAt) === "written") {
+      announceDesignSaved(id, updated.updatedAt);
+    }
     set(await listLibrary());
   },
 

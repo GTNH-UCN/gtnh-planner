@@ -144,7 +144,7 @@ export function SetupsGrid({
     (state) =>
       state.designs.find((design) => design.id === state.activeDesignId)?.name ?? "this board",
   );
-  const hasEditableDesign = useDesignStore((state) => state.activeDesignId !== undefined);
+  const activeDesignId = useDesignStore((state) => state.activeDesignId);
 
   useEffect(() => {
     const refresh = () => setRefreshTick((tick) => tick + 1);
@@ -390,7 +390,7 @@ export function SetupsGrid({
 
   // The OPEN TAB becomes this post's new content.
   const overwriteWithBoard = async (plan: CommunityPlanSummary) => {
-    if (useFactoryStore.getState().isReadOnly) return;
+    if (!activeDesignId || useFactoryStore.getState().isReadOnly) return;
     try {
       const state = useFactoryStore.getState();
       await patchCommunityPlan(plan.id, {
@@ -398,7 +398,7 @@ export function SetupsGrid({
           await serializeFactoryProjectForExport({ ...state.project, view: capturePlanView() }),
         ) as unknown,
       });
-      state.setProjectCommunityLink(plan.id);
+      await useDesignStore.getState().updateDesignIdentity(activeDesignId, { communityPlanId: plan.id });
       setError(undefined);
       setRefreshTick((tick) => tick + 1);
     } catch (thrown) {
@@ -687,7 +687,7 @@ export function SetupsGrid({
                   setIconEditId(menuPlan.id);
                 }}
               />
-              {hasEditableDesign ? <ArmedMenuItem
+              {activeDesignId ? <ArmedMenuItem
                 label={trf`Replace with "${activeTabName}"`}
                 armedLabel={tr("Confirm: replace the post")}
                 armed={armed?.id === menuPlan.id && armed.what === "overwrite"}
