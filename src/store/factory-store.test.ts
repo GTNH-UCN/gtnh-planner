@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { createNewProject } from "@/examples";
 import { getStorageRole } from "@/lib/model/storage-role";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
 import { applyMachineHandlerToRecipe, getRecipeMachineHandlers } from "@/lib/model/recipe-rules";
@@ -10,6 +11,48 @@ import { allowLegacyModesForTests } from "@/lib/model/project-normalize";
 
 // These tests exercise the old Build, Solve and Pool code, which the app no longer reaches.
 allowLegacyModesForTests();
+
+describe("设计信息与画布历史", () => {
+  beforeEach(() => {
+    const store = useFactoryStore.getState();
+    store.markHydratedProject(createNewProject());
+    store.addAnnotation({
+      kind: "text", text: "钢板", position: { x: 0, y: 0 }, size: { width: 200, height: 100 },
+    });
+  });
+
+  it("撤销标注保留最新说明、图标和社区关联，重做也不恢复已清空的信息", () => {
+    const store = useFactoryStore.getState();
+    const icon = { kind: "item" as const, resourceId: "plate" };
+    store.setProjectIdentity({ description: "钢板产线", icon });
+    store.setProjectCommunityLink("post-a");
+    store.undo();
+    const undone = useFactoryStore.getState().project;
+    expect(undone.annotations ?? []).toHaveLength(0);
+    expect(undone).toMatchObject({ description: "钢板产线", icon, metadata: { communityPlanId: "post-a" } });
+
+    store.setProjectIdentity({ description: "", icon: null });
+    store.clearProjectCommunityLink();
+    store.redo();
+    const redone = useFactoryStore.getState().project;
+    expect(redone.annotations).toHaveLength(1);
+    expect(redone.description).toBeUndefined();
+    expect(redone.icon).toBeUndefined();
+    expect(redone.metadata?.communityPlanId).toBeUndefined();
+  });
+
+  it("标签改名不占画布撤销步骤，也不清空已有重做记录", () => {
+    const store = useFactoryStore.getState();
+    store.renameProject("钢板产线");
+    store.undo();
+    expect(useFactoryStore.getState().project.name).toBe("钢板产线");
+    expect(useFactoryStore.getState().project.annotations ?? []).toHaveLength(0);
+    store.renameProject("钢板产线二期");
+    store.redo();
+    expect(useFactoryStore.getState().project.name).toBe("钢板产线二期");
+    expect(useFactoryStore.getState().project.annotations).toHaveLength(1);
+  });
+});
 
 describe("factory resource links", () => {
   beforeEach(() => {

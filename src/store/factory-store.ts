@@ -1359,7 +1359,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
 
       return {
-        ...restoreProjectState(state, normalizeLoadedIconArt(previousProject)),
+        ...restoreProjectState(state, previousProject),
         undoHistory: state.undoHistory.slice(0, -1),
         redoHistory: pushProjectHistory(state.redoHistory, state.project),
       };
@@ -1381,7 +1381,7 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
       }
 
       return {
-        ...restoreProjectState(state, normalizeLoadedIconArt(nextProject)),
+        ...restoreProjectState(state, nextProject),
         undoHistory: pushProjectHistory(state.undoHistory, state.project),
         redoHistory: state.redoHistory.slice(0, -1),
       };
@@ -5035,11 +5035,8 @@ export const useFactoryStore = create<FactoryStore>(withViewerGuard((set, get, w
         return state;
       }
 
-      // No throughput recalculation: a name cannot change a rate, and the solve
-      // is the expensive part of every other mutation here.
-      return withProjectHistory(state, {
-        project: touchProject({ ...state.project, name }),
-      });
+      // 名称由设计标签管理，改名不占用画布撤销步骤，也不清空重做记录。
+      return { project: touchProject({ ...state.project, name }) };
     });
   },
 })));
@@ -5070,8 +5067,17 @@ function pushProjectHistory(history: FactoryProject[], project: FactoryProject):
 
 function restoreProjectState(
   state: FactoryStore,
-  project: FactoryProject,
+  snapshot: FactoryProject,
 ): Pick<FactoryStore, "project" | "selectedNodeId" | "selectedRecipeId" | "lastResult"> {
+  // 只回退画布编辑。设计信息和社区关联在画布历史之外独立保存。
+  const { name, description, icon, metadata } = state.project;
+  const project = normalizeLoadedIconArt({
+    ...snapshot,
+    name,
+    description,
+    icon,
+    metadata: { ...snapshot.metadata, communityPlanId: metadata?.communityPlanId },
+  });
   const selectedNode = state.selectedNodeId
     ? project.nodes.find((node) => node.id === state.selectedNodeId)
     : undefined;
