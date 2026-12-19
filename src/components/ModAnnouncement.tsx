@@ -3,7 +3,7 @@
 import { BASE_PATH } from "@/lib/base-path";
 import { tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./chrome/mod-panel.css";
 import { Download, Play, X } from "lucide-react";
 
@@ -43,30 +43,27 @@ function markDismissed(): void {
  * trailer and the download. Shown once per browser; closing it is final.
  */
 export function ModAnnouncement() {
-  const localeRevision = useLocaleRevision();
-
+  useLocaleRevision();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setOpen] = useState(false);
 
   useEffect(() => {
     if (wasDismissed()) {
       return;
     }
-    const timer = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      // 已经开始操作时留到下次访问，避免公告打断菜单或叠在其他对话框上。
+      if (document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) return;
+      setOpen(true);
+    }, OPEN_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        markDismissed();
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
   }, [isOpen]);
 
   function close() {
@@ -79,22 +76,19 @@ export function ModAnnouncement() {
   }
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="mod-announcement-title"
       className={[
-        "fixed inset-0 z-[130] grid place-items-center p-4",
+        "fixed inset-0 m-0 h-auto max-h-none w-auto max-w-none grid-cols-1 place-items-center border-0 p-4 open:grid backdrop:bg-transparent",
         // No backdrop filter on a phone: it repaints the animated board beneath
         // every frame. Compact gets a darker opaque sheet instead.
         "bg-neutral-950/75 backdrop-blur-sm compact:bg-neutral-950/92 compact:[backdrop-filter:none]",
       ].join(" ")}
-      onClick={close}
+      onCancel={close}
+      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mod-announcement-title"
-        className="pn-skin flex max-h-[calc(94*var(--ui-vh))] w-full max-w-5xl flex-col overflow-hidden border border-line-strong bg-surface"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="pn-skin flex max-h-[calc(94*var(--ui-vh))] w-full max-w-5xl flex-col overflow-hidden border border-line-strong bg-surface">
         <div className="relative shrink-0 px-7 pb-5 pt-6 compact:px-4 compact:pb-4 compact:pt-5">
           <button
             type="button"
@@ -133,7 +127,7 @@ export function ModAnnouncement() {
             {"" + tr("Get the mod") + " "}</a>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -148,7 +142,7 @@ const ACTION =
  * player's to spend.
  */
 function TrailerPlayer() {
-  const localeRevision = useLocaleRevision();
+  useLocaleRevision();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);

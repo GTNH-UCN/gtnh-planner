@@ -8,6 +8,7 @@ import { writeWorkspaceView } from "@/lib/workspace-view";
 import { OPEN_FEEDBACK_EVENT } from "./chrome-events";
 import { ModBar } from "./ModBar";
 import { AppHeader } from "../AppHeader";
+import { MOD_ANNOUNCEMENT_KEY } from "../ModAnnouncement";
 import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 
@@ -29,6 +30,9 @@ vi.mock("@/lib/import-export/plan-code", async (original) => ({
 
 beforeAll(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom 未实现原生模态框，键盘焦点和遮挡由浏览器验证。
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -144,6 +148,42 @@ describe("the mod's top bar", () => {
       fireEvent.click(key("share"));
     });
   };
+
+  it.each(["help", "share", "settings"])("首次公告不打断已经打开的 %s，也不记为已读", async (id) => {
+    vi.useFakeTimers();
+    try {
+      render(<AppHeader onLoadDatasetVersion={noop} />);
+      await act(async () => { fireEvent.click(key(id)); });
+      const panel = screen.getByRole(id === "settings" ? "dialog" : "menu");
+      act(() => { vi.advanceTimersByTime(1500); });
+      expect(document.getElementById("mod-announcement-title")).toBeNull();
+      expect(panel.isConnected).toBe(true);
+      expect(localStorage.getItem(MOD_ANNOUNCEMENT_KEY)).toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("首次公告正常弹出，关闭后再次访问不再提示", () => {
+    vi.useFakeTimers();
+    try {
+      const first = render(<AppHeader onLoadDatasetVersion={noop} />);
+      act(() => { vi.advanceTimersByTime(1500); });
+      const dialog = screen.getByRole("dialog");
+      expect(dialog.hasAttribute("open")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(dialog.isConnected).toBe(false);
+      expect(localStorage.getItem(MOD_ANNOUNCEMENT_KEY)).toBeTruthy();
+      first.unmount();
+      render(<AppHeader onLoadDatasetVersion={noop} />);
+      act(() => { vi.advanceTimersByTime(1500); });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
 
   it("当前设计被撤销后收起分享菜单，重新选中设计或查看公开图时才可再次分享", async () => {
     renderBar();
