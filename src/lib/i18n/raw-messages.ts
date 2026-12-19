@@ -9,6 +9,7 @@ export const RAW_MESSAGES: Record<string, string> = {
   ". Try again.": "，请重试。",
   "The design “": "设计“",
   "” was changed or deleted. Your edits were saved as “": "”已被修改或删除。你的修改已另存为“",
+  "This copy stays on this device until sharing ends.": "此副本仅保存在本机，撤销共享后会移除。",
   "”.": "”。",
   "posted": "已发布",
   "by": "作者",

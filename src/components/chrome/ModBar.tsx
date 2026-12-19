@@ -11,7 +11,7 @@ import { leaveLibrary, openLibrary, useLibraryTab } from "@/lib/library/library-
 import { isPowerDisplayUnit } from "@/lib/model/rate-unit";
 import { useWorkspaceView, writeWorkspaceView } from "@/lib/workspace-view";
 import { useFactoryStore } from "@/store/factory-store";
-import { useDesignStore } from "@/store/design-store";
+import { subscribeActivePlanChange, useDesignStore } from "@/store/design-store";
 import { stampOpened } from "@/lib/library/last-open";
 import { ensureInteractionHost } from "@/components/flow/clean/interaction";
 import { tipAttrs } from "@/components/flow/clean/interaction";
@@ -87,7 +87,7 @@ export interface ModBarProps {
  * the rate unit, EU/t, Avg) is the board's own toolbar (BoardToolbar), along the top of the board.
  */
 export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMenu, unreadNotes }: ModBarProps) {
-  const localeRevision = useLocaleRevision();
+  useLocaleRevision();
 
   useHistoryShortcuts();
   useEffect(() => ensureInteractionHost(), []);
@@ -95,6 +95,10 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   const phoneFit = useBarFit(barRef);
   // The library's "last open" and its most-recent-first order.
   const activeDesignId = useDesignStore((state) => state.activeDesignId);
+  const hasPlan = useDesignStore((state) => Boolean(state.activeDesignId || state.publicView));
+  const localDraft = useDesignStore((state) =>
+    LIVE && Boolean(state.designs.find((design) => design.id === state.activeDesignId)?.sharedConflictOf),
+  );
   useEffect(() => {
     if (activeDesignId) stampOpened(activeDesignId);
   }, [activeDesignId]);
@@ -123,6 +127,11 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   const tight = compact ? phoneFit !== "roomy" : step === 2;
   const pictures = !compact && step >= 1;
   const closeMenu = useCallback(() => setMenu(undefined), []);
+
+  useEffect(() => subscribeActivePlanChange(() => {
+    setMenu((current) => current?.kind === "share" ? undefined : current);
+    setInviting(false);
+  }), []);
 
   // The power unit comes back from storage (the old toolbar restored it; it is gone from plan boards).
   useEffect(() => {
@@ -158,8 +167,8 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       ? [
           {
             label: tr("Invite people..."),
-            disabled: !signedIn,
-            tip: signedIn ? undefined : tr("Sign in to invite people"),
+            disabled: !signedIn || !activeDesignId || localDraft,
+            tip: localDraft ? tr("This copy stays on this device until sharing ends.") : signedIn ? undefined : tr("Sign in to invite people"),
             onSelect: () => setInviting(true),
           } satisfies MenuEntry,
         ]
@@ -223,6 +232,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       </BarKey>
       <BarKey
         id="share"
+        off={!hasPlan}
         label={pictures ? undefined : tr("Share")}
         icon={pictures}
         ariaLabel={tr("Share")}
@@ -309,7 +319,7 @@ const LIVE_STATUS_TIP: Record<"live" | "connecting" | "offline", string> = {
  * at the end of the tab strip as the mod draws them. Nothing while the plan is not live.
  */
 function LivePresence({ tight }: { tight: boolean }) {
-  const localeRevision = useLocaleRevision();
+  useLocaleRevision();
 
   const status = useLiveSession((state) => state.status);
   const present = useLiveSession((state) => state.present);

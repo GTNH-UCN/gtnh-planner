@@ -7,11 +7,12 @@ import { useDesignStore } from "@/store/design-store";
 
 /** 原设计发生变更或被删除时，告诉玩家在哪里找到本页的修改。 */
 export function TabConflictNotice() {
-  const localeRevision = useLocaleRevision();
+  useLocaleRevision();
 
   const conflict = useDesignStore((state) => state.tabConflict);
+  const copy = useDesignStore((state) => conflict && state.designs.find((design) => design.id === conflict.copyId));
   const dismiss = useDesignStore((state) => state.dismissTabConflict);
-  if (!conflict) {
+  if (!conflict || !copy) {
     return null;
   }
   return (
@@ -21,7 +22,8 @@ export function TabConflictNotice() {
     >
       <CopyCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
       <p className="min-w-0 flex-1">
-        {tr("The design “")}{conflict.name}{tr("” was changed or deleted. Your edits were saved as “")}{conflict.copyName}{tr("”.")}
+        {tr("The design “")}{conflict.name}{tr("” was changed or deleted. Your edits were saved as “")}{copy.name}{tr("”.")}
+        {copy.sharedConflictOf && <> {tr("This copy stays on this device until sharing ends.")}</>}
       </p>
       <button
         type="button"

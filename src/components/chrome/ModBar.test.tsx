@@ -7,6 +7,7 @@ import { useDesignStore } from "@/store/design-store";
 import { writeWorkspaceView } from "@/lib/workspace-view";
 import { OPEN_FEEDBACK_EVENT } from "./chrome-events";
 import { ModBar } from "./ModBar";
+import { AppHeader } from "../AppHeader";
 import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
 
@@ -54,7 +55,7 @@ beforeEach(() => {
   clipboard.copyToClipboard.mockResolvedValue(true);
   window.localStorage.clear();
   useFactoryStore.setState({ rateUnit: "second", powerDisplayUnit: "eu", undoHistory: [], redoHistory: [], isReadOnly: false });
-  useDesignStore.setState({ designs: [], publicViews: [], activeDesignId: undefined });
+  useDesignStore.setState({ designs: [], publicViews: [], publicView: undefined, activeDesignId: "plan-a" });
   writeWorkspaceView({ averageMachineDraw: true });
   useCommunityAuthStore.setState({ user: undefined, hasHydrated: true });
 });
@@ -143,6 +144,34 @@ describe("the mod's top bar", () => {
       fireEvent.click(key("share"));
     });
   };
+
+  it("当前设计被撤销后收起分享菜单，重新选中设计或查看公开图时才可再次分享", async () => {
+    renderBar();
+    await openShare();
+    expect(shareRows()).toContain("Export plan file");
+    act(() => useDesignStore.setState({ activeDesignId: undefined }));
+    expect(key("share").getAttribute("aria-disabled")).toBe("true");
+    await openShare();
+    expect(shareRows()).toEqual([]);
+    act(() => useDesignStore.setState({ activeDesignId: "plan-b" }));
+    expect(shareRows()).toEqual([]);
+    await openShare();
+    expect(shareRows()).toContain("Copy plan code");
+    act(() => useDesignStore.setState({
+      activeDesignId: undefined,
+      publicView: { id: "public", name: "公开计划", project: useFactoryStore.getState().project },
+    }));
+    expect(key("share").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("截图预览打开时撤销共享，不能继续导出已移除的设计", async () => {
+    render(<AppHeader onLoadDatasetVersion={noop} />);
+    await openShare();
+    await act(async () => { fireEvent.click(shareRow("Screenshot...")); });
+    expect(screen.getByRole("dialog", { name: "Screenshot" })).toBeTruthy();
+    act(() => useDesignStore.setState({ activeDesignId: undefined }));
+    expect(screen.queryByRole("dialog", { name: "Screenshot" })).toBeNull();
+  });
 
   it("the Share key opens its menu in the mod's words: Save to library, the link, the code, the file, the game, a picture", async () => {
     renderBar();

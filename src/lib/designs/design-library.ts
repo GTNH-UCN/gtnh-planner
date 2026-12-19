@@ -55,6 +55,12 @@ export interface DesignSummary {
    * doc). It opens live and is never pushed to the account as one of ours.
    */
   cloud?: SharedPlanRef;
+  /** 共享图的冲突副本只留在本机，不加入协作，撤销共享时随原图移除。 */
+  sharedConflictOf?: SharedPlanRef;
+}
+
+export function sharedSource(design: DesignSummary): SharedPlanRef | undefined {
+  return design.cloud ?? design.sharedConflictOf;
 }
 
 /** A plan shared with this account, as its local copy names it. */
@@ -337,6 +343,9 @@ export function toDesignSummary(record: DesignRecord): DesignSummary {
   }
   if (record.cloud) {
     summary.cloud = record.cloud;
+  }
+  if (record.sharedConflictOf) {
+    summary.sharedConflictOf = record.sharedConflictOf;
   }
   return summary;
 }

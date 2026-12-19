@@ -4,6 +4,7 @@ import "./app-chrome.css";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { OPEN_SHARE_DIALOG_EVENT } from "@/lib/setups-tab";
+import { subscribeActivePlanChange } from "@/store/design-store";
 import { markNotesReadAndNotify, subscribeToNotesRead, unseenEntries } from "@/lib/whats-new";
 import { ChangelogDialog } from "./ChangelogDialog";
 import { ModAnnouncement } from "./ModAnnouncement";
@@ -49,6 +50,10 @@ export function AppHeader(_props: AppHeaderProps) {
   // Open with the mode the Share menu asked for (Save, Update, Save as new post); `false` when closed.
   const [shareMode, setShareMode] = useState<ShareMode | undefined | false>(false);
   const [isExportOpen, setExportOpen] = useState(false);
+  useEffect(() => subscribeActivePlanChange(() => {
+    setShareMode(false);
+    setExportOpen(false);
+  }), []);
   // The shelf asks for the share dialog by event after putting a design on
   // the canvas ("Update post"): same dialog, same board, no second copy.
   useEffect(() => {

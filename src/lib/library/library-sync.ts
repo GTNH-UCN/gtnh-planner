@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { forgetDesignCameras } from "@/lib/designs/design-camera";
-import type { DesignFolder, DesignSummary } from "@/lib/designs/design-library";
+import { sharedSource, type DesignFolder, type DesignSummary } from "@/lib/designs/design-library";
 import {
   deleteDesign,
   deleteDesignFolder,
@@ -343,7 +343,7 @@ async function runOnce(): Promise<void> {
     const remote = await fetchRemoteLibrary();
     noteRemoteLibrary(remote);
     const [summaries, folders] = await Promise.all([listDesignSummaries(), listDesignFolders()]);
-    const designs = summaries.filter((design) => !design.cloud);
+    const designs = summaries.filter((design) => !sharedSource(design));
     const dropped = await dropUnsharedCopies(summaries, remote.shared);
     // Folders first, so a pulled design's folder exists when it lands.
     const folderActions = reconcileFolders(folders, remote.folders);
@@ -403,7 +403,8 @@ async function dropUnsharedCopies(
   const still = new Set(shared.map((plan) => `${plan.ownerId}:${plan.id}`));
   let dropped = false;
   for (const design of summaries) {
-    if (design.cloud && !still.has(`${design.cloud.ownerId}:${design.cloud.designId}`)) {
+    const ref = sharedSource(design);
+    if (ref && !still.has(`${ref.ownerId}:${ref.designId}`)) {
       const store = useDesignStore.getState();
       if (design.id === store.activeDesignId) {
         await store.removeDesign(design.id, { fromSync: true });
@@ -726,7 +727,7 @@ export function startLibrarySync(): () => void {
       const fresh =
         isLiveConfigured() && isSignedIn()
           ? state.designs.filter(
-              (design) => !design.cloud && !design.remoteUpdatedAt && !creating.has(design.id),
+              (design) => !sharedSource(design) && !design.remoteUpdatedAt && !creating.has(design.id),
             )
           : [];
       if (fresh.length > 0) {

@@ -76,6 +76,7 @@ vi.mock("./client", () => ({
 }));
 
 import { createEmptyProject } from "@/examples";
+import { toDesignSummary } from "@/lib/designs/design-library";
 import { deleteDesign, listDesignSummaries, readDesign, writeDesign, writeDesignIfUnchanged } from "@/lib/designs/design-storage";
 import { forgetDetachedBase, keepDetachedBase, readDetachedBase } from "@/lib/live/live-pending-store";
 import { liveShape } from "@/lib/live/live-shape";
@@ -142,7 +143,7 @@ describe("账号同步删除正在编辑的设计", () => {
     expect(copy.project.description).toBe("等候自动保存");
     expect(useFactoryStore.getState().project.description).toBe("等候自动保存");
     expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
-    expect(useDesignStore.getState().tabConflict?.copyName).toBe(copy.name);
+    expect(useDesignStore.getState().tabConflict?.copyId).toBe(copy.id);
     await syncLibraryNow();
     expect(remote.pushes.map((push) => push.id)).toEqual([copy.id]);
   });
@@ -248,6 +249,44 @@ describe("账号同步删除正在编辑的设计", () => {
 });
 
 describe("the account sync beside live plans", () => {
+  it.each(["自动保存", "切换设计"])("共享图在另一页被更新时，%s 只在本机保留本页编辑，撤销共享后移除", async (action) => {
+    const ref = { ownerId: OWNER, ownerName: "carol", designId: "shared-1" };
+    const shared = record("shared-copy", { cloud: ref });
+    storage.records.set(shared.id, shared);
+    storage.records.set("mine", record("mine"));
+    remote.library.shared = [{ ownerId: OWNER, id: ref.designId }];
+    await useDesignStore.getState().hydrate();
+    await useDesignStore.getState().switchToDesign(shared.id);
+    useFactoryStore.getState().setProjectIdentity({ description: "本页修改" });
+    storage.records.set(shared.id, {
+      ...shared,
+      updatedAt: "2026-10-03T00:00:00.000Z",
+      project: { ...shared.project, description: "另一页修改" },
+    });
+    if (action === "自动保存") {
+      await useDesignStore.getState().saveActiveProject(shared.id, useFactoryStore.getState().project);
+    } else {
+      await useDesignStore.getState().switchToDesign("mine");
+    }
+
+    await syncLibraryNow();
+    expect(remote.pushes.map(({ id }) => id)).toEqual(["mine"]);
+    expect(storage.records.get(shared.id)?.project.description).toBe("另一页修改");
+    const draft = [...storage.records.values()].find((entry) => entry.project.description === "本页修改")!;
+    expect(draft.cloud).toBeUndefined();
+    expect(toDesignSummary(draft).sharedConflictOf).toEqual(ref);
+    expect(useDesignStore.getState().activeDesignId).toBe(action === "自动保存" ? draft.id : "mine");
+    expect(await useDesignStore.getState().openSharedDesign(ref, shared.name)).toBe(true);
+    expect(useDesignStore.getState().activeDesignId).toBe(shared.id);
+    await useDesignStore.getState().switchToDesign(draft.id);
+    const mine = storage.records.get("mine")!;
+    remote.library.designs = [{ id: mine.id, updatedAt: mine.updatedAt, planUpdatedAt: mine.updatedAt }];
+    remote.library.shared = [];
+    await syncLibraryNow();
+    expect([...storage.records.keys()]).toEqual(["mine"]);
+    expect(remote.pushes.map(({ id }) => id)).toEqual(["mine"]);
+  });
+
   it("never sends the body of a plan open live in this tab", async () => {
     storage.records.set("design-open-1", record("design-open-1"));
     setLiveDesignId("design-open-1");

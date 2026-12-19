@@ -540,7 +540,7 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     expect(useDesignStore.getState().activeDesignId).toBe(copy?.id);
     expect(useDesignStore.getState().tabConflict).toEqual({
       name: "Design a",
-      copyName: "Design a (conflict copy)",
+      copyId: copy?.id,
     });
   });
 
@@ -684,7 +684,7 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     otherTabSaves(current);
     useFactoryStore.getState().renameProject("An edit");
     await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
-    expect(useDesignStore.getState().tabConflict?.copyName).toBe("Oil (conflict copy) (2)");
+    expect(current.get(useDesignStore.getState().tabConflict!.copyId)?.name).toBe("Oil (conflict copy) (2)");
   });
 
   it("a conflict copy's name fits the account's 80 characters", async () => {
@@ -694,7 +694,7 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     otherTabSaves(current);
     useFactoryStore.getState().renameProject("An edit");
     await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
-    const copyName = useDesignStore.getState().tabConflict?.copyName ?? "";
+    const copyName = current.get(useDesignStore.getState().tabConflict!.copyId)!.name;
     expect(copyName.length).toBeLessThanOrEqual(80);
     expect(copyName.endsWith("(conflict copy)")).toBe(true);
   });
@@ -751,6 +751,32 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
       expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
       expect([...current.keys()]).toEqual([copy.id]);
     });
+  });
+
+  it.each(["重新聚焦", "自动保存", "切换设计", "刷新后保存", "刷新后切换"])("另一页撤销共享后，%s 不把共享稿另存为个人设计", async (action) => {
+    const current = library(
+      summary("a", { cloud: { ownerId: "owner", ownerName: "Alice", designId: "shared" } }),
+      summary("b"),
+    );
+    await useDesignStore.getState().hydrate();
+    useFactoryStore.getState().setProjectIdentity({ description: "共享稿上尚未保存的输入" });
+    current.delete("a");
+    if (action.startsWith("刷新")) await useDesignStore.getState().refreshLibrary();
+    if (action === "重新聚焦") {
+      await withTabSync(async (focus) => {
+        focus();
+        await vi.waitFor(() => expect(useDesignStore.getState().activeDesignId).not.toBe("a"));
+      });
+    } else if (action.includes("切换")) {
+      await useDesignStore.getState().switchToDesign("b");
+    } else {
+      await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+    }
+
+    expect(storage.writeDesign).not.toHaveBeenCalled();
+    expect([...current.keys()]).toEqual(["b"]);
+    expect(useDesignStore.getState().activeDesignId).toBe(action.includes("切换") ? "b" : undefined);
+    expect(useDesignStore.getState().tabConflict).toBeUndefined();
   });
 
   it.each(["自动保存", "切换设计"])("设计列表先刷新时，%s 仍保留被另一页删除的画布编辑", async (action) => {

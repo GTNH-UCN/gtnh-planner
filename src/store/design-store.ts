@@ -15,6 +15,7 @@ import {
   normalizeFolderName,
   openDesigns,
   pickDesignAfterDelete,
+  sharedSource,
   sortDesigns,
   sortFolders,
   stampDesignOrder,
@@ -166,9 +167,9 @@ interface DesignStore {
   /**
    * Set when this browser tab held edits to a design another tab had saved a
    * newer version of: the newer version stayed, and these edits went to a
-   * copy (`copyName`). Shown until dismissed.
+   * copy. Shown until dismissed or the copy leaves the library.
    */
-  tabConflict?: { name: string; copyName: string };
+  tabConflict?: { name: string; copyId: string };
   dismissTabConflict: () => void;
 }
 
@@ -353,6 +354,17 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject, 
     announceDesignSaved(summary.id, record.updatedAt);
     return { outcome: "written" };
   }
+  const shared = sharedSource(current);
+  if (shared) {
+    // 另一页已移除共享缓存时，不得用这里的旧画布再创建副本。
+    const designs = await listDesignSummaries();
+    if (!designs.some((design) => design.id === summary.id)) {
+      if (useDesignStore.getState().activeDesignId === summary.id) {
+        landOnNothing(useDesignStore.setState, { designs: sortDesigns(designs) });
+      }
+      return { outcome: "gone" };
+    }
+  }
   if (!deleted && !canvasPlanEdited) {
     canvasViewEdited = false;
     return { outcome: "stale" };
@@ -368,9 +380,10 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject, 
     ),
     folderId: current.folderId,
     stats: record.stats,
+    sharedConflictOf: shared,
   };
   await writeDesign(copy);
-  useDesignStore.setState({ tabConflict: { name: current.name, copyName: copy.name } });
+  useDesignStore.setState({ tabConflict: { name: current.name, copyId: copy.id } });
   return { outcome: "copied", copy };
 }
 
@@ -751,7 +764,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       if (record && isBlankDesign(record)) {
         await deleteDesign(design.id);
         forgetDesignCameras([design.id]);
-        if (record.remoteUpdatedAt && !record.cloud) {
+        if (record.remoteUpdatedAt && !sharedSource(record)) {
           noteLibraryDeletion("design", design.id);
         }
         continue;
@@ -787,7 +800,8 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const { designs, activeDesignId } = get();
     const nextActiveId = pickDesignAfterDelete(openDesigns(designs), id);
     // A shared plan's copy is this device's alone: the account has nothing to delete.
-    const sharedCopy = Boolean(designs.find((design) => design.id === id)?.cloud);
+    const target = designs.find((design) => design.id === id);
+    const sharedCopy = target && sharedSource(target);
 
     const preserve = options?.preserveEdits && id === activeDesignId && !sharedCopy ? summaryForSave(id) : undefined;
     // 先确保持久化成功。空间不足时让同步报告失败，原件和画布都留在原处。
@@ -1011,6 +1025,15 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   dismissTabConflict: () => set({ tabConflict: undefined }),
 }));
 
+/** 分享、截图和邀请只对打开它们时的那张图有效。 */
+export function subscribeActivePlanChange(close: () => void): () => void {
+  return useDesignStore.subscribe((state, previous) => {
+    if (state.activeDesignId !== previous.activeDesignId || state.publicView?.id !== previous.publicView?.id) {
+      close();
+    }
+  });
+}
+
 /**
  * Keeps this browser tab's open design current with the other tabs (see the
  * note on canvasBase). When the stored plan has moved past the version on
@@ -1045,7 +1068,7 @@ export function startDesignTabSync(): () => void {
       }
       const stored = designs.find((design) => design.id === activeDesignId);
       if (!stored) {
-        if (canvasPlanEdited) {
+        if (canvasPlanEdited && !sharedSource(base)) {
           // 版本检查会把本地编辑写入冲突副本。
           await store.saveActiveProject(activeDesignId, currentProject());
         } else {
