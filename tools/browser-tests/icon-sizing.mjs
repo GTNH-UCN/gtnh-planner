@@ -10,6 +10,11 @@ const server = await createServer({
   configFile: false,
   root: path.resolve("tools/browser-tests"),
   publicDir: false,
+  // 独立的 Vite 页面没有 Next.js 的环境替换，按未配置站点的根路径加载图标。
+  define: {
+    "process.env.NEXT_PUBLIC_BASE_PATH": "undefined",
+    "process.env.NEXT_PUBLIC_SITE_URL": "undefined",
+  },
   resolve: { alias: { "@": path.resolve("src") } },
   esbuild: { jsx: "automatic" },
   server: { host: "127.0.0.1", port: 0, watch: null, fs: { allow: [process.cwd()] } },
