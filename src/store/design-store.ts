@@ -359,6 +359,7 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
       ),
     ),
     folderId: current.folderId,
+    stats: record.stats,
   };
   await writeDesign(copy);
   useDesignStore.setState({ tabConflict: { name: current.name, copyName: copy.name } });
@@ -415,9 +416,9 @@ async function flushCanvasInto(summary: DesignSummary | undefined): Promise<void
  * when the plan IS the canvas (EU/t needs a solve; the rest does not).
  */
 function withStats(record: DesignRecord): DesignRecord {
-  // Both callers write the ACTIVE design, whose books are the canvas's.
+  // 等待 Worker 时，临时显示的求解结果可能来自上一个设计。
   const { lastResult } = useFactoryStore.getState();
-  return { ...record, stats: computeDesignStats(record.project, lastResult ?? undefined) };
+  return { ...record, stats: computeDesignStats(record.project, lastResult.stale ? undefined : lastResult) };
 }
 
 async function listLibrary(): Promise<Pick<DesignStore, "designs" | "folders">> {
@@ -668,6 +669,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       // The copy is filed beside its original, and it opens: a copy you
       // asked for is a copy you want to look at.
       folderId: source.folderId,
+      stats: source.stats,
     };
     await writeDesign(copy);
     landOnDesign(set, copy);

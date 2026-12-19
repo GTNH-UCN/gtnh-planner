@@ -215,6 +215,20 @@ it("在设计库修改后台设计的说明或图标时保留它自己的耗电�
   expect(useDesignStore.getState().activeDesignId).toBe("a");
 });
 
+it("复制后台设计时沿用来源设计的耗电和物料筛选", async () => {
+  const stats = {
+    cards: 3, machines: 1, tierIndex: 1, euT: 24, takes: ["item:steel"], makes: ["item:plate"],
+  };
+  library(summary("a"), summary("b", { stats }));
+  storage.readActiveDesignId.mockReturnValue("a");
+  await useDesignStore.getState().hydrate();
+  await useDesignStore.getState().copyDesign("b");
+
+  const copy = storage.writeDesign.mock.calls.at(-1)![0];
+  expect(copy.stats).toEqual(stats);
+  expect(copy.id).toBe(useDesignStore.getState().activeDesignId);
+});
+
 describe("closing tabs", () => {
   it("keeps the design and moves to the neighbour on the left", async () => {
     const records = library(summary("a"), summary("b"), summary("c"));
@@ -528,6 +542,30 @@ describe("two browser tabs on one library (Jack, 2026-09-23: hours lost to a sec
     expect(storage.writeDesign.mock.calls.at(-1)![0].project.metadata?.communityPlanId).toBeUndefined();
     expect(useDesignStore.getState().activeDesignId).toBe("b");
     expect(useFactoryStore.getState().project.metadata?.communityPlanId).toBe("post-b");
+  });
+
+  it("切换设计时保存的冲突副本沿用当前画布刚算出的统计", async () => {
+    const current = await openAt(summary("b"));
+    useFactoryStore.getState().setProjectIdentity({ description: "本地编辑" });
+    otherTabSaves(current);
+    await useDesignStore.getState().switchToDesign("b");
+
+    const saved = storage.writeDesign.mock.calls.at(-1)![0];
+    expect(saved.stats).toMatchObject({ cards: 0, euT: 0, takes: [], makes: [] });
+  });
+
+  it("新画布还在求解时不保存上一张图的耗电和物料筛选", async () => {
+    await openAt();
+    const { lastResult } = useFactoryStore.getState();
+    useFactoryStore.setState({ lastResult: { ...lastResult, totalEuT: 8192, stale: true } });
+    useFactoryStore.getState().setProjectIdentity({ description: "本地编辑" });
+    await useDesignStore.getState().saveActiveProject("a", useFactoryStore.getState().project);
+
+    const saved = storage.writeDesign.mock.calls.at(-1)![0];
+    expect(saved.stats?.cards).toBe(0);
+    expect(saved.stats?.euT).toBeUndefined();
+    expect(saved.stats?.takes).toBeUndefined();
+    expect(saved.stats?.makes).toBeUndefined();
   });
 
   it("an untouched old copy is never written, not even on the way out", async () => {
