@@ -1,5 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 
+vi.mock("@/lib/server/plan-preview", () => ({
+  getPublicPlanRow: async () => undefined,
+  getPlanPreviewPng: async () => undefined,
+}));
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -22,7 +27,19 @@ test.each(["", "/planner"])("独立部署与子路径下的链接、数据及图
   expect(textureUrl("data:image/png;base64,AA")).toBe("data:image/png;base64,AA");
   const { sharedPlanLink } = await import("./community/shared-link");
   expect(sharedPlanLink("copper")).toBe(`${origin}${base || "/"}?plan=copper`);
+  const { planCodeLink } = await import("./import-export/plan-code");
+  expect(planCodeLink("gtnh1.demo", origin)).toBe(`${origin}${base || "/"}#p=gtnh1.demo`);
   const { default: manifest } = await import("../app/manifest");
   expect(manifest().start_url).toBe(base || "/");
   expect(manifest().icons?.[0].src).toBe(`${base}/icon-192.png`);
+});
+
+test.each(["", "/planner"])("分享预览回退留在访问者使用的主机 %s", async (base) => {
+  vi.stubEnv("NEXT_PUBLIC_BASE_PATH", base);
+  const { GET } = await import("../app/api/community/plans/[planId]/card/route");
+  const response = await GET(new Request(`http://localhost:3000${base}/api/community/plans/demo/card`), {
+    params: Promise.resolve({ planId: "demo" }),
+  });
+  expect(response.status).toBe(302);
+  expect(response.headers.get("location")).toBe(`${base}/opengraph-image.png`);
 });

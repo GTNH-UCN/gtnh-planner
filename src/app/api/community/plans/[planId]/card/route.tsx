@@ -2,7 +2,6 @@ import { BASE_PATH } from "@/lib/base-path";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { NextResponse } from "next/server";
 import { PNG } from "pngjs";
 import { GT_TIER_COLORS } from "@/components/flow/tier-colors";
 import { getPlanPreviewPng, getPublicPlanRow } from "@/lib/server/plan-preview";
@@ -149,7 +148,7 @@ function sizePlanPreview(
 }
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ planId: string }> },
 ) {
   const { planId } = await params;
@@ -158,9 +157,11 @@ export async function GET(
     getPlanPreviewPng(planId),
   ]);
   if (!row) {
-    // The site's one generic face, rather than an error a chat would show
-    // as a broken embed.
-    return NextResponse.redirect(new URL(`${BASE_PATH}/opengraph-image.png`, request.url), 302);
+    // 代理后的请求地址可能是内网主机，交给访问者沿用原站点回退到默认封面。
+    return new Response(null, {
+      status: 302,
+      headers: { Location: `${BASE_PATH}/opengraph-image.png` },
+    });
   }
 
   const fonts = await loadFonts();
