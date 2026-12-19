@@ -66,10 +66,10 @@ node tools/dataset-pipeline/scripts/extract-english-metadata.mjs English-oracle.
 英文补充只影响名称；规范机器身份、机器选项、超频、并行和计算控件仍使用主导出与已核实的映射。
 不能使用英文工具提示重新计算参数：工具提示中的废弃标记、数字或规则可能使选项与数学变化。
 
-本机已提供同一 GTNH 2.9.2 实例的两次导出：
+本机已提供同一 GTNH 2.9.2 实例的两次导出。以下路径以 Planner 仓库根目录为基准。
 
-- 中文：`/home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json`。
-- 英文：`/home/deckadmin/dev/gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json`。
+- 中文：`../gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json`。
+- 英文：`../gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json`。
 
 两者 Minecraft 均为 1.7.10；中文列表额外包含导出工具 `RecEx`，用户已确认只切换语言或调整导出工具。
 本次重建显式传入 `--english-allowed-mod-differences RecEx`；默认不放行任何模组差异，
@@ -83,11 +83,11 @@ node tools/dataset-pipeline/scripts/extract-english-metadata.mjs English-oracle.
 
 ```bash
 node tools/dataset-pipeline/scripts/extract-english-metadata.mjs \
-  /home/deckadmin/dev/gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json \
+  ../gtnh-planner-data/Original_EN/GTNH-Calc-Oracle/gtnh-oracle-20261204-005349655.json \
   scratch/english-metadata.json
 node tools/local/build-dataset.mjs \
-  --oracle /home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json \
-  --rendered-icons /home/deckadmin/dev/gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle-Rendered-Icons \
+  --oracle ../gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle/gtnh-oracle-20261203-105337627.json \
+  --rendered-icons ../gtnh-planner-data/Original_ZH/GTNH-Calc-Oracle-Rendered-Icons \
   --english-metadata scratch/english-metadata.json \
   --english-allowed-mod-differences RecEx \
   --output-root scratch/rebuild/gtnh --version local-2.9.2 --label 2.9.2
