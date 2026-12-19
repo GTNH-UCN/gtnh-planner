@@ -61,7 +61,7 @@ beforeEach(() => {
   modLink.sendPlanToMod.mockResolvedValue(false);
   clipboard.copyToClipboard.mockResolvedValue(true);
   window.localStorage.clear();
-  useFactoryStore.setState({ rateUnit: "second", powerDisplayUnit: "eu", undoHistory: [], redoHistory: [], isReadOnly: false });
+  useFactoryStore.setState(useFactoryStore.getInitialState(), true);
   useDesignStore.setState({ designs: [], publicViews: [], publicView: undefined, activeDesignId: "plan-a" });
   writeWorkspaceView({ averageMachineDraw: true });
   useCommunityAuthStore.setState({ user: undefined, hasHydrated: true });

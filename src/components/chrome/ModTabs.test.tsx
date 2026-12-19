@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { DesignSummary } from "@/lib/designs/design-library";
 import { openPlanFile } from "@/lib/import-export/open-plan-file";
 import { readLibraryTabState, openLibrary } from "@/lib/library/library-tab";
-import { onSfx } from "@/lib/sound/sfx";
+import { onSfx, resetSfxForTests } from "@/lib/sound/sfx";
 import { useDesignStore } from "@/store/design-store";
 import { ModTabs } from "./ModTabs";
 
@@ -244,6 +244,7 @@ describe("dragging the plan tabs", () => {
   };
   beforeEach(() => {
     vi.useFakeTimers();
+    resetSfxForTests();
     offsetLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetLeft");
     offsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
     Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get() { return Math.max(0, place(this)) * 52; } });
