@@ -14,7 +14,7 @@ import { getLegacyTexturePack } from "@/lib/textures/texture-pack";
 import { SharePlanDialog } from "./SharePlanDialog";
 
 const client = vi.hoisted(() => ({
-  listCommunityPlans: vi.fn(),
+  getCommunityPlan: vi.fn(),
   patchCommunityPlan: vi.fn(),
   uploadCommunityPlan: vi.fn(),
   uploadPlanPreview: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock("@/lib/textures/texture-pack", async (importOriginal) => ({
   getLegacyTexturePack: vi.fn(),
   useTextureIconPath: (path?: string) => path,
 }));
-// One user object, as the auth store keeps: the dialog loads the user's posts when it changes.
+// 与认证存储一致，同一登录期间保持用户对象不变。
 const auth = vi.hoisted(() => ({ user: { username: "maker" }, isLoading: false, setUser: () => undefined }));
 vi.mock("./auth", () => ({
   useCommunityUser: () => auth,
@@ -41,7 +41,7 @@ const post = { id: "post-1", name: "Steel line", isPublic: true, isMine: true };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  client.listCommunityPlans.mockResolvedValue({ plans: [post] });
+  client.getCommunityPlan.mockResolvedValue(post);
   client.patchCommunityPlan.mockResolvedValue({ id: "post-1" });
   client.uploadCommunityPlan.mockResolvedValue({ id: "post-2" });
   useDesignStore.setState({ activeDesignId: "steel" });
@@ -62,6 +62,61 @@ async function renderDialog(mode?: "save" | "update" | "new") {
 }
 
 describe("saving to the library", () => {
+  it.each(["update", undefined] as const)("更新原帖只读取指定 ID，加载期间不能误发新帖 (%s)", async (mode) => {
+    const request = Promise.withResolvers<typeof post>();
+    client.getCommunityPlan.mockReturnValueOnce(request.promise);
+    await renderDialog(mode);
+    expect(client.getCommunityPlan).toHaveBeenCalledWith(post.id, { countView: false });
+    expect(screen.getByRole("dialog", { name: "Update in Community" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Post a copy to Community" })).toBeNull();
+    expect(screen.queryByText("Update post")).toBeNull();
+    await act(async () => request.resolve({ ...post, isPublic: false }));
+    expect(screen.getByText("Update post")).toBeTruthy();
+    expect(screen.getByText(/Private: only you/)).toBeTruthy();
+  });
+
+  it("读取失败后可重试，成功后仍然更新原帖", async () => {
+    client.getCommunityPlan.mockRejectedValueOnce(new Error("Service unavailable"));
+    await renderDialog("update");
+    expect(screen.getByRole("alert").textContent).toBe("Could not load the linked post.");
+    expect(screen.queryByRole("button", { name: "Post a copy to Community" })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByText("Retry")));
+    expect(client.getCommunityPlan).toHaveBeenCalledTimes(2);
+    await act(async () => fireEvent.click(screen.getByText("Update post")));
+    expect(client.patchCommunityPlan).toHaveBeenCalledWith(post.id, expect.anything());
+    expect(client.uploadCommunityPlan).not.toHaveBeenCalled();
+  });
+
+  it("原帖已删除时按界面语言提示，保留重试和显式新建入口", async () => {
+    setLocale("zh-CN");
+    client.getCommunityPlan.mockRejectedValueOnce(Object.assign(new Error("Plan not found."), { status: 404 }));
+    await renderDialog("update");
+    expect(screen.getByRole("alert").textContent).toBe("关联的帖子已不可用或属于其他账号。");
+    expect(screen.getByText("重试")).toBeTruthy();
+    expect(screen.getByText("发布新副本到社区")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "发布副本到社区" })).toBeNull();
+  });
+
+  it.each([{ ...post, isMine: false }, { ...post, id: "unrelated" }])("无权更新或 ID 不符时须明确选择发布新副本 ($id)", async (invalid) => {
+    client.getCommunityPlan.mockResolvedValueOnce(invalid);
+    await renderDialog("update");
+    expect(screen.getByRole("alert").textContent).toBe("The linked post is unavailable or belongs to another account.");
+    expect(screen.queryByText("Update post")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Post a copy to Community" })).toBeNull();
+    fireEvent.click(screen.getByText("Post a new copy to Community"));
+    expect(client.uploadCommunityPlan).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Post a copy to Community" })));
+    expect(client.uploadCommunityPlan).toHaveBeenCalledTimes(1);
+    expect(client.patchCommunityPlan).not.toHaveBeenCalled();
+  });
+
+  it.each(["save", undefined] as const)("未关联的计划可直接发布，不读取帖子 (%s)", async (mode) => {
+    useFactoryStore.setState({ project: loadBiodieselDemoProject() });
+    await renderDialog(mode);
+    expect(screen.getByRole("button", { name: "Post a copy to Community" })).toBeTruthy();
+    expect(client.getCommunityPlan).not.toHaveBeenCalled();
+  });
+
   it("Update in library pushes the plan as it is now to the plan's own post, only when asked", async () => {
     await renderDialog("update");
     expect(screen.getByRole("dialog", { name: "Update in Community" })).toBeTruthy();
@@ -99,6 +154,7 @@ describe("saving to the library", () => {
 
   it("Post a new copy to Community makes another post and links the plan to it, leaving the old one", async () => {
     await renderDialog("new");
+    expect(client.getCommunityPlan).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Post a new copy to Community" })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByText("Post a copy to Community"));

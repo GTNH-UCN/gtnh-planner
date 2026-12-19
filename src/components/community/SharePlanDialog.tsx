@@ -6,10 +6,9 @@ import "../chrome/mod-panel.css";
 import { Check, Link2, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
-import { isLiveConfigured } from "@/lib/live/live-config";
 import { normalizeBlueprintTags } from "@/lib/blueprints/types";
 import {
-  listCommunityPlans,
+  getCommunityPlan,
   patchCommunityPlan,
   uploadCommunityPlan,
   uploadPlanPreview,
@@ -36,6 +35,7 @@ import { AuthForm, useCommunityUser } from "./auth";
  * mod's Share menu.
  */
 export type ShareMode = "save" | "update" | "new";
+type PostLookup = CommunityPlanSummary | "unavailable" | "failed";
 
 /**
  * Posting the open tab to the library. A post is a copy, like an uploaded
@@ -77,18 +77,16 @@ export function SharePlanDialog({
   const [tagInput, setTagInput] = useState("");
   const [icon, setIcon] = useState<EntryIcon | undefined>(project.icon);
   const [isPickingIcon, setPickingIcon] = useState(false);
-  const [myPostsFor, setMyPostsFor] = useState<{
+  // 计划详情入口不指定模式。更新意图不随网络请求结果改变，只有玩家可以改选发布新副本。
+  const [mode, setMode] = useState<ShareMode>(askedMode ?? (project.metadata?.communityPlanId ? "update" : "save"));
+  const postId = mode === "update" ? project.metadata?.communityPlanId : undefined;
+  const [loaded, setLoaded] = useState<{
     username: string;
-    posts: CommunityPlanSummary[];
+    postId: string;
+    result: PostLookup;
   }>();
-  const myPosts = user && myPostsFor?.username === user.username ? myPostsFor.posts : [];
-  // The plan's own post, when it has one: Update brings it up to date.
-  // Post a new copy to Community ignores it and makes another.
-  const [mode, setMode] = useState<ShareMode | undefined>(askedMode);
-  const linkedPost =
-    mode === "new"
-      ? undefined
-      : myPosts.find((post) => post.id === project.metadata?.communityPlanId);
+  const lookup = user && loaded?.username === user.username && loaded.postId === postId ? loaded.result : undefined;
+  const linkedPost = typeof lookup === "object" ? lookup : undefined;
   const [isUploading, setUploading] = useState(false);
   const [error, setError] = useState<string>();
   const [shared, setShared] = useState<{ planId: string; updated?: boolean }>();
@@ -101,25 +99,24 @@ export function SharePlanDialog({
     (version) => version.id === selectedDatasetVersionId,
   );
 
-  // Once signed in, load the user's existing posts so they can update one.
+  // 老帖可能不在个人列表第一页。按 ID 读取原帖，不增加浏览次数。
   useEffect(() => {
-    if (!user) {
+    if (!user || !postId || lookup) {
       return;
     }
 
     let cancelled = false;
-    void listCommunityPlans({ mine: true, pageSize: 48 }).then(
-      (response) => {
-        if (!cancelled) {
-          setMyPostsFor({ username: user.username, posts: response.plans });
-        }
-      },
-      () => undefined,
+    const finish = (result: PostLookup) => {
+      if (!cancelled) setLoaded({ username: user.username, postId, result });
+    };
+    void getCommunityPlan(postId, { countView: false }).then(
+      (post) => finish(post?.id === postId && post.isMine ? post : "unavailable"),
+      (reason) => finish(reason?.status === 404 || reason?.status === 403 ? "unavailable" : "failed"),
     );
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, postId, lookup]);
 
   const addTagFromInput = () => {
     const next = normalizeBlueprintTags([...tags, tagInput]);
@@ -235,13 +232,23 @@ export function SharePlanDialog({
     window.setTimeout(() => setLinkCopied(false), 1500);
   };
 
-  const dialogTitle = linkedPost
+  const dialogTitle = mode === "update"
     ? tr("Update in Community")
     : mode === "new"
       ? tr("Post a new copy to Community")
-      : isLiveConfigured()
-        ? tr("Post a copy to Community")
-        : tr("Post a copy to Community");
+      : tr("Post a copy to Community");
+  const newCopyButton = (
+    <button
+      type="button"
+      onClick={() => {
+        setError(undefined);
+        setMode("new");
+      }}
+      className="inline-flex items-center gap-1.5 rounded border border-line-strong px-3 py-1.5 text-sm hover:bg-surface-raised"
+    >
+      {tr("Post a new copy to Community")}
+    </button>
+  );
 
   return (
     <div className="pn-backdrop">
@@ -283,7 +290,7 @@ export function SharePlanDialog({
             >
               {"" + tr("See it in Community") + " "}</button>
           </div>
-        ) : isUserLoading ? (
+        ) : isUserLoading || (user && postId && !lookup) ? (
           <div className="grid place-items-center py-8 text-fg-muted">
             <LoaderCircle className="h-5 w-5 animate-spin" />
           </div>
@@ -292,6 +299,26 @@ export function SharePlanDialog({
             <p className="text-sm text-fg-subtle">
               {"" + tr("Sharing needs an account so your posts stay yours: just a username and password.") + " "}</p>
             <AuthForm onSignedIn={setUser} />
+          </div>
+        ) : mode === "update" && !linkedPost ? (
+          <div className="space-y-3">
+            <p role="alert" className="text-sm text-red-500">
+              {lookup === "failed"
+                ? tr("Could not load the linked post.")
+                : tr("The linked post is unavailable or belongs to another account.")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {postId ? (
+                <button
+                  type="button"
+                  onClick={() => setLoaded(undefined)}
+                  className="rounded border border-cyan-700 bg-cyan-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-cyan-500"
+                >
+                  {tr("Retry")}
+                </button>
+              ) : null}
+              {newCopyButton}
+            </div>
           </div>
         ) : linkedPost ? (
           <div className="space-y-3">
@@ -312,12 +339,7 @@ export function SharePlanDialog({
               >
                 {isUploading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
                 {"" + tr("Update post") + " "}</button>
-              <button
-                type="button"
-                onClick={() => setMode("new")}
-                className="inline-flex items-center gap-1.5 rounded border border-line-strong px-3 py-1.5 text-sm hover:bg-surface-raised"
-              >
-                {"" + tr("Post a new copy to Community") + " "}</button>
+              {newCopyButton}
               <button
                 type="button"
                 onClick={() => void copyShareLink()}

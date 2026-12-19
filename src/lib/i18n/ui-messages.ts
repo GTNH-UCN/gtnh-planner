@@ -96,6 +96,7 @@ Copy plan: build something first	复制计划：请先添加内容
 Copy the link to this post	复制此帖子的链接
 Copy where it is	复制位置
 Could not add	无法添加
+Could not load the linked post.	无法加载关联的帖子。
 Could not reach the clipboard	无法访问剪贴板
 Couldn't copy it: {0}	复制失败：{0}
 Couldn't save it: {0}	保存失败：{0}
@@ -511,6 +512,7 @@ Task title	任务标题
 Task	任务
 Task: {0}	任务：{0}
 Tasks	任务
+The linked post is unavailable or belongs to another account.	关联的帖子已不可用或属于其他账号。
 The post this came from is gone	此计划原先关联的帖子已删除
 Thing	关联内容
 Things	关联内容
