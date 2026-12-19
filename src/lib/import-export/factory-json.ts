@@ -53,6 +53,11 @@ export async function serializeFactoryProjectForExport(project: FactoryProject):
   return serializeFactoryProject(await prepareLegacyPlanIcons(project));
 }
 
+/** 图纸和截图共用文件名主干，保留中文等文字，路径分隔符和标点折为连字符。 */
+export function planFileStem(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-") || "factory";
+}
+
 export function cloneImportedProject(project: FactoryProject): FactoryProject {
   return {
     ...project,

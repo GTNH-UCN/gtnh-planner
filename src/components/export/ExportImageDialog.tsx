@@ -8,7 +8,7 @@ import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
 import { toBlob, toSvg } from "html-to-image";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
 import type { PlanResourceStat } from "@/lib/community/types";
-import { serializeFactoryProjectForExport } from "@/lib/import-export";
+import { planFileStem, serializeFactoryProjectForExport } from "@/lib/import-export";
 import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@/lib/textures/texture-pack";
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
@@ -321,7 +321,7 @@ export function ExportImageDialog({ onClose }: { onClose: () => void }) {
     };
     try {
       setBusy("Composing the image");
-      const fileName = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "factory";
+      const fileName = planFileStem(project.name);
       const projectJson = await serializeFactoryProjectForExport(project);
       const wantFooter = footerVisible && footerElement !== null && layout.footerHeight > 0;
       if (wantFooter && footerElement) await prepareTextureCapture(footerElement);

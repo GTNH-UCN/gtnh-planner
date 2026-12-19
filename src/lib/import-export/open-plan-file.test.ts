@@ -4,7 +4,7 @@ import type { DatasetVersion } from "@/lib/datasets";
 import { PROJECT_SCHEMA_VERSION, type FactoryProject, type Recipe } from "@/lib/model/types";
 import { applyMachineHandlerToRecipe } from "@/lib/model/recipe-rules";
 import { parseFactoryProjectJson, serializeFactoryProject } from "@/lib/import-export";
-import { hydrateImportedProjectRecipes, looksLikePlanJson } from "./open-plan-file";
+import { downloadPlanFile, hydrateImportedProjectRecipes, looksLikePlanJson } from "./open-plan-file";
 
 vi.mock("@/lib/datasets/browser-loader", () => ({
   getRecipeDatasetRecipe: vi.fn(),
@@ -39,6 +39,25 @@ async function hydrateRecipe(recipe: Recipe, machineHandlerId: string, incoming:
 
 describe("open-plan-file", () => {
   beforeEach(() => vi.resetAllMocks());
+
+  it.each([
+    ["钢板产线", "钢板产线.json"],
+    ["LV / 铜线: 2", "lv-铜线-2.json"],
+    ["My Oil Line", "my-oil-line.json"],
+  ])("导出文件保留计划名中的文字和数字：%s", async (name, expected) => {
+    const anchor = { download: "", click: vi.fn() };
+    vi.stubGlobal("document", { createElement: () => anchor });
+    try {
+      await downloadPlanFile({
+        schemaVersion: PROJECT_SCHEMA_VERSION, id: "plan", name, fuelProfiles: [],
+        recipes: [], edges: [], nodes: [],
+      });
+      expect(anchor.click).toHaveBeenCalledOnce();
+      expect(anchor.download).toBe(expected);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("tells a plan file's JSON from a link or a code", () => {
     expect(looksLikePlanJson('{"schemaVersion":1}')).toBe(true);

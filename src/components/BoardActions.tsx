@@ -17,7 +17,6 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { serializeFactoryProjectForExport } from "@/lib/import-export";
 import { randomUUID } from "@/lib/random-id";
 import { formatBoardDump } from "./flow/board-dump";
 import { isEditableKeyboardTarget } from "./flow/keyboard";
@@ -25,7 +24,7 @@ import { useWelcomeTab } from "@/lib/welcome/welcome-tab";
 import { useFactoryStore } from "@/store/factory-store";
 import { copyToClipboard } from "@/lib/clipboard";
 import { PastePlanDialog } from "./export/PastePlanDialog";
-import { openPlanFile } from "@/lib/import-export/open-plan-file";
+import { downloadPlanFile, openPlanFile } from "@/lib/import-export/open-plan-file";
 import { isLiveConfigured } from "@/lib/live/live-config";
 
 /**
@@ -123,14 +122,7 @@ export function BoardActions({
     setPendingExport({ format: "json", requestId });
     await nextAnimationFrame();
 
-    const json = await serializeFactoryProjectForExport(project);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "factory"}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    await downloadPlanFile(project);
     window.setTimeout(() => {
       setPendingExport((current) => (current?.requestId === requestId ? undefined : current));
     }, 450);

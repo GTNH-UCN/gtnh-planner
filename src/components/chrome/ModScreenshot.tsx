@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toBlob } from "html-to-image";
 import { computeCommunityPlanStats } from "@/lib/community/plan-stats";
-import { serializeFactoryProjectForExport } from "@/lib/import-export";
+import { planFileStem, serializeFactoryProjectForExport } from "@/lib/import-export";
 import { getTextureRevision, prepareTextureCapture, useTextureRevision } from "@/lib/textures/texture-pack";
 import {
   FLOW_IMAGE_EXPORT_COMPLETE_EVENT,
@@ -236,7 +236,7 @@ export function ModScreenshot({ onClose }: { onClose: () => void }) {
     setStatus(undefined);
     try {
       const blob = await compose();
-      const name = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "factory"}.png`;
+      const name = `${planFileStem(project.name)}.png`;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;

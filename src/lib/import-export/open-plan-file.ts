@@ -19,7 +19,7 @@ import { mergeRefreshedRecipe } from "@/lib/model/recipe-refresh";
 import { extractProjectJsonFromPng, extractProjectJsonFromSvg } from "@/lib/import-export/plan-image";
 import { isPowerRecipe } from "@/lib/power/power-recipe";
 import { pickRecipeRefMatch, recipeContentRef } from "@/lib/import-export/recipe-ref-match";
-import { cloneImportedProject, parseFactoryProjectJson, serializeFactoryProjectForExport } from "@/lib/import-export";
+import { cloneImportedProject, parseFactoryProjectJson, planFileStem, serializeFactoryProjectForExport } from "@/lib/import-export";
 import { untagCommunityPlan } from "@/lib/community/client";
 import { useFactoryStore } from "@/store/factory-store";
 import { useDesignStore } from "@/store/design-store";
@@ -528,7 +528,7 @@ export async function downloadPlanFile(project: FactoryProject): Promise<void> {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "factory"}.json`;
+  anchor.download = `${planFileStem(project.name)}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
