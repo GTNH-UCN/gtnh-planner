@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { create } from "zustand";
 import type { LibraryListResponse, PlanMember, RemoteDesignMeta, SharedDesign } from "./sync-types";
 
@@ -53,7 +54,7 @@ async function readJson<T>(response: Response): Promise<T> {
 
 function designUrl(designId: string, ownerId?: string, rest = ""): string {
   const owner = ownerId ? `?owner=${encodeURIComponent(ownerId)}` : "";
-  return `/api/library/designs/${encodeURIComponent(designId)}${rest}${owner}`;
+  return `${BASE_PATH}/api/library/designs/${encodeURIComponent(designId)}${rest}${owner}`;
 }
 
 export interface SharedPlanRead {
@@ -125,7 +126,7 @@ function rememberMembers(designId: string, members: PlanMember[]): void {
 
 /** Accounts whose name starts with `query`, you left out. */
 export async function searchAccounts(query: string, signal?: AbortSignal): Promise<PlanMember[]> {
-  const response = await fetch(`/api/accounts/search?q=${encodeURIComponent(query)}`, {
+  const response = await fetch(`${BASE_PATH}/api/accounts/search?q=${encodeURIComponent(query)}`, {
     cache: "no-store",
     signal,
   });

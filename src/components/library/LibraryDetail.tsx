@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { resourceName, tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import {
@@ -39,7 +40,7 @@ import { PlanComments } from "./PlanComments";
 
 /** The board photograph a post carries, taken when it was shared. */
 export function previewUrlFor(planId: string): string {
-  return `/api/community/plans/${encodeURIComponent(planId)}/preview`;
+  return `${BASE_PATH}/api/community/plans/${encodeURIComponent(planId)}/preview`;
 }
 
 export interface DetailKey {

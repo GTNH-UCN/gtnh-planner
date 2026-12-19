@@ -15,6 +15,7 @@ const highsAssetVersion = highsAssetHash.digest("hex");
 const soundPackVersion = readSoundPack(path.join(process.cwd(), "public", "sounds")).version;
 
 const nextConfig: NextConfig = {
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
   env: { NEXT_PUBLIC_HIGHS_ASSET_VERSION: highsAssetVersion, NEXT_PUBLIC_SOUND_PACK_VERSION: soundPackVersion },
   outputFileTracingRoot: process.cwd(),
   turbopack: {

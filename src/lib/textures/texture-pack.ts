@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH, textureUrl } from "@/lib/base-path";
 import { useCallback, useSyncExternalStore } from "react";
 import {
   readDeviceSettings,
@@ -13,7 +14,7 @@ import {
   resolveLegacyTextureIcon,
 } from "@/lib/import-export/legacy-plan-icons";
 
-const ROOT = "/datasets/gtnh/texture-packs";
+const ROOT = `${BASE_PATH}/datasets/gtnh/texture-packs`;
 const ORIGINAL_PNG = /^icon-[a-f0-9]{16}\.png$/u;
 const MODERN_PNG = /^item-[a-f0-9]{64}\.png$/u;
 const VERSION = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u;
@@ -321,15 +322,15 @@ export function useTextureIconPath(
     () => Boolean(target && images.get(target)?.ready),
     () => false,
   );
-  return ready ? target : canonical;
+  return ready ? target : canonical && textureUrl(canonical);
 }
 
 export async function loadTextureIconPath(path: string): Promise<string> {
   const target = modernPath(path);
-  if (!target) return path;
+  if (!target) return textureUrl(path);
   const entry = loadImage(target);
   await entry.pending;
-  return entry.ready && modernPath(path) === target ? target : path;
+  return entry.ready && modernPath(path) === target ? target : textureUrl(path);
 }
 
 export function markTextureImageFailed(path: string): void {
@@ -348,7 +349,7 @@ export async function prepareTextureCapture(root: ParentNode): Promise<string> {
   await activeLoad;
   const legacyPrefix = `/datasets/gtnh/${LEGACY_TEXTURE_DATASET_ID}/textures/icons/`;
   const hasLegacy = root.querySelector(
-    `[data-texture-source^="${legacyPrefix}"], img[src^="${legacyPrefix}"]`,
+    `[data-texture-source^="${legacyPrefix}"], img[src^="${textureUrl(legacyPrefix)}"]`,
   );
   if (hasLegacy) {
     await ensureLegacyImages();
@@ -368,7 +369,7 @@ export async function prepareTextureCapture(root: ParentNode): Promise<string> {
   const pending = new Set(
     [
       ...root.querySelectorAll<HTMLImageElement>(
-        'img[data-texture-source], img[src^="/datasets/gtnh/"]',
+        `img[data-texture-source], img[src^="${BASE_PATH}/datasets/gtnh/"]`,
       ),
     ].filter((img) => !img.complete),
   );
@@ -485,7 +486,7 @@ export async function getLegacyTexturePack(): Promise<LegacyTexturePack | undefi
     if (!matchesBaseline(manifest, dataset)) return undefined;
   } else {
     const url =
-      process.env.NEXT_PUBLIC_GTNH_DATASET_MANIFEST_URL ?? "/datasets/gtnh/datasets.manifest.json";
+      process.env.NEXT_PUBLIC_GTNH_DATASET_MANIFEST_URL ?? `${BASE_PATH}/datasets/gtnh/datasets.manifest.json`;
     const data = (await readJson(url, true)) as
       | { versions?: Array<Pick<DatasetVersion, "id" | "checksumSha256">> }
       | undefined;

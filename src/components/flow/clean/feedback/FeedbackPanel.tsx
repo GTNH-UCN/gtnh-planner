@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { getLocale, tr, trf } from "@/lib/i18n";
 import { ERROR_MESSAGES } from "@/lib/i18n/error-messages";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
@@ -116,7 +117,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
         plan: hasPlan ? { name: project.name || tr("Plan"), plan: withoutRuntimeTables(project) } : undefined,
         picture,
       });
-      const response = await fetch("/api/feedback", {
+      const response = await fetch(`${BASE_PATH}/api/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(report),

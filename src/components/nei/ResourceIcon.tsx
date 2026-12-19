@@ -1,5 +1,6 @@
 "use client";
 
+import { textureUrl } from "@/lib/base-path";
 import { tr, displayResourceLabel as resourceLabel } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -911,7 +912,7 @@ function AtlasIconImage({
         void decoded.then(() => { if (active) onReady(); }, () => {});
       }
     };
-    image.src = atlas.imagePath;
+    image.src = textureUrl(atlas.imagePath);
     return () => {
       active = false;
     };
@@ -935,7 +936,7 @@ function AtlasIconImage({
       <span
         className="block h-full w-full bg-no-repeat"
         style={{
-          backgroundImage: `url('${atlas.imagePath}')`,
+          backgroundImage: `url('${textureUrl(atlas.imagePath)}')`,
           backgroundSize: `${(atlas.atlasWidth / atlas.width) * 100}% ${(atlas.atlasHeight / atlas.height) * 100}%`,
           backgroundPosition: `${positionX} ${positionY}`,
           clipPath: resource.kind === "fluid" ? FLUID_SPRITE_CLIP : undefined,

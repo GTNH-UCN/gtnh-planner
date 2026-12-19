@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME_PATH } from "@/lib/base-path";
 /**
  * The link you send someone: `/?plan=<community id>`, which opens that setup in
  * a tab of its own. Shared by the Share buttons, the arrival import, the
@@ -29,7 +30,7 @@ const gonePlanIds = new Set<string>();
 
 /** The link to put on someone's clipboard. */
 export function sharedPlanLink(planId: string): string {
-  return `${window.location.origin}/?${SHARED_PLAN_PARAM}=${encodeURIComponent(planId)}`;
+  return `${window.location.origin}${HOME_PATH}?${SHARED_PLAN_PARAM}=${encodeURIComponent(planId)}`;
 }
 
 /** The setup this page load was opened for, if the address named one. */

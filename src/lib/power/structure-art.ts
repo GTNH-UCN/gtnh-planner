@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/base-path";
 /**
  * The multiblock structure renders from the Power Planner workbook, shipped
  * as static assets (public/power-art/<sourceId>.png). Singleblocks have no
@@ -49,7 +50,7 @@ const STRUCTURE_ART_ALIASES: Record<string, string> = {
 
 export function getPowerStructureArt(sourceId: string): string | undefined {
   const id = STRUCTURE_ART_ALIASES[sourceId] ?? sourceId;
-  return STRUCTURE_ART_IDS.has(id) ? `/power-art/${id}.png` : undefined;
+  return STRUCTURE_ART_IDS.has(id) ? `${BASE_PATH}/power-art/${id}.png` : undefined;
 }
 
 /**
@@ -110,7 +111,7 @@ export function getMachineStructureArt(handlerId: string | undefined): string | 
     return undefined;
   }
   if (MACHINE_STRUCTURE_ART_IDS.has(handlerId)) {
-    return `/power-art/${handlerId}.png`;
+    return `${BASE_PATH}/power-art/${handlerId}.png`;
   }
   // A power source's render serves its recipe-card handler too (the Large
   // Naquadah Reactor, the boilers, the heat exchangers share their ids).

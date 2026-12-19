@@ -1,4 +1,5 @@
-const THAUMCRAFT_ASPECT_ICON_ROOT = "/nei/thaumcraft/aspects";
+import { BASE_PATH } from "@/lib/base-path";
+const THAUMCRAFT_ASPECT_ICON_ROOT = `${BASE_PATH}/nei/thaumcraft/aspects`;
 const THAUMCRAFT_UNKNOWN_ASPECT = `${THAUMCRAFT_ASPECT_ICON_ROOT}/_unknown.png`;
 
 const KNOWN_THAUMCRAFT_ASPECTS = new Set([
@@ -78,18 +79,18 @@ export function resolveThaumcraftAspectIconPath(
 }
 
 export const NEI_TEXTURES = {
-  gregtechRecipeBackground: "/nei/gregtech/gui/background/nei_single_recipe.png",
-  itemSlot: "/nei/modularui/gui/slot/item.png",
-  fluidSlot: "/nei/modularui/gui/slot/fluid.png",
-  aspectSlot: "/nei/modularui/gui/slot/aspect.png",
+  gregtechRecipeBackground: `${BASE_PATH}/nei/gregtech/gui/background/nei_single_recipe.png`,
+  itemSlot: `${BASE_PATH}/nei/modularui/gui/slot/item.png`,
+  fluidSlot: `${BASE_PATH}/nei/modularui/gui/slot/fluid.png`,
+  aspectSlot: `${BASE_PATH}/nei/modularui/gui/slot/aspect.png`,
   thaumcraftUnknownAspect: THAUMCRAFT_UNKNOWN_ASPECT,
-  thaumcraftResearchOverlay: "/nei/thaumcraft/gui/gui_researchbook_overlay.png",
+  thaumcraftResearchOverlay: `${BASE_PATH}/nei/thaumcraft/gui/gui_researchbook_overlay.png`,
   thaumcraftAspectIcon,
   resolveThaumcraftAspectIconPath,
   normalizeThaumcraftAspectId,
-  progressBar: (texture: string) => `/nei/gregtech/gui/progressbar/${texture}.png`,
+  progressBar: (texture: string) => `${BASE_PATH}/nei/gregtech/gui/progressbar/${texture}.png`,
   slot: (kind: string) =>
     kind === "aspect"
-      ? "/nei/modularui/gui/slot/aspect.png"
-      : `/nei/modularui/gui/slot/${kind}.png`,
+      ? `${BASE_PATH}/nei/modularui/gui/slot/aspect.png`
+      : `${BASE_PATH}/nei/modularui/gui/slot/${kind}.png`,
 };

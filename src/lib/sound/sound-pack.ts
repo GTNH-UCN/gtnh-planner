@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/base-path";
 import { SFX_NAMES, SFX_TAKES } from "./sfx-catalog";
 
 const FORMAT = "gtnh-sound-pack.v1";
@@ -19,7 +20,7 @@ export function loadSoundPack(): Promise<Record<string, string>> {
     try {
       const version = process.env.NEXT_PUBLIC_SOUND_PACK_VERSION;
       if (!version || !/^[a-f0-9]{64}$/.test(version)) throw new Error("Missing sound pack content version");
-      const response = await fetch(`/api/sounds/${version}/pack.json`);
+      const response = await fetch(`${BASE_PATH}/api/sounds/${version}/pack.json`);
       if (!response.ok) throw new Error(`Sound pack HTTP ${response.status}`);
       const length = response.headers.get("content-length");
       if (length && Number(length) > MAX_PACK_BYTES) throw new Error("Sound pack exceeds size limit");

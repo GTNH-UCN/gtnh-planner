@@ -208,3 +208,21 @@ npm run test:icons:browsers
 不会自动启动 Supabase 或 live 服务；不要在同一端口同时启动。
 上游部署文档中的 DigitalOcean、systemd、仓库外脚本不是本分支的部署入口，
 本分支配置见 [DEPLOYMENT.md](../DEPLOYMENT.md)。
+
+## 同域子路径部署
+
+默认继续从站点根目录提供服务。若需要把原有规划器作为独立网站挂在
+`/planner`，在构建时设置 `NEXT_PUBLIC_BASE_PATH=/planner`，并把
+`NEXT_PUBLIC_SITE_URL` 设为外部访问的源（协议和主机，可含端口，不带子路径或末尾斜杠）。
+Dockerfile 接受同名构建参数。Next.js 会在构建时固定路径，变更后需要重新构建。
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/planner NEXT_PUBLIC_SITE_URL=http://127.0.0.1:18564 npm run build
+NEXT_PUBLIC_BASE_PATH=/planner NEXT_PUBLIC_SITE_URL=http://127.0.0.1:18564 npm run start -- -H 127.0.0.1 -p 18564
+```
+
+网关将 `/planner` 与 `/planner/*` 原样转发给这个 Next.js 实例，保留前缀、查询参数和响应类型。
+在浏览器打开 `/planner`，核对 `/planner/_next/`、`/planner/api/version`、
+`/planner/datasets/gtnh/datasets.manifest.json` 与目录查询，确认无根路径请求。
+资料与图纸内的图标路径保持原值。若自行设置 `NEXT_PUBLIC_GTNH_DATASET_MANIFEST_URL`，
+使用完整目标网址或包含子路径的站内地址。可选独立 Live 服务仍需按其部署方式配置。

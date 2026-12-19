@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { BOARD_IMAGE_MAX_BYTES } from "./types";
 import { getDeviceId } from "./client";
 
@@ -18,7 +19,7 @@ export async function uploadBoardImage(file: File | Blob): Promise<string> {
   form.set("image", file);
   form.set("deviceId", getDeviceId());
 
-  const response = await fetch("/api/community/images", { method: "POST", body: form });
+  const response = await fetch(`${BASE_PATH}/api/community/images`, { method: "POST", body: form });
   const body = (await response.json().catch(() => undefined)) as
     | { url?: string; error?: string }
     | undefined;

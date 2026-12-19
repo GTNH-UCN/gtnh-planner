@@ -1,3 +1,4 @@
+import { textureUrl } from "@/lib/base-path";
 import type { useStoreApi } from "@xyflow/react";
 import { useFactoryStore } from "@/store/factory-store";
 import {
@@ -249,15 +250,15 @@ export class MinimapEngine {
     let url = paths.get(source);
     if (!url) {
       // 沿用场景中缓存的原图路径。切换材质只重绘画布，无需重读卡片 DOM。
-      url = source;
-      paths.set(source, source);
+      url = textureUrl(source);
+      paths.set(source, url);
       void loadTextureIconPath(source).then((resolved) => {
-        if (this.stopped || paths !== this.texturePaths || resolved === source) return;
+        if (this.stopped || paths !== this.texturePaths || resolved === url) return;
         paths.set(source, resolved);
         this.schedule("draw");
       });
     }
-    if (IMAGE_CACHE.get(url) === "failed") url = source;
+    if (IMAGE_CACHE.get(url) === "failed") url = textureUrl(source);
     const hit = IMAGE_CACHE.get(url);
     if (hit instanceof HTMLImageElement) return hit;
     if (hit === undefined) {

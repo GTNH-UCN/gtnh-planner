@@ -1,3 +1,4 @@
+import { HOME_PATH } from "@/lib/base-path";
 import { normalizeProjectFuelProfiles } from "../model/fuels";
 import { factoryProjectSchema } from "../model/schemas";
 import type { FactoryProject } from "../model/types";
@@ -74,7 +75,7 @@ export async function encodePlanCode(project: FactoryProject): Promise<string> {
 
 /** The link that opens a code: this site, with the code after `#p=`. */
 export function planCodeLink(code: string, origin: string): string {
-  return `${origin}/#${PLAN_CODE_HASH_KEY}=${code}`;
+  return `${origin}${HOME_PATH}#${PLAN_CODE_HASH_KEY}=${code}`;
 }
 
 /** The code in an address fragment (`#p=...`), if there is one. */

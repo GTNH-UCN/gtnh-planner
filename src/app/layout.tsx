@@ -1,3 +1,4 @@
+import { BASE_PATH, HOME_PATH, SITE_ORIGIN, SITE_URL } from "@/lib/base-path";
 import type { Metadata, Viewport } from "next";
 import {
   Andika,
@@ -120,16 +121,16 @@ const uiScaleBoot = uiScaleBootScript({
   snugMaxWidth: SNUG_MAX_WIDTH,
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gtnhplanner.com";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_ORIGIN),
   applicationName: "GTNH Planner",
   title: "GTNH Planner | GregTech New Horizons 工厂规划器",
   description:
     "通过交互式流程图规划 GregTech: New Horizons 工厂，查询 GTNH 2.9 配方、计算产量与功耗、平衡机器数量，并与社区共享计划。",
   alternates: {
-    canonical: "/",
+    canonical: HOME_PATH,
   },
   robots: {
     index: true,
@@ -158,7 +159,7 @@ export const metadata: Metadata = {
     locale: "zh_CN",
     alternateLocale: ["en_US"],
     type: "website",
-    url: "/",
+    url: HOME_PATH,
   },
   twitter: {
     card: "summary_large_image",
@@ -168,10 +169,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
-      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+      { url: `${BASE_PATH}/icon-192.png`, type: "image/png", sizes: "192x192" },
+      { url: `${BASE_PATH}/icon-512.png`, type: "image/png", sizes: "512x512" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: `${BASE_PATH}/apple-touch-icon.png`,
   },
   other: {
     // The app is already dark. Without this, Dark Reader rewrites inline

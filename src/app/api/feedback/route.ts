@@ -1,3 +1,4 @@
+import { SITE_URL, SITE_ORIGIN } from "@/lib/base-path";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { encodePlanCode, planCodeLink } from "@/lib/import-export/plan-code";
@@ -19,9 +20,6 @@ import { claimIssue, feedbackGate, looksGenuine } from "@/lib/server/feedback-gu
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-/** Where the issues are opened, and the site the links point at. */
-const SITE = "https://gtnhplanner.com";
 
 /** A refusal, counted towards the gate's flood pause. */
 function refuse(status: number, error: string): NextResponse {
@@ -77,13 +75,13 @@ export async function POST(request: Request) {
       const { name, plan } = report.plans[i]!;
       let link: string | undefined;
       try {
-        const candidate = planCodeLink(await encodePlanCode(plan), SITE);
+        const candidate = planCodeLink(await encodePlanCode(plan), SITE_ORIGIN);
         link = linkFits(candidate) ? candidate : undefined;
       } catch {
         link = undefined;
       }
       const file = await storeFeedbackFile(
-        SITE,
+        SITE_URL,
         id,
         `plan-${i + 1}.json`,
         Buffer.from(planFile(plan)),
@@ -92,7 +90,7 @@ export async function POST(request: Request) {
       links.plans.push({ name, cards: plan.nodes.length, link, file });
     }
     if (report.picture) {
-      links.picture = await storeFeedbackFile(SITE, id, "picture.png", report.picture, "image/png");
+      links.picture = await storeFeedbackFile(SITE_URL, id, "picture.png", report.picture, "image/png");
     }
 
     const { body, plansComment } = issueBody(report, links);

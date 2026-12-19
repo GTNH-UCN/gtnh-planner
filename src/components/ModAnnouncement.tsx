@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { useEffect, useRef, useState } from "react";
@@ -158,8 +159,8 @@ function TrailerPlayer() {
       <video
         ref={videoRef}
         className="block h-full w-full object-contain"
-        src="/announce/in-game-trailer.mp4"
-        poster="/announce/in-game-trailer.jpg"
+        src={`${BASE_PATH}/announce/in-game-trailer.mp4`}
+        poster={`${BASE_PATH}/announce/in-game-trailer.jpg`}
         controls={started}
         playsInline
         preload="metadata"

@@ -1,3 +1,4 @@
+import { HOME_PATH } from "@/lib/base-path";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { entryIconSchema } from "@/lib/model/schemas";
@@ -235,7 +236,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 
 export function sessionCookieHeader(token: string, clear = false): string {
   const maxAge = clear ? 0 : SESSION_DAYS * 24 * 60 * 60;
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  return `${SESSION_COOKIE}=${token}; Path=${HOME_PATH}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
 export interface SessionUser {

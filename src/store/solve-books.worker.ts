@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/base-path";
 import { calculateThroughput } from "@/lib/solver";
 import { initLpEngine } from "@/lib/solver/lp-engine";
 import { attachClogLocks } from "@/components/flow/clog-lock";
@@ -9,12 +10,12 @@ import type { FactoryProject } from "@/lib/model/types";
 // failed load resolves too - solves then run on the homegrown simplex.
 // next.config 的内容版本同时固定胶水和 WASM；public/ 备用资源也使用同一版本参数。
 const assetVersion = process.env.NEXT_PUBLIC_HIGHS_ASSET_VERSION;
-const assetRoot = assetVersion ? `/api/highs/assets/${assetVersion}` : "/api/highs";
+const assetRoot = assetVersion ? `${BASE_PATH}/api/highs/assets/${assetVersion}` : `${BASE_PATH}/api/highs`;
 const fallbackVersion = assetVersion ? `?v=${assetVersion}` : "";
 const engineReady = initLpEngine({
   glueUrl: `${assetRoot}/highs.js`,
   wasmUrl: `${assetRoot}/highs.wasm`,
-  fallback: { glueUrl: `/highs.js${fallbackVersion}`, wasmUrl: `/highs.wasm${fallbackVersion}` },
+  fallback: { glueUrl: `${BASE_PATH}/highs.js${fallbackVersion}`, wasmUrl: `${BASE_PATH}/highs.wasm${fallbackVersion}` },
 });
 
 /**

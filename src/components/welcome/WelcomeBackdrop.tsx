@@ -1,5 +1,6 @@
 "use client";
 
+import { textureUrl } from "@/lib/base-path";
 import { useEffect, useRef } from "react";
 import {
   loadTextureIconPath,
@@ -358,9 +359,9 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
           image.decoding = "async";
           image.onload = () => resolve({ image, tinted: new Map() });
           image.onerror = () => {
-            if (resolved !== path && image.getAttribute("src") === resolved) {
+            if (resolved !== textureUrl(path) && image.getAttribute("src") === resolved) {
               markTextureImageFailed(resolved);
-              image.src = path;
+              image.src = textureUrl(path);
             } else {
               resolve(undefined);
             }
