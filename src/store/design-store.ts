@@ -948,7 +948,8 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
         delete project.icon;
       }
     }
-    await writeDesign(withStats(updateDesignProject({ ...record, project }, project)));
+    // 说明和图标不改变产线。画布的求解结果属于另一个设计。
+    await writeDesign(updateDesignProject(record, project));
     set(await listLibrary());
   },
 

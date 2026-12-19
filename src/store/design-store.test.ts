@@ -197,6 +197,24 @@ describe("opening the design library", () => {
   });
 });
 
+it("在设计库修改后台设计的说明或图标时保留它自己的耗电和物料筛选", async () => {
+  const stats = {
+    cards: 1, machines: 1, tierIndex: 2, euT: 64, takes: ["item:ingot"], makes: ["item:plate"],
+  };
+  const records = library(summary("a"), summary("b", { stats }));
+  storage.readActiveDesignId.mockReturnValue("a");
+  await useDesignStore.getState().hydrate();
+
+  const icon = { kind: "item" as const, resourceId: "plate" };
+  await useDesignStore.getState().updateDesignIdentity("b", { description: "钢板产线", icon });
+
+  expect(storage.writeDesign).toHaveBeenCalledWith(expect.objectContaining({
+    id: "b", project: expect.objectContaining({ description: "钢板产线", icon }),
+  }));
+  expect(records.get("b")?.stats).toEqual(stats);
+  expect(useDesignStore.getState().activeDesignId).toBe("a");
+});
+
 describe("closing tabs", () => {
   it("keeps the design and moves to the neighbour on the left", async () => {
     const records = library(summary("a"), summary("b"), summary("c"));
