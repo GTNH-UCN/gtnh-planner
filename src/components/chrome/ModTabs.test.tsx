@@ -116,6 +116,36 @@ describe("the plan tabs", () => {
     expect(actions.removeDesign).toHaveBeenCalledWith("b");
   });
 
+  it.each([false, true])("同步移除后台共享计划时关闭其右键菜单，正在确认删除 %s", (confirming) => {
+    const shared = design("shared-owner-a", "共享产线", { cloud: { ownerId: "owner", ownerName: "Alice", designId: "a" } });
+    const own = design("b", "个人产线");
+    useDesignStore.setState({ designs: [own, shared] });
+    render(<ModTabs {...props} />);
+    fireEvent.contextMenu(screen.getByText(shared.name));
+    if (confirming) fireEvent.click(screen.getByText("Delete plan"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    act(() => useDesignStore.setState({ designs: [own] }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    act(() => useDesignStore.setState({ designs: [own, shared] }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(actions.removeDesign).not.toHaveBeenCalled();
+  });
+
+  it("从后台标签发布时必须先成功切换到指定计划", async () => {
+    const onShare = vi.fn();
+    render(<ModTabs {...props} onShare={onShare} />);
+    const post = async () => {
+      fireEvent.contextMenu(screen.getByText("Benzene"));
+      await act(async () => { fireEvent.click(screen.getByText("Post a copy to Community...")); });
+    };
+    await post();
+    expect(actions.switchToDesign).toHaveBeenCalledWith("a");
+    expect(onShare).not.toHaveBeenCalled();
+    actions.switchToDesign.mockImplementationOnce(async () => { useDesignStore.setState({ activeDesignId: "a" }); });
+    await post();
+    expect(onShare).toHaveBeenCalledWith("save");
+  });
+
   it("the + menu: New plan, Open a plan, Paste plan, Browse Community", () => {
     render(<ModTabs {...props} />);
     fireEvent.click(screen.getByLabelText("New plan"));

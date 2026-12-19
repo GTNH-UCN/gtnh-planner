@@ -13,6 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { getUiScale } from "@/lib/ui-scale";
+import { isActiveShareTarget } from "@/components/chrome/share-actions";
 import { useCommunityUser } from "@/components/community/auth";
 import { IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
@@ -337,7 +338,7 @@ export function LibraryPage() {
   const open = (id: string) => void switchToDesign(id);
   const postDesign = async (id: string) => {
     await switchToDesign(id);
-    requestShareDialog();
+    if (isActiveShareTarget(id)) requestShareDialog();
   };
   const copyLink = async (design: DesignSummary) => {
     if (!design.communityPlanId) {

@@ -10,7 +10,7 @@ import { requestShareDialog } from "@/lib/setups-tab";
 import { openDesigns, type DesignSummary } from "@/lib/designs/design-library";
 import { readDesign } from "@/lib/designs/design-storage";
 import { libraryRows } from "./library-rows";
-import { copyPlanCode } from "./share-actions";
+import { copyPlanCode, isActiveShareTarget } from "./share-actions";
 import { agoText, lastOpenOf } from "@/lib/library/last-open";
 import { leaveLibrary, setLibraryView, useLibraryTab } from "@/lib/library/library-tab";
 import { GT_VOLTAGE_TIERS } from "@/lib/model/tiers";
@@ -263,6 +263,7 @@ function MyPlans({ query }: { query: string }) {
       .map((design) => ({ design, open: open.has(design.id), at: lastOpenOf(design.id, design.updatedAt) }))
       .sort((a, b) => b.at - a.at);
   }, [allDesigns, needle]);
+  if (menu && !shown.some(({ design }) => design.id === menu.id)) setMenu(undefined);
 
   const open = async (id: string) => {
     leaveWelcomeTab();
@@ -292,11 +293,9 @@ function MyPlans({ query }: { query: string }) {
       { label: tr("Copy plan code"), detail: tr("to paste or share"), onSelect: () => void copyCode(m.id) },
       ...libraryRows(
         Boolean(m.id === activeDesignId ? linkedPostId : allDesigns.find((design) => design.id === m.id)?.communityPlanId),
-        (mode) => {
-          void (async () => {
-            await open(m.id);
-            requestShareDialog(mode);
-          })();
+        async (mode) => {
+          await open(m.id);
+          if (isActiveShareTarget(m.id)) requestShareDialog(mode);
         },
         { taskBoard: Boolean(allDesigns.find((design) => design.id === m.id)?.taskBoard) },
       ),

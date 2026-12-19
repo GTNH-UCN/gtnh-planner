@@ -31,7 +31,7 @@ import {
 } from "./tab-reorder";
 import { ChromeMenu, chromeAnchorOf, MENU_ANCHOR_ATTR, type ChromeAnchor, type MenuEntry } from "./ChromeMenu";
 import { libraryRows } from "./library-rows";
-import { copyPlanCode } from "./share-actions";
+import { copyPlanCode, isActiveShareTarget } from "./share-actions";
 import type { ShareMode } from "@/components/community/SharePlanDialog";
 import { isLiveConfigured } from "@/lib/live/live-config";
 import { ChecklistIcon } from "./pixel-icons";
@@ -100,6 +100,8 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
   const stopGrabRef = useRef<() => void>(() => undefined);
   const suppressClick = useRef(false);
   const designIds = designs.map((design) => design.id);
+  // 右键可以选中后台标签，不能只根据当前画布判断菜单是否仍有效。
+  if (menu && menu.kind !== "plus" && !designIds.includes(menu.id)) setMenu(undefined);
   const designIdsRef = useRef(designIds);
   const allDesignsRef = useRef(allDesigns);
   const canClose = designs.length + publicViews.length > 1;
@@ -370,11 +372,9 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
       { label: tr("Copy plan code"), detail: tr("to paste or share"), onSelect: () => void copyCode(m.id) },
       ...libraryRows(
         Boolean(m.id === activeDesignId ? linkedPostId : designs.find((design) => design.id === m.id)?.communityPlanId),
-        (mode) => {
-          void (async () => {
-            if (m.id !== activeDesignId) await activate(m.id);
-            onShare(mode);
-          })();
+        async (mode) => {
+          if (m.id !== activeDesignId) await activate(m.id);
+          if (isActiveShareTarget(m.id)) onShare(mode);
         },
         { taskBoard: Boolean(designs.find((design) => design.id === m.id)?.taskBoard) },
       ),

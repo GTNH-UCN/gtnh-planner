@@ -4,6 +4,7 @@ import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { flashNotice } from "@/components/flow/clean/rail/NoticeBar";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useDesignStore } from "@/store/design-store";
 import { encodePlanCode, planCodeLink } from "@/lib/import-export/plan-code";
 import type { FactoryProject } from "@/lib/model/types";
 import {
@@ -13,6 +14,12 @@ import {
   type ModGame,
 } from "@/lib/mod-link/mod-link";
 import type { MenuEntry } from "./ChromeMenu";
+
+/** 发布窗口读取当前画布。异步切换时目标可能已被另一页移除。 */
+export function isActiveShareTarget(id: string): boolean {
+  const { activeDesignId, designs } = useDesignStore.getState();
+  return activeDesignId === id && designs.some((design) => design.id === id);
+}
 
 /** Copies the plan's link: this site with the plan after `#p=`. It opens here, and pastes into the mod's + tab. */
 export async function copyPlanLink(project: FactoryProject): Promise<void> {

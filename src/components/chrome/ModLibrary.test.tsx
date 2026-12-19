@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { DesignSummary } from "@/lib/designs/design-library";
 import { stampOpened, resetLastOpenForTests } from "@/lib/library/last-open";
 import { openLibrary, readLibraryTabState } from "@/lib/library/library-tab";
+import * as setups from "@/lib/setups-tab";
 import { useDesignStore } from "@/store/design-store";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
@@ -64,7 +65,11 @@ beforeEach(() => {
   stampOpened("c", Date.parse("2026-10-14T09:00:00.000Z"));
   openLibrary({ kind: "all" });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  setLocale("zh-CN");
+});
 
 const tileNames = () => [...document.querySelectorAll(".ml-tile:not(.ml-new) .ml-name")].map((element) => element.textContent);
 
@@ -146,6 +151,34 @@ describe("the library", () => {
     expect(actions.removeDesign).toHaveBeenCalledWith("a");
   });
 
+  it.each([false, true])("同步移除共享冲突副本时关闭其卡片菜单，正在确认删除 %s", (confirming) => {
+    const draft = design("draft", "共享草稿", { sharedConflictOf: { ownerId: "owner", ownerName: "Alice", designId: "a" } });
+    const own = design("b", "个人产线");
+    useDesignStore.setState({ designs: [own, draft] });
+    render(<ModLibrary />);
+    fireEvent.contextMenu(screen.getByText(draft.name));
+    if (confirming) fireEvent.click(screen.getByText("Delete plan"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    act(() => useDesignStore.setState({ designs: [own] }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(actions.removeDesign).not.toHaveBeenCalled();
+  });
+
+  it("无法打开计划时不能发布当前画布，成功后可正常发布", async () => {
+    const request = vi.spyOn(setups, "requestShareDialog");
+    render(<ModLibrary />);
+    const post = async () => {
+      fireEvent.contextMenu(screen.getByText("Benzene"));
+      await act(async () => { fireEvent.click(screen.getByText("Post a copy to Community...")); });
+    };
+    await post();
+    expect(actions.switchToDesign).toHaveBeenCalledWith("a");
+    expect(request).not.toHaveBeenCalled();
+    actions.switchToDesign.mockImplementationOnce(async () => { useDesignStore.setState({ activeDesignId: "a" }); });
+    await post();
+    expect(request).toHaveBeenCalledWith("save");
+  });
+
   it("COMMUNITY shows the public shelf with its sort and tier, and counts what it found", () => {
     render(<ModLibrary />);
     fireEvent.click(screen.getByText("COMMUNITY"));
@@ -181,4 +214,3 @@ describe("the library", () => {
 
 // 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
 beforeEach(() => setLocale("en-US"));
-afterEach(() => setLocale("zh-CN"));
