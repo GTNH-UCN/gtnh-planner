@@ -72,6 +72,7 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
       {open?.kind === "menu" ? (
         <ChromeMenu
           anchor={open.anchor}
+          ignoreCameraMove
           label={tr("Account")}
           minWidth={110}
           align="right"

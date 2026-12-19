@@ -610,6 +610,7 @@ export function ModTabs({ onPaste, onShare }: ModTabsActions) {
       {menu ? (
         <ChromeMenu
           anchor={menu.anchor}
+          ignoreCameraMove
           entries={entries(menu)}
           label={menu.kind === "plus" ? tr("New plan") : trf`Plan options for ${menu.name}`}
           title={menu.kind === "delete" ? trf`Delete '${menu.name}' for good?` : undefined}

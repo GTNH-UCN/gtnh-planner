@@ -283,7 +283,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         <PixelIcon name="help" />
       </BarKey>
       {menu?.kind === "share" ? (
-        <ChromeMenu anchor={menu.anchor} entries={shareEntries} label={tr("Share this plan")} minWidth={110} align="right" onClose={closeMenu} />
+        <ChromeMenu anchor={menu.anchor} entries={shareEntries} label={tr("Share this plan")} minWidth={110} align="right" ignoreCameraMove onClose={closeMenu} />
       ) : null}
       {menu?.kind === "help" ? (
         <ChromeMenu
@@ -296,6 +296,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
           label={tr("Help")}
           minWidth={190}
           align="right"
+          ignoreCameraMove
           onClose={closeMenu}
         />
       ) : null}

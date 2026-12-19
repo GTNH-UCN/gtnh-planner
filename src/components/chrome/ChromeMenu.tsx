@@ -70,6 +70,7 @@ export function ChromeMenu({
   minWidth,
   align = "left",
   zIndex,
+  ignoreCameraMove,
   onClose,
 }: {
   anchor: ChromeAnchor;
@@ -81,12 +82,15 @@ export function ChromeMenu({
   align?: "left" | "right";
   /** Over a column that stacks above the bar's menus (the items column). */
   zIndex?: number;
+  /** 顶栏固定在窗口上，恢复画布视角不应收起它的菜单。 */
+  ignoreCameraMove?: boolean;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useDropdownDismiss(true, {
     refs: [ref],
     onClose,
+    ignoreCameraMove,
     insideSelector: `[${MENU_ANCHOR_ATTR}]`,
   });
   // Keyboard: focus moves into the menu (the first row), and goes back to the key that opened it on close.

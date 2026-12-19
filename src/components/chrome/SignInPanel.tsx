@@ -24,7 +24,7 @@ export function SignInPanel({ anchor, onClose }: { anchor: ChromeAnchor; onClose
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  useDropdownDismiss(true, { refs: [ref], onClose, insideSelector: "[data-menu-anchor]" });
+  useDropdownDismiss(true, { refs: [ref], onClose, insideSelector: "[data-menu-anchor]", ignoreCameraMove: true });
   // The panel wears the bar's extra zoom (chrome.css .mm, CHROME_SCREEN_K): its box is in those pixels.
   const scale = getUiScale() * CHROME_SCREEN_K;
   const vw = window.innerWidth / scale;

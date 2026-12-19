@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { setLocale } from "@/lib/i18n";
+import { emitBoardCameraMove } from "@/lib/board-camera-signal";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFactoryStore } from "@/store/factory-store";
@@ -51,6 +52,8 @@ const shareLabels = () =>
 const key = (id: string) => document.querySelector<HTMLElement>(`[data-mb="${id}"]`)!;
 
 beforeEach(() => {
+  // 既有交互测试固定英文，默认简中与切换行为由 i18n 测试单独覆盖。
+  setLocale("en-US");
   vi.clearAllMocks();
   viewport.compact = false;
   modLink.localNetworkPermission.mockResolvedValue("unknown");
@@ -63,7 +66,10 @@ beforeEach(() => {
   writeWorkspaceView({ averageMachineDraw: true });
   useCommunityAuthStore.setState({ user: undefined, hasHydrated: true });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  setLocale("zh-CN");
+});
 
 describe("the mod's top bar", () => {
   it("every key is in the Tab order and Enter or Space presses it", () => {
@@ -102,6 +108,7 @@ describe("the mod's top bar", () => {
     renderBar();
     expect(key("account").textContent).toBe("AS");
     fireEvent.click(key("account"));
+    act(() => emitBoardCameraMove());
     const rows = [...document.querySelectorAll('[role="menu"] [role="menuitem"] .mm-label')].map((element) => element.textContent);
     expect(rows).toEqual(["ann_smith", "Sign out"]);
   });
@@ -148,6 +155,17 @@ describe("the mod's top bar", () => {
       fireEvent.click(key("share"));
     });
   };
+
+  it.each(["help", "share", "account", "new"])("画布恢复视角时保留顶栏 %s，按 Esc 仍可关闭", async (id) => {
+    renderBar();
+    const button = id === "new" ? screen.getByLabelText("New plan") : key(id);
+    await act(async () => { fireEvent.click(button); });
+    const panel = screen.getByRole(id === "account" ? "dialog" : "menu");
+    act(() => emitBoardCameraMove());
+    expect(panel.isConnected).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(panel.isConnected).toBe(false);
+  });
 
   it.each(["help", "share", "settings"])("首次公告不打断已经打开的 %s，也不记为已读", async (id) => {
     vi.useFakeTimers();
@@ -564,7 +582,3 @@ describe("the top bar's one row", () => {
     expect(key("drawer-items")).toBeNull();
   });
 });
-
-// 既有交互测试固定英文；默认简中与切换行为由 i18n 测试单独覆盖。
-beforeEach(() => setLocale("en-US"));
-afterEach(() => setLocale("zh-CN"));
