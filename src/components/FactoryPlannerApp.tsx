@@ -140,7 +140,6 @@ export function FactoryPlannerApp() {
     };
   }, [datasetManifest, datasetManifestUrl, datasetVersionId, project.recipes, refreshProjectRecipes]);
   useBoardSoundEffects();
-  const skipInitialSaveRef = useRef(true);
   const saveTimeoutRef = useRef<number | undefined>(undefined);
 
   const loadDatasetVersion = useCallback(
@@ -295,12 +294,8 @@ export function FactoryPlannerApp() {
   }, [loadDatasetVersion, setDatasetError, setDatasetLoading, setDatasetManifest]);
 
   useEffect(() => {
+    // 加载完成前画布可能已渲染。是否有编辑由设计库判断，否则会跳过玩家第一次修改。
     if (!hydratedRef.current) {
-      return;
-    }
-
-    if (skipInitialSaveRef.current) {
-      skipInitialSaveRef.current = false;
       return;
     }
 

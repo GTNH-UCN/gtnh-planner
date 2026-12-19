@@ -29,7 +29,12 @@ class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 
 import { resetRailViewForTests, writeRailView } from "./flow/clean/rail/rail-view";
-import { ColumnWorkspace, CompactWorkspace } from "./FactoryPlannerApp";
+import { ColumnWorkspace, CompactWorkspace, FactoryPlannerApp } from "./FactoryPlannerApp";
+import { addBoxAt } from "./flow/clean/note/note-actions";
+import { createEmptyProject } from "@/examples";
+import { createDesign, toDesignSummary } from "@/lib/designs/design-library";
+import * as storage from "@/lib/designs/design-storage";
+import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { DEFAULT_WORKSPACE_VIEW, readWorkspaceViewSnapshot, writeWorkspaceView } from "@/lib/workspace-view";
 import { writeDeviceSettings } from "@/lib/device-settings";
 import { leaveWelcomeTab } from "@/lib/welcome/welcome-tab";
@@ -44,6 +49,51 @@ function setProject(patch: { planMode?: boolean; poolMode?: boolean }) {
 function renderColumns() {
   return render(<ColumnWorkspace workspace={readWorkspaceViewSnapshot()} onLoadDatasetVersion={() => {}} />);
 }
+
+describe("首次打开设计后的自动保存", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    useDesignStore.setState(useDesignStore.getInitialState(), true);
+    useFactoryStore.setState(useFactoryStore.getInitialState(), true);
+    useCommunityAuthStore.setState(useCommunityAuthStore.getInitialState(), true);
+  });
+
+  it.each(["先渲染画布", "先结束加载"])("%s时不写回旧版设计，首次编辑后保存", async (order) => {
+    vi.useFakeTimers();
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ schemaVersion: 1, versions: [] }));
+    useCommunityAuthStore.setState({ hasHydrated: true });
+    const design = createDesign(createEmptyProject(), "柴油线");
+    vi.spyOn(storage, "listDesignSummaries").mockResolvedValue([toDesignSummary(design)]);
+    vi.spyOn(storage, "readDesign").mockResolvedValue(design);
+    const write = vi.spyOn(storage, "writeDesignIfUnchanged").mockResolvedValue("written");
+
+    // 分开触发加载完成回调与真实设计上屏，让 React 分别按两种顺序处理它们。
+    const ready = Promise.withResolvers<void>();
+    const { hydrate } = useDesignStore.getInitialState();
+    useDesignStore.setState({ hydrate: () => ready.promise });
+    render(<FactoryPlannerApp />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    if (order === "先结束加载") await act(async () => { ready.resolve(); });
+    await act(hydrate);
+    if (order === "先渲染画布") await act(async () => { ready.resolve(); });
+    expect(useFactoryStore.getState().project.planMode).toBe(true);
+    await act(async () => { await vi.runAllTimersAsync(); });
+    expect(write).not.toHaveBeenCalled();
+
+    act(() => addBoxAt({ x: 240, y: 200 }));
+    await act(async () => { await vi.runAllTimersAsync(); });
+    expect(write).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        id: design.id,
+        project: expect.objectContaining({ annotations: [expect.objectContaining({ kind: "box" })] }),
+      }),
+      design.updatedAt,
+    );
+  });
+});
 
 /** Children of the grid in document order, by test id. */
 function order(container: HTMLElement): string[] {
