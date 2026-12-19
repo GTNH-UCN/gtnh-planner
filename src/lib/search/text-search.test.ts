@@ -178,6 +178,11 @@ describe("asking three times", () => {
 describe("trigram narrowing", () => {
   const index = buildTextSearchIndex(["hydrogen sulfide", "oak log", "steel ingot"], [0, 1, 2]);
 
+  it("同一条目中的重复三元组只收录一次，保留条目原始编号和输入顺序", () => {
+    const repeated = buildTextSearchIndex(["aaaaaa aaa", "absent", "aaa caaa"], [2, 0]);
+    expect(repeated.trigramToEntries.get("aaa")).toEqual([2, 0]);
+  });
+
   it("keeps substring matches inside a word and refuses to cross words", () => {
     expect(queryTextSearchIndex(index, parseSearchQuery("ulfide"))).toContain(0);
     expect(queryTextSearchIndex(index, parseSearchQuery("nsu"))).not.toContain(0);

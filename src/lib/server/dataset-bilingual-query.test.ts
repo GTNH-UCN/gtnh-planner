@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 import fs from "node:fs/promises";
+import { scheduler } from "node:timers/promises";
 
 const files = vi.hoisted(() => new Map<string, string | Buffer>());
 vi.mock("node:fs/promises", () => ({ default: {
@@ -13,7 +14,7 @@ vi.mock("node:fs/promises", () => ({ default: {
   }),
 } }));
 
-import { getDatasetCatalog, getDatasetRecipe, queryDatasetRecipes, queryDatasetResources } from "./dataset-query";
+import { getDatasetCatalog, getDatasetRecipe, prewarmDatasetVersion, queryDatasetRecipes, queryDatasetResources } from "./dataset-query";
 
 const resource = {
   kind: "item", id: "test:plate", displayName: "钢板", recipeCount: 1,
@@ -31,9 +32,9 @@ const recipe = {
 beforeAll(() => {
   const put = (name: string, value: unknown) => files.set(name, gzipSync(JSON.stringify(value)));
   files.set("datasets.manifest.json", JSON.stringify({ schemaVersion: 1,
-    versions: ["lookup", "summary"].map((id) => ({ id,
+    versions: ["lookup", "summary", "batched"].map((id) => ({ id,
       resourceIndexPath: `/${id}-resources.gz`, recipeIndexPath: `/${id}-recipes.gz`,
-      ...(id === "lookup" ? { recipeLookupIndexPath: "/lookup-index.gz" } : {}),
+      ...(id !== "summary" ? { recipeLookupIndexPath: `/${id}-index.gz` } : {}),
     })),
   }));
   const shards = [{ id: "0", path: "/shard.gz", start: 0, end: 1 }];
@@ -48,6 +49,32 @@ beforeAll(() => {
     entries: [[`recipes:item:${resource.id}`, [[0, [0]]]]],
   });
   put("shard.gz", { recipes: [recipe] });
+
+  const texts = [...Array<string>(1024).fill("Iron Ingot"), "钢板 Steel Plate"];
+  const batch = { recipeCount: texts.length, recipeMaps: [recipe.recipeMap],
+    shards: [{ id: "last", path: "/shard.gz", start: texts.length - 1, end: texts.length }] };
+  put("batched-resources.gz", { ...batch, resources: [resource], resourceIndex: [resource] });
+  put("batched-index.gz", { ...batch, searchText: texts, tierIndexes: texts.map(() => 1),
+    entries: [[`recipes:item:${resource.id}`, [[0, [texts.length - 1]]]]] });
+});
+
+it("配方预热分批交还事件循环，并发查词能命中最后一批且热查不重建", async () => {
+  const pauses = vi.spyOn(scheduler, "yield");
+  const search = (query: string) => queryDatasetRecipes("batched", {
+    query, mode: "recipes", maxTier: "all", offset: 0, limit: 10,
+  });
+  try {
+    const [, chinese, pinyin] = await Promise.all([
+      prewarmDatasetVersion("batched"), search("钢板"), search("gangban"),
+    ]);
+    for (const result of [chinese, pinyin]) expect(result.recipes.map((row) => row.id)).toEqual([recipe.id]);
+    expect(pauses).toHaveBeenCalled();
+    pauses.mockClear();
+    expect((await search("steel plate")).recipes).toHaveLength(1);
+    expect(pauses).not.toHaveBeenCalled();
+  } finally {
+    pauses.mockRestore();
+  }
 });
 
 it("独立模块实例共享数据缓存，启动预热与 API 不重复载入整套数据", async () => {

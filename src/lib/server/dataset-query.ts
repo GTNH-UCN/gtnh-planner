@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { scheduler } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import type {
@@ -46,17 +47,14 @@ import {
 import {
   buildSearchVocabulary,
   buildNameSearchFields,
-  createSearchFieldInterner,
-  searchEntryTokens,
   searchVocabularyNames,
   buildTextSearchIndex,
-  buildTokenSearchIndex,
+  createTextSearchIndexBuilder,
   matchSearchEntry,
   matchSearchTokens,
   parseSearchQuery,
   queryTextSearchIndex,
   resolveSearchPhases,
-  splitSearchTokens,
   type SearchEntryFields,
   type SearchPhase,
   type SearchQuery,
@@ -95,7 +93,7 @@ interface LoadedRecipeIndex {
   recipeIconScores?: number[];
   shards: RecipeIndexShard[];
   indexes?: QueryIndexes;
-  resourceIndexes?: ResourceQueryIndexes;
+  resourceIndexes?: Promise<ResourceQueryIndexes>;
   resourcesByKey?: Map<string, DatasetResource | DatasetResourceIndexEntry>;
   choiceAlternativesByKey?: Map<string, ResourceAlternative[]>;
   recipeMapIconCandidates?: RecipeMapIconCandidate[];
@@ -148,7 +146,7 @@ interface LoadedRecipeLookupIndex {
   tierIndexes: number[];
   iconScores: number[];
   searchText: string[];
-  searchIndex?: TextSearchIndex;
+  searchIndex?: Promise<TextSearchIndex>;
   entries: Map<string, Map<number, number[]>>;
 }
 
@@ -216,8 +214,8 @@ interface DatasetQueryCache {
 
 // Next 将 instrumentation 与 API 编译成独立模块，模块内缓存会重复常驻整套索引。
 // 缓存归属同一服务进程；改变缓存结构时更新键版本，避免开发热重载复用旧结构。
-const cacheHost = globalThis as typeof globalThis & { __gtnhDatasetQueryCachesV1?: Map<string, DatasetQueryCache> };
-const rootCaches = cacheHost.__gtnhDatasetQueryCachesV1 ??= new Map<string, DatasetQueryCache>();
+const cacheHost = globalThis as typeof globalThis & { __gtnhDatasetQueryCachesV2?: Map<string, DatasetQueryCache> };
+const rootCaches = cacheHost.__gtnhDatasetQueryCachesV2 ??= new Map<string, DatasetQueryCache>();
 const datasetCache: DatasetQueryCache = rootCaches.get(datasetRoot) ?? {
   loadedCatalogs: new Map(),
   pendingCatalogLoads: new Map(),
@@ -236,6 +234,8 @@ const { loadedCatalogs, pendingCatalogLoads, pendingRecipeIndexLoads, loadedReci
 const gunzipAsync = promisify(gunzip);
 const maxLoadedShardCount = positiveIntEnv("GTNH_MAX_LOADED_RECIPE_SHARDS", 8);
 const maxHydratedRecipeSummaryCount = positiveIntEnv("GTNH_MAX_HYDRATED_RECIPE_SUMMARIES", 8000);
+// 全量双语索引耗时数十秒。批次之间让首页、图标和其他查询继续响应。
+const SEARCH_INDEX_BATCH_SIZE = 256;
 
 export async function getDatasetCatalog(versionId: string) {
   const catalog = await loadCatalog(versionId);
@@ -702,7 +702,7 @@ async function searchDatasetResources(
   catalog: LoadedRecipeIndex,
   request: Parameters<typeof queryDatasetResources>[1],
 ) {
-  const indexes = ensureResourceIndexes(catalog);
+  const indexes = await ensureResourceIndexes(catalog);
   const sourceKeys = request.source
     ? await getPassiveSourceResourceKeys(catalog, request.source)
     : undefined;
@@ -942,9 +942,9 @@ export async function queryDatasetRecipes(versionId: string, request: DatasetRec
       return !summary || recipeIsOnlyMatch(summary, clauses, request);
     });
   }
-  const resolved = resolveRecipeSearch(
+  const resolved = await resolveRecipeSearch(
     request.query,
-    () => ensureResourceIndexes(recipeCatalog).vocabulary,
+    recipeCatalog,
     (query, options) => scoreRecipeCandidates(indexes.searchIndex, candidates, query, options),
   );
   const searchScores = resolved.searchScores;
@@ -1149,21 +1149,22 @@ async function applyFocusScores(
  * no scoring runs at all and `searchScores` stays undefined: every recipe in
  * scope is in.
  */
-function resolveRecipeSearch(
+async function resolveRecipeSearch(
   rawQuery: string,
-  getVocabulary: () => SearchVocabulary | undefined,
+  catalog: LoadedRecipeIndex,
   run: (query: SearchQuery, options: { partial?: boolean }) => RankedRecipe[],
-): {
+): Promise<{
   query: SearchQuery;
   phase: SearchPhase;
   searchScores: Map<number, number> | undefined;
-} {
+}> {
   const parsed = parseSearchQuery(rawQuery);
   if (parsed.terms.length === 0) {
     return { query: parsed, phase: "exact", searchScores: undefined };
   }
 
-  const resolved = resolveSearchPhases(parsed, getVocabulary(), run);
+  const { vocabulary } = await ensureResourceIndexes(catalog);
+  const resolved = resolveSearchPhases(parsed, vocabulary, run);
   return {
     query: resolved.query,
     phase: resolved.phase,
@@ -1281,9 +1282,9 @@ async function queryDatasetRecipesFromLookup(
   if (scopedByMap && hasOnlySide(clauses, request)) {
     scopedByMap = await filterOnlyRecipesByMap(catalog, scopedByMap, clauses, request);
   }
-  const resolved = resolveRecipeSearch(
+  const resolved = await resolveRecipeSearch(
     request.query,
-    () => ensureResourceIndexes(catalog).vocabulary,
+    catalog,
     (query, options) => {
       if (!search) {
         return [];
@@ -1648,8 +1649,9 @@ async function getRecipeSearchIndex(
   catalog: LoadedRecipeIndex,
   lookup: LoadedRecipeLookupIndex,
 ): Promise<{ index: TextSearchIndex; entryCount: number }> {
-  if (lookup.searchText.length) {
-    return { index: ensureLookupSearchIndex(lookup), entryCount: lookup.recipeCount };
+  const searchIndex = ensureLookupSearchIndex(lookup);
+  if (searchIndex) {
+    return { index: await searchIndex, entryCount: lookup.recipeCount };
   }
 
   const recipeCatalog = catalog.recipes ? catalog : await loadRecipeIndex(catalog.version.id);
@@ -1716,11 +1718,11 @@ async function prewarmDatasetVersionOnce(
 ): Promise<void> {
   const catalog = await loadCatalog(versionId);
   getCatalogResourcesByKey(catalog);
-  ensureResourceIndexes(catalog);
+  await ensureResourceIndexes(catalog);
 
   if (catalog.version.recipeLookupIndexPath) {
     const lookup = await loadRecipeLookupIndex(catalog.version);
-    ensureLookupSearchIndex(lookup);
+    await ensureLookupSearchIndex(lookup);
   } else {
     const recipeCatalog = await loadRecipeIndex(versionId);
     ensureIndexes(recipeCatalog);
@@ -2206,12 +2208,26 @@ async function getPassiveSourceResourceKeys(
   return keys;
 }
 
-function ensureLookupSearchIndex(lookup: LoadedRecipeLookupIndex): TextSearchIndex {
-  lookup.searchIndex ??= buildTextSearchIndex(
-    lookup.searchText,
-    lookup.searchText.map((_, index) => index),
-  );
+function ensureLookupSearchIndex(lookup: LoadedRecipeLookupIndex) {
+  if (lookup.searchIndex) return lookup.searchIndex;
+  if (!lookup.searchText.length) return undefined;
+  // 预热和并发查词共用同一份构建结果，查词不能读取尚未完成的索引。
+  lookup.searchIndex = buildLookupSearchIndex(lookup).catch((error) => {
+    lookup.searchIndex = undefined;
+    throw error;
+  });
   return lookup.searchIndex;
+}
+
+async function buildLookupSearchIndex(lookup: LoadedRecipeLookupIndex): Promise<TextSearchIndex> {
+  const builder = createTextSearchIndexBuilder();
+  for (let i = 0; i < lookup.searchText.length; i++) {
+    if (i > 0 && i % SEARCH_INDEX_BATCH_SIZE === 0) await scheduler.yield();
+    builder.add(i, lookup.searchText[i] ?? "");
+  }
+  // 后续检索只用分词结果，释放配方原文。旧版无文本的目录仍按摘要检索。
+  lookup.searchText = [];
+  return builder.index;
 }
 
 async function getRecipeSummariesByIndexMap(
@@ -2825,20 +2841,16 @@ function ensureIndexes(catalog: LoadedRecipeIndex): QueryIndexes {
   return catalog.indexes;
 }
 
-function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes {
-  if (catalog.resourceIndexes) {
-    return catalog.resourceIndexes;
-  }
+function ensureResourceIndexes(catalog: LoadedRecipeIndex): Promise<ResourceQueryIndexes> {
+  return catalog.resourceIndexes ??= buildResourceIndexes(catalog).catch((error) => {
+    catalog.resourceIndexes = undefined;
+    throw error;
+  });
+}
 
-  const fields: SearchEntryFields[] = [];
-  const tokensByEntry: string[][] = [];
-  const internFields = createSearchFieldInterner();
+async function buildResourceIndexes(catalog: LoadedRecipeIndex): Promise<ResourceQueryIndexes> {
   const sortedResourceIndexes = catalog.resourceIndex
-    .map((resource, index) => {
-      fields[index] = internFields(resourceSearchFields(resource));
-      tokensByEntry[index] = searchEntryTokens(fields[index]);
-      return index;
-    })
+    .map((_, index) => index)
     .filter((index) => {
       const resource = catalog.resourceIndex[index];
       return Boolean(resource && !isVirtualChoiceResource(resource));
@@ -2852,10 +2864,15 @@ function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes
       );
     });
 
-  const resourceIndexes: ResourceQueryIndexes = {
+  const builder = createTextSearchIndexBuilder();
+  for (const [position, index] of sortedResourceIndexes.entries()) {
+    if (position > 0 && position % SEARCH_INDEX_BATCH_SIZE === 0) await scheduler.yield();
+    builder.add(index, buildNameSearchFields(catalog.resourceIndex[index]));
+  }
+  return {
     sortedResourceIndexes,
-    fields,
-    searchIndex: buildTokenSearchIndex(tokensByEntry, sortedResourceIndexes),
+    fields: builder.index.fieldsByEntry,
+    searchIndex: builder.index,
     // Ore dictionary entries are named "Ore Dictionary: plateSteel", which is not
     // a phrase anyone types, so only real names teach the corrector words.
     vocabulary: buildSearchVocabulary(
@@ -2865,12 +2882,6 @@ function ensureResourceIndexes(catalog: LoadedRecipeIndex): ResourceQueryIndexes
         .flatMap(searchVocabularyNames),
     ),
   };
-  catalog.resourceIndexes = resourceIndexes;
-  return resourceIndexes;
-}
-
-function resourceSearchFields(resource: DatasetResourceIndexEntry): SearchEntryFields {
-  return buildNameSearchFields(resource);
 }
 
 function addRecipeIndex(index: Map<string, number[]>, key: string, recipeIndex: number) {

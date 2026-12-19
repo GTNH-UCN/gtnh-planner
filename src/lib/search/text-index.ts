@@ -60,19 +60,31 @@ const MAX_LENGTH_BUCKET_CORRECTION_LENGTH = 12;
 /** Fewer hits than this and the strict reading of the query has not answered. */
 const MIN_CONFIDENT_MATCHES = 3;
 
+/** 分批建立物品或配方索引时，各批次共用词表，条目编号保持与原始数据一致。 */
+export function createTextSearchIndexBuilder() {
+  const fieldsByEntry: SearchEntryFields[] = [];
+  const tokensByEntry: string[][] = [];
+  const index = { fieldsByEntry, tokensByEntry, trigramToEntries: new Map<string, number[]>() };
+  const internFields = createSearchFieldInterner();
+  function add(entryIndex: number, entry: string | SearchEntryFields) {
+    fieldsByEntry[entryIndex] = internFields(typeof entry === "string"
+      ? { name: [...new Set(splitSearchTokens(entry))], ...pronunciationTokens([entry]) }
+      : entry);
+    tokensByEntry[entryIndex] = searchEntryTokens(fieldsByEntry[entryIndex]);
+    indexEntryTrigrams(index, entryIndex);
+  }
+  return { index, add };
+}
+
 export function buildTextSearchIndex(
   searchText: string[],
   entryIndexes: number[],
 ): TextSearchIndex {
-  const tokensByEntry: string[][] = [];
-  const fieldsByEntry: SearchEntryFields[] = [];
-  const internFields = createSearchFieldInterner();
+  const builder = createTextSearchIndexBuilder();
   for (const entryIndex of entryIndexes) {
-    const text = searchText[entryIndex] ?? "";
-    fieldsByEntry[entryIndex] = internFields({ name: [...new Set(splitSearchTokens(text))], ...pronunciationTokens([text]) });
-    tokensByEntry[entryIndex] = searchEntryTokens(fieldsByEntry[entryIndex]);
+    builder.add(entryIndex, searchText[entryIndex] ?? "");
   }
-  return { ...buildTokenSearchIndex(tokensByEntry, entryIndexes), fieldsByEntry };
+  return builder.index;
 }
 
 /** The same index over entries already split into words. */
@@ -80,28 +92,23 @@ export function buildTokenSearchIndex(
   tokensByEntry: string[][],
   entryIndexes: number[],
 ): TextSearchIndex {
-  const trigramToEntries = new Map<string, number[]>();
-
+  const index = { tokensByEntry, trigramToEntries: new Map<string, number[]>() };
   for (const entryIndex of entryIndexes) {
-    const tokens = tokensByEntry[entryIndex] ?? [];
-    const entryTrigrams = new Set<string>();
-    for (const token of tokens) {
-      for (const trigram of getTokenTrigrams(token)) {
-        entryTrigrams.add(trigram);
-      }
-    }
+    indexEntryTrigrams(index, entryIndex);
+  }
+  return index;
+}
 
-    for (const trigram of entryTrigrams) {
-      const existing = trigramToEntries.get(trigram);
-      if (existing) {
-        existing.push(entryIndex);
-      } else {
-        trigramToEntries.set(trigram, [entryIndex]);
-      }
+function indexEntryTrigrams(index: TextSearchIndex, entryIndex: number) {
+  // 同一条目的所有词连续处理，尾项即可去重，无需为每个词和每条配方建立临时集合。
+  for (const token of index.tokensByEntry[entryIndex] ?? []) {
+    for (let i = 0; i <= token.length - 3; i++) {
+      const trigram = token.slice(i, i + 3);
+      const entries = index.trigramToEntries.get(trigram);
+      if (!entries) index.trigramToEntries.set(trigram, [entryIndex]);
+      else if (entries[entries.length - 1] !== entryIndex) entries.push(entryIndex);
     }
   }
-
-  return { tokensByEntry, trigramToEntries };
 }
 
 /**
