@@ -126,7 +126,12 @@ export function solveBooks(project: FactoryProject): ThroughputResult {
     return cached;
   }
 
-  scheduleSolve({ key, project });
+  const immediate = scheduleSolve({ key, project });
+  if (immediate) {
+    // 发送同步失败时调用者仍在写入 store，直接返回结果，避免再覆盖成等待状态。
+    lastBooks = immediate;
+    return immediate;
+  }
   // The previous books stand in while the worker runs. After a tab switch
   // they belong to another plan, whose node ids simply miss - the board reads
   // that as empty books until the real ones land, which is the honest state.
@@ -151,7 +156,7 @@ function workerAvailable(): boolean {
   return !workerBroken && typeof Worker !== "undefined";
 }
 
-function scheduleSolve(request: SolveRequest) {
+function scheduleSolve(request: SolveRequest): ThroughputResult | undefined {
   if (inFlight) {
     // Only the newest waiting plan matters; intermediates were superseded.
     queued = request;
@@ -164,7 +169,7 @@ function scheduleSolve(request: SolveRequest) {
     console.error("solve worker failed to start; solving on the main thread", error);
     workerBroken = true;
     inFlight = undefined;
-    deliver(request.key, calculateThroughput(request.project));
+    return calculateThroughput(request.project);
   }
 }
 
@@ -199,7 +204,8 @@ function getWorker(): Worker {
             sink?.(cached);
           }
         } else {
-          scheduleSolve(next);
+          const immediate = scheduleSolve(next);
+          if (immediate) deliver(next.key, immediate);
         }
       }
     };
