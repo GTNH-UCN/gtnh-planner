@@ -82,6 +82,18 @@ export interface DesignRecord extends DesignSummary {
 export const UNTITLED_DESIGN_NAME = "Untitled design";
 export const UNTITLED_FOLDER_NAME = "New folder";
 
+/** 默认名随创建时的语言保存，切换语言后仍按同一规则识别空白设计。 */
+export function isBlankDesign({ name, project }: Pick<DesignRecord, "name" | "project">): boolean {
+  return (
+    (name === UNTITLED_DESIGN_NAME || name === "未命名设计") &&
+    project.nodes.length === 0 &&
+    (project.storages?.length ?? 0) === 0 &&
+    (project.annotations?.length ?? 0) === 0 &&
+    (project.pockets?.length ?? 0) === 0 &&
+    (project.tasks?.length ?? 0) === 0
+  );
+}
+
 export function createDesignId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();

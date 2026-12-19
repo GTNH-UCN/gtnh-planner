@@ -9,6 +9,7 @@ import {
   createDesign as createDesignRecord,
   createFolder as createFolderRecord,
   duplicateDesign as duplicateDesignRecord,
+  isBlankDesign,
   makeUniqueDesignName,
   normalizeDesignName,
   normalizeFolderName,
@@ -417,19 +418,6 @@ function withStats(record: DesignRecord): DesignRecord {
   // Both callers write the ACTIVE design, whose books are the canvas's.
   const { lastResult } = useFactoryStore.getState();
   return { ...record, stats: computeDesignStats(record.project, lastResult ?? undefined) };
-}
-
-/** Still called Untitled, and nothing has been put on its board. */
-function isBlankDesign(record: DesignRecord): boolean {
-  const { project } = record;
-  return (
-    (record.name === UNTITLED_DESIGN_NAME || record.name === "未命名设计") &&
-    project.nodes.length === 0 &&
-    (project.storages?.length ?? 0) === 0 &&
-    (project.annotations?.length ?? 0) === 0 &&
-    (project.pockets?.length ?? 0) === 0 &&
-    (project.tasks?.length ?? 0) === 0
-  );
 }
 
 async function listLibrary(): Promise<Pick<DesignStore, "designs" | "folders">> {
