@@ -73,7 +73,8 @@ export async function readDesign(id: string): Promise<DesignRecord | undefined> 
       return undefined;
     }
 
-    return { ...summary, project: plan.project };
+    // 本地改名和账号同步都可能只更新摘要。打开或导出设计时沿用摘要名称，无需改写正文。
+    return { ...summary, project: { ...plan.project, name: summary.name } };
   } finally {
     db.close();
   }
