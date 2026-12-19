@@ -140,12 +140,14 @@ export function getPowerMachineIcon(sourceId: string): PowerMachineIcon | undefi
 /** 电力表自带旧版渲染图。按资源身份映射到当前数据集，保留图纸和工作簿的原始路径。 */
 export function powerIconPathsBySource(
   resources: ReadonlyMap<string, { iconPath?: string }>,
-): Record<string, string> {
-  const paths: Record<string, string> = {};
+): Record<string, string | null> {
+  const paths: Record<string, string | null> = {};
   for (const entry of [...Object.values(machineIcons), ...Object.values(resourceMap)]) {
     const kind = "kind" in entry ? entry.kind : "item";
-    const current = resources.get(`${kind}:${entry.id}`)?.iconPath;
-    if (entry.iconPath && current) paths[entry.iconPath] = current;
+    const current = resources.get(`${kind}:${entry.id}`);
+    if (!entry.iconPath || !current) continue;
+    if (current.iconPath) paths[entry.iconPath] = current.iconPath;
+    else if (kind === "fluid") paths[entry.iconPath] = null;
   }
   return paths;
 }

@@ -42,7 +42,7 @@ type Snapshot = { phase: Phase; revision: string; epoch: number };
 const initial: Snapshot = { phase: "checking", revision: "original", epoch: 0 };
 let snapshot = initial;
 let dataset: Pick<DatasetVersion, "id" | "checksumSha256"> | undefined;
-let powerIconPaths: Readonly<Record<string, string>> | undefined;
+let powerIconPaths: Readonly<Record<string, string | null>> | undefined;
 let activeManifest: Manifest | undefined;
 let forward: ReadonlyMap<string, string> | undefined;
 let activeLoad: Promise<void> | undefined;
@@ -335,6 +335,7 @@ export function useTextureIconPath(
     () => Boolean(target && images.get(target)?.ready),
     () => false,
   );
+  if (identity?.kind === "fluid" && path && powerIconPaths?.[path] === null) return undefined;
   return ready ? target : canonical && textureUrl(canonical);
 }
 

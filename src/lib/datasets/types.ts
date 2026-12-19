@@ -97,7 +97,8 @@ export interface RecipeDataset {
   recipeMaps: string[];
   recipeMapIcons?: RecipeMapIconEntry[];
   machineHandlerIcons?: MachineHandlerIconEntry[];
-  powerIconPaths?: Record<string, string>;
+  /** null 表示已匹配到无图流体，用颜色显示。未匹配到的路径仍沿用原图。 */
+  powerIconPaths?: Record<string, string | null>;
   generatedAt: string;
 }
 

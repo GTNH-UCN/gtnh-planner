@@ -20,6 +20,7 @@ test.each(["", "/planner"])("独立部署与子路径下的链接、数据及图
   const { initRecipeDatasetVersion } = await import("./datasets/browser-loader");
   await initRecipeDatasetVersion("", { id: "local-2.9.2" } as import("./datasets/types").DatasetVersion);
   expect(new URL(request.mock.calls[0][0]).pathname).toBe(`${base}/api/datasets/local-2.9.2/catalog`);
+  expect(new URL(request.mock.calls[0][0]).searchParams.get("catalogVersion")).toBe("3");
 
   const { textureUrl } = await import("./base-path");
   expect(textureUrl("/datasets/gtnh/ore.png")).toBe(`${base}/datasets/gtnh/ore.png`);

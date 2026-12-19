@@ -18,6 +18,7 @@ import { getPowerMachineIcon, resolvePowerResource } from "@/lib/power/planner-d
 it("电力表的旧机器和燃料图标按类型与 ID 对应到当前版本，名称相似不能代替身份", async () => {
   const turbine = getPowerMachineIcon("steam-turbine")!;
   const steam = resolvePowerResource("Steam")!;
+  const oil = resolvePowerResource("Heavy Oil")!;
   const gas = getPowerMachineIcon("gas-turbine")!;
   files.set("datasets.manifest.json", JSON.stringify({ schemaVersion: 1, versions: [{
     id: "power-faces", resourceIndexPath: "/power-resources.gz", publishedAt: "test", gtnhVersion: "test",
@@ -26,6 +27,7 @@ it("电力表的旧机器和燃料图标按类型与 ID 对应到当前版本，
     resources: [
       { kind: "item", id: turbine.id, displayName: "基础蒸汽轮机", iconPath: "/turbine.png" },
       { kind: "fluid", id: steam.id, displayName: "蒸汽", iconPath: "/steam.png" },
+      { kind: "fluid", id: oil.id, displayName: "重油" },
       { kind: "item", id: steam.id, displayName: "其他物品", iconPath: "/other.png" },
       { kind: "item", id: "other", displayName: gas.displayName, iconPath: "/wrong.png" },
     ],
@@ -35,6 +37,7 @@ it("电力表的旧机器和燃料图标按类型与 ID 对应到当前版本，
   expect(result.powerIconPaths).toEqual({
     [turbine.iconPath!]: "/turbine.png",
     [steam.iconPath!]: "/steam.png",
+    [oil.iconPath!]: null,
   });
 });
 

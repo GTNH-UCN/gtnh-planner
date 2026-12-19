@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourceIcon } from "./ResourceIcon";
+import { setTextureDataset } from "@/lib/textures/texture-pack";
+import { resolvePowerResource } from "@/lib/power/planner-data";
 
 describe("ResourceIcon", () => {
   afterEach(() => {
@@ -32,6 +34,29 @@ describe("ResourceIcon", () => {
     it("draws something for a fluid with no icon at all", () => {
       renderFluid("ic2distilledwater", "Distilled Water");
       expect(screen.getByRole("img", { name: "Distilled Water" })).toBeDefined();
+    });
+
+    it("配方查询中的旧燃料在当前目录明确无图时显示流体色块，未知路径仍保留", () => {
+      const oil = resolvePowerResource("Heavy Oil")!;
+      const unknown = resolvePowerResource("Molten Iodine")!;
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+      try {
+        setTextureDataset({ id: "local-2.9.2" }, { [oil.iconPath!]: null });
+        render(
+          <>
+            <ResourceIcon resource={{ ...oil, amount: 1 }} tooltip={false} />
+            <ResourceIcon resource={{ ...unknown, amount: 1 }} tooltip={false} />
+          </>,
+        );
+        const fallback = screen.getByRole("img", { name: oil.displayName });
+        expect(fallback.tagName).toBe("SPAN");
+        expect(fallback.firstElementChild?.getAttribute("style")).toContain("background-color");
+        expect(screen.getByAltText(unknown.displayName).getAttribute("src")).toBe(unknown.iconPath);
+      } finally {
+        cleanup();
+        setTextureDataset(undefined);
+        vi.unstubAllGlobals();
+      }
     });
 
     it("prefers the dataset colour when one exists", () => {
