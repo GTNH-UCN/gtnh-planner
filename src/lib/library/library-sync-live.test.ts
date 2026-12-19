@@ -19,11 +19,14 @@ vi.mock("@/lib/designs/design-storage", () => ({
   ),
   listDesignFolders: vi.fn(async () => []),
   readDesign: vi.fn(async (id: string) => storage.records.get(id)),
-  readDesignSummary: vi.fn(async (id: string) => storage.records.get(id)),
   writeDesign: vi.fn(async (record: DesignRecord) => {
     storage.records.set(record.id, record);
   }),
-  writeDesignIfUnchanged: vi.fn(async () => "written"),
+  writeDesignIfUnchanged: vi.fn(async (record: DesignRecord, expected?: string) => {
+    if (expected !== undefined && storage.records.get(record.id)?.updatedAt !== expected) return "conflict";
+    storage.records.set(record.id, record);
+    return "written";
+  }),
   writeDesignSummary: vi.fn(async (summary: DesignSummary) => {
     const record = storage.records.get(summary.id);
     if (record) {
@@ -73,11 +76,13 @@ vi.mock("./client", () => ({
 }));
 
 import { createEmptyProject } from "@/examples";
+import { deleteDesign, listDesignSummaries, readDesign, writeDesign, writeDesignIfUnchanged } from "@/lib/designs/design-storage";
 import { forgetDetachedBase, keepDetachedBase, readDetachedBase } from "@/lib/live/live-pending-store";
 import { liveShape } from "@/lib/live/live-shape";
 import type { FactoryAnnotation, FactoryProject } from "@/lib/model/types";
 import { useCommunityAuthStore } from "@/store/community-auth-store";
 import { useDesignStore } from "@/store/design-store";
+import { useFactoryStore } from "@/store/factory-store";
 import { setLiveDesignId } from "@/store/live-edit-gate";
 import { useCloudLibraryStore } from "./cloud-library";
 import { fetchRemoteDesignPlan } from "./client";
@@ -97,13 +102,149 @@ function record(id: string, extra: Partial<DesignRecord> = {}): DesignRecord {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   storage.records.clear();
   remote.pushes = [];
   remote.liveIds.clear();
   remote.library = { designs: [], folders: [], shared: [] };
   setLiveDesignId(undefined);
-  useDesignStore.setState({ designs: [], activeDesignId: undefined });
+  useDesignStore.setState({ designs: [], activeDesignId: undefined, isHydrated: false, tabConflict: undefined });
   useCommunityAuthStore.setState({ user: { username: "ann" }, hasHydrated: true });
+});
+
+describe("账号同步删除正在编辑的设计", () => {
+  const id = "editor-1";
+
+  async function openDeleted(extra: Partial<DesignRecord> = {}) {
+    const original = record(id, { remoteUpdatedAt: "2026-10-02T00:00:00.000Z", ...extra });
+    storage.records.set(id, original);
+    const deletedAt = "2026-10-03T00:00:00.000Z";
+    remote.library.designs = [{ id, updatedAt: deletedAt, deletedAt }];
+    await useDesignStore.getState().hydrate();
+    expect(useDesignStore.getState().activeDesignId).toBe(id);
+  }
+
+  it("自动保存前保留独立冲突副本，延迟到达的旧保存不会复活原件", async () => {
+    await openDeleted();
+    useFactoryStore.getState().setProjectCommunityLink("post-1");
+    useFactoryStore.getState().setProjectIdentity({ description: "等候自动保存" });
+    const draft = useFactoryStore.getState().project;
+    await syncLibraryNow();
+    await useDesignStore.getState().saveActiveProject(id, draft);
+
+    expect(useLibrarySyncStore.getState().state).toBe("idle");
+    expect(storage.records.has(id)).toBe(false);
+    expect(storage.records.size).toBe(1);
+    const [copy] = [...storage.records.values()];
+    expect(copy.name).toBe("Design editor-1 (conflict copy)");
+    expect(copy.remoteUpdatedAt).toBeUndefined();
+    expect(copy.project.metadata?.communityPlanId).toBeUndefined();
+    expect(copy.project.description).toBe("等候自动保存");
+    expect(useFactoryStore.getState().project.description).toBe("等候自动保存");
+    expect(useDesignStore.getState().activeDesignId).toBe(copy.id);
+    expect(useDesignStore.getState().tabConflict?.copyName).toBe(copy.name);
+    await syncLibraryNow();
+    expect(remote.pushes.map((push) => push.id)).toEqual([copy.id]);
+  });
+
+  it.each(["未修改", "主动删除", "撤销共享", "实时协作"])("%s时不生成冲突副本", async (reason) => {
+    await openDeleted(reason === "撤销共享"
+      ? { cloud: { ownerId: OWNER, ownerName: "carol", designId: "other" } }
+      : {});
+    if (reason === "实时协作") setLiveDesignId(id);
+    if (reason !== "未修改") useFactoryStore.getState().setProjectIdentity({ description: "旧画布" });
+    if (reason === "主动删除") await useDesignStore.getState().removeDesign(id);
+    else await syncLibraryNow();
+    expect(storage.records.has(id)).toBe(false);
+    expect(storage.records.size).toBe(1);
+    expect(useDesignStore.getState().tabConflict).toBeUndefined();
+    expect(useFactoryStore.getState().project.description).toBeUndefined();
+    expect(remote.pushes).toEqual([]);
+  });
+
+  it("写副本失败时保留原件和画布并报告同步失败，重试成功后再删除", async () => {
+    await openDeleted();
+    useFactoryStore.getState().setProjectIdentity({ description: "保留" });
+    vi.mocked(writeDesign).mockRejectedValueOnce(new Error("空间不足"));
+    await syncLibraryNow();
+    expect(useLibrarySyncStore.getState()).toMatchObject({ state: "error", message: "空间不足" });
+    expect(storage.records.has(id)).toBe(true);
+    expect(useDesignStore.getState().activeDesignId).toBe(id);
+    expect(useFactoryStore.getState().project.description).toBe("保留");
+    expect(useDesignStore.getState().tabConflict).toBeUndefined();
+
+    await syncLibraryNow();
+    expect(useLibrarySyncStore.getState().state).toBe("idle");
+    expect(storage.records.has(id)).toBe(false);
+    expect([...storage.records.values()][0].project.description).toBe("保留");
+  });
+
+  it("删除与尚未写完的自动保存相遇时只留下一个副本", async () => {
+    await openDeleted();
+    useFactoryStore.getState().setProjectIdentity({ description: "写入中" });
+    const pending = Promise.withResolvers<void>();
+    vi.mocked(writeDesignIfUnchanged).mockImplementationOnce(async (design) => {
+      await pending.promise;
+      storage.records.set(design.id, design);
+      return "written";
+    });
+    const save = useDesignStore.getState().saveActiveProject(id, useFactoryStore.getState().project);
+    const sync = syncLibraryNow();
+    await vi.waitFor(() => expect(vi.mocked(listDesignSummaries).mock.calls.length).toBeGreaterThan(1));
+    pending.resolve();
+    await Promise.all([save, sync]);
+    expect(storage.records.has(id)).toBe(false);
+    expect(storage.records.size).toBe(1);
+    expect([...storage.records.values()][0].project.description).toBe("写入中");
+    expect(useFactoryStore.getState().project.description).toBe("写入中");
+  });
+
+  it.each(["删除", "读取相邻设计"])("等待%s期间切换到其他设计后，保留玩家的选择", async (phase) => {
+    await openDeleted();
+    storage.records.set("b", record("b"));
+    storage.records.set("c", record("c"));
+    await useDesignStore.getState().refreshLibrary();
+    const pending = Promise.withResolvers<void>();
+    if (phase === "删除") {
+      vi.mocked(deleteDesign).mockImplementationOnce(async (target) => {
+        await pending.promise;
+        storage.records.delete(target);
+      });
+    } else {
+      vi.mocked(readDesign).mockImplementationOnce(async (target) => {
+        await pending.promise;
+        return storage.records.get(target);
+      });
+    }
+    const sync = syncLibraryNow();
+    await vi.waitFor(() => {
+      if (phase === "删除") expect(deleteDesign).toHaveBeenCalledWith(id);
+      else expect(readDesign).toHaveBeenCalledWith("c");
+    });
+    await useDesignStore.getState().switchToDesign("b");
+    pending.resolve();
+    await sync;
+    expect(storage.records.has(id)).toBe(false);
+    expect(useDesignStore.getState().activeDesignId).toBe("b");
+  });
+
+  it("最初没有修改时，等待删除期间输入的内容也保留为副本", async () => {
+    await openDeleted();
+    const pending = Promise.withResolvers<void>();
+    vi.mocked(deleteDesign).mockImplementationOnce(async (target) => {
+      await pending.promise;
+      storage.records.delete(target);
+    });
+    const sync = syncLibraryNow();
+    await vi.waitFor(() => expect(deleteDesign).toHaveBeenCalledWith(id));
+    useFactoryStore.getState().setProjectIdentity({ description: "刚输入" });
+    pending.resolve();
+    await sync;
+    expect(storage.records.has(id)).toBe(false);
+    expect(storage.records.size).toBe(1);
+    expect([...storage.records.values()][0].project.description).toBe("刚输入");
+    expect(useFactoryStore.getState().project.description).toBe("刚输入");
+  });
 });
 
 describe("the account sync beside live plans", () => {

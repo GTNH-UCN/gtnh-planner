@@ -123,8 +123,9 @@ interface DesignStore {
   /**
    * Deletes the design for good. Its post on the network, if any, stays up.
    * `fromSync` means the account already knows: no tombstone is queued.
+   * `preserveEdits` applies only to an account tombstone for our own non-live design.
    */
-  removeDesign: (id: string, options?: { fromSync?: boolean }) => Promise<void>;
+  removeDesign: (id: string, options?: { fromSync?: boolean; preserveEdits?: boolean }) => Promise<void>;
   /** Relists designs and folders from storage (after sync wrote there). */
   refreshLibrary: () => Promise<void>;
   /** Puts the stored plan of the active design back on the canvas (sync pulled it). */
@@ -315,8 +316,8 @@ let persistQueue: Promise<unknown> = Promise.resolve();
  * - "gone": by its turn the canvas had moved to another design (a save ahead
  *   of it kept a conflict copy, say); nothing is written.
  */
-function persistCanvas(summary: DesignSummary, canvas: FactoryProject): Promise<PersistOutcome> {
-  const turn = persistQueue.then(() => persistCanvasNow(summary, canvas));
+function persistCanvas(summary: DesignSummary, canvas: FactoryProject, deleted = false): Promise<PersistOutcome> {
+  const turn = persistQueue.then(() => persistCanvasNow(summary, canvas, deleted));
   persistQueue = turn.catch(() => undefined);
   return turn;
 }
@@ -324,11 +325,11 @@ function persistCanvas(summary: DesignSummary, canvas: FactoryProject): Promise<
 /** The canvas last written as a live design's local copy. */
 let lastLiveCopy: { designId: string; canvas: FactoryProject } | undefined;
 
-async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject): Promise<PersistOutcome> {
+async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject, deleted: boolean): Promise<PersistOutcome> {
   if (liveDesignIdInThisTab() === summary.id && canvasBase?.id === summary.id) {
     return persistLiveCopy(summary, canvas);
   }
-  if (!canvasPlanEdited && !canvasViewEdited) {
+  if (!deleted && !canvasPlanEdited && !canvasViewEdited) {
     return { outcome: "clean" };
   }
   // Never written without the version check: a save for a design the canvas
@@ -341,7 +342,8 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
   const current = useDesignStore.getState().designs.find((design) => design.id === summary.id) ?? summary;
   const project = withCurrentView(canvas);
   const record = withStats(updateDesignProject({ ...current, project }, project));
-  const outcome = await writeDesignIfUnchanged(record, canvasBase.updatedAt);
+  // 账号已删除原件。即使排在前面的本地保存成功，这页尚未同步的内容也只能写到副本。
+  const outcome = deleted ? "conflict" : await writeDesignIfUnchanged(record, canvasBase.updatedAt);
   if (outcome === "written") {
     canvasBase = toDesignSummary(record);
     if (currentProject() === canvas) {
@@ -351,7 +353,7 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
     announceDesignSaved(summary.id, record.updatedAt);
     return { outcome: "written" };
   }
-  if (!canvasPlanEdited) {
+  if (!deleted && !canvasPlanEdited) {
     canvasViewEdited = false;
     return { outcome: "stale" };
   }
@@ -370,6 +372,20 @@ async function persistCanvasNow(summary: DesignSummary, canvas: FactoryProject):
   await writeDesign(copy);
   useDesignStore.setState({ tabConflict: { name: current.name, copyName: copy.name } });
   return { outcome: "copied", copy };
+}
+
+async function saveInPlace(summary: DesignSummary, project: FactoryProject, deleted = false) {
+  const saved = await persistCanvas(summary, project, deleted);
+  if (saved.outcome !== "copied" || useDesignStore.getState().activeDesignId !== summary.id) return;
+  const { copy } = saved;
+  // 保留画布和编辑历史，只切换到副本的身份，避免下次保存把原帖关联写回副本。
+  writeActiveDesignId(copy.id);
+  canvasBase = toDesignSummary(copy);
+  canvasPlanEdited = currentProject() !== project;
+  useDesignStore.setState({ activeDesignId: copy.id });
+  const factory = useFactoryStore.getState();
+  if (factory.project.metadata?.communityPlanId) factory.clearProjectCommunityLink();
+  factory.renameProject(copy.name);
 }
 
 /**
@@ -773,6 +789,9 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     // A shared plan's copy is this device's alone: the account has nothing to delete.
     const sharedCopy = Boolean(designs.find((design) => design.id === id)?.cloud);
 
+    const preserve = options?.preserveEdits && id === activeDesignId && !sharedCopy ? summaryForSave(id) : undefined;
+    // 先确保持久化成功。空间不足时让同步报告失败，原件和画布都留在原处。
+    if (preserve && canvasPlanEdited) await saveInPlace(preserve, currentProject(), true);
     await deleteDesign(id);
     forgetDesignCameras([id]);
     if (!options?.fromSync && !sharedCopy) {
@@ -780,30 +799,30 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       noteLibraryDeletion("design", id);
     }
     let library = await listLibrary();
-
-    if (library.designs.length === 0) {
-      // A library with nothing in it is seeded rather than shown empty: the
-      // canvas has to belong to some record for autosave to have a home.
-      const seeded = createDesignRecord(createNewProject(), tr(UNTITLED_DESIGN_NAME));
-      await writeDesign(seeded);
-      library = { ...library, designs: [seeded] };
-      landOnDesign(set, seeded, library);
-      return;
+    let next: DesignRecord | undefined;
+    if (get().activeDesignId === activeDesignId && !(preserve && canvasPlanEdited)) {
+      if (library.designs.length === 0) {
+        // 设计库删空后仍要给自动保存一个落点。
+        next = createDesignRecord(createNewProject(), tr(UNTITLED_DESIGN_NAME));
+        await writeDesign(next);
+        library = { ...library, designs: [next] };
+      } else if (id === activeDesignId && nextActiveId) {
+        next = await readDesign(nextActiveId);
+      }
     }
 
-    if (id !== activeDesignId) {
+    // 删除和读取下一张图都可能耗时，不能覆盖刚切换的画布或刚开始的编辑。
+    if (get().activeDesignId !== activeDesignId) {
       set(library);
-      return;
-    }
-
-    if (!nextActiveId) {
-      landOnNothing(set, library);
-      return;
-    }
-
-    const next = await readDesign(nextActiveId);
-    if (next) {
+    } else if (preserve && canvasPlanEdited) {
+      await saveInPlace(preserve, currentProject(), true);
+      set(await listLibrary());
+    } else if (next) {
       landOnDesign(set, next, library);
+    } else if (id !== activeDesignId) {
+      set(library);
+    } else if (!nextActiveId) {
+      landOnNothing(set, library);
     } else {
       // Unreadable: listed, never made active over an empty canvas.
       set({ ...library, activeDesignId: undefined });
@@ -979,17 +998,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
     set({ saveState: "saving" });
     try {
-      const result = await persistCanvas(summary, project);
-      if (result.outcome === "copied" && get().activeDesignId === designId) {
-        // 保留画布和编辑历史，只切换到副本的身份，避免下次保存把原帖关联写回副本。
-        writeActiveDesignId(result.copy.id);
-        canvasBase = toDesignSummary(result.copy);
-        canvasPlanEdited = currentProject() !== project;
-        set({ activeDesignId: result.copy.id });
-        const factory = useFactoryStore.getState();
-        if (factory.project.metadata?.communityPlanId) factory.clearProjectCommunityLink();
-        factory.renameProject(result.copy.name);
-      }
+      await saveInPlace(summary, project);
       set({ saveState: "saved", designs: sortDesigns(await listDesignSummaries()) });
     } catch (error) {
       set({

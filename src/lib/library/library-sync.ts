@@ -524,7 +524,8 @@ async function applyDesignAction(action: DesignAction): Promise<boolean> {
     }
     case "delete-local": {
       if (action.id === store.activeDesignId) {
-        await store.removeDesign(action.id, { fromSync: true });
+        // 只有本人普通设计的账号删除需要另存本页编辑。共享撤销与实时房间由各自的流程处理。
+        await store.removeDesign(action.id, { fromSync: true, preserveEdits: !isDesignOpenLive(action.id) });
       } else {
         await deleteDesign(action.id);
         forgetDesignCameras([action.id]);
