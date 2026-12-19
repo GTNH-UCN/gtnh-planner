@@ -97,6 +97,7 @@ export interface RecipeDataset {
   recipeMaps: string[];
   recipeMapIcons?: RecipeMapIconEntry[];
   machineHandlerIcons?: MachineHandlerIconEntry[];
+  powerIconPaths?: Record<string, string>;
   generatedAt: string;
 }
 

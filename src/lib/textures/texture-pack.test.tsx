@@ -68,9 +68,16 @@ it("restores original images on failure and ignores a map that arrives after swi
   );
 
   const { result, unmount } = renderHook(() => useTextureIconPath(originalPath(original)));
+  const powerPath = "/datasets/gtnh/local-2.9.0-beta-2/textures/rendered/turbine.png";
+  const power = renderHook(() => useTextureIconPath(powerPath));
   try {
-    act(() => setTextureDataset({ id: baselineId, checksumSha256: baselineChecksum }));
+    act(() => setTextureDataset(
+      { id: baselineId, checksumSha256: baselineChecksum },
+      { [powerPath]: originalPath(original) },
+    ));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(power.result.current).toBe(originalPath(original)));
+    expect(await loadTextureIconPath(powerPath)).toBe(originalPath(original));
     act(() => selectItemTextures("modernity"));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(result.current).toBe(originalPath(original));
@@ -90,6 +97,8 @@ it("restores original images on failure and ignores a map that arrives after swi
     await waitFor(() =>
       expect(result.current).toBe(`/datasets/gtnh/texture-packs/${revision}/images/${replacement}`),
     );
+    expect(power.result.current).toBe(result.current);
+    expect(await loadTextureIconPath(powerPath)).toBe(result.current);
     const firstActivation = getTextureRevision();
     act(() => selectItemTextures("original"));
     act(() => selectItemTextures("modernity"));
@@ -98,6 +107,7 @@ it("restores original images on failure and ignores a map that arrives after swi
     const beforeImageFailure = getTextureRevision();
     act(() => markTextureImageFailed(result.current!));
     expect(result.current).toBe(originalPath(original));
+    expect(power.result.current).toBe(originalPath(original));
     expect(getTextureRevision()).not.toBe(beforeImageFailure);
     expect(await loadTextureIconPath(originalPath(failed))).toBe(originalPath(failed));
     expect(await loadTextureIconPath(originalPath("icon-0000000000000000.png"))).toBe(
@@ -135,12 +145,14 @@ it("restores original images on failure and ignores a map that arrives after swi
 
     act(() => setTextureDataset({ id: baselineId, checksumSha256: "0".repeat(64) }));
     expect(result.current).toBe(originalPath(original));
+    expect(power.result.current).toBe(powerPath);
     act(() => setTextureDataset({ id: manifest.legacyId, checksumSha256: "0".repeat(64) }));
     const old = renderHook(() => useTextureIconPath(oldStandalonePath));
     expect(old.result.current).toBe(oldStandalonePath);
     old.unmount();
   } finally {
     unmount();
+    power.unmount();
     selectItemTextures("original");
     setTextureDataset(undefined);
     vi.unstubAllGlobals();

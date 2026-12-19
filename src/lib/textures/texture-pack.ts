@@ -42,6 +42,7 @@ type Snapshot = { phase: Phase; revision: string; epoch: number };
 const initial: Snapshot = { phase: "checking", revision: "original", epoch: 0 };
 let snapshot = initial;
 let dataset: Pick<DatasetVersion, "id" | "checksumSha256"> | undefined;
+let powerIconPaths: Readonly<Record<string, string>> | undefined;
 let activeManifest: Manifest | undefined;
 let forward: ReadonlyMap<string, string> | undefined;
 let activeLoad: Promise<void> | undefined;
@@ -139,7 +140,8 @@ function update() {
     publish("checking");
     return;
   }
-  publish(choice ? "loading" : "checking", choice ? `loading:${current}` : undefined);
+  // 即使前一份目录还在检查，新的电力图标映射也应立即刷新。
+  advanceSnapshot(choice ? "loading" : "checking", choice ? `loading:${current}` : "original");
   activeLoad = (async () => {
     try {
       const manifest = await discover();
@@ -166,15 +168,17 @@ function update() {
 }
 
 /** 只有活动主包与图包来源相同才启用材质。切换代次会废弃迟到结果。 */
-export function setTextureDataset(version: typeof dataset): void {
+export function setTextureDataset(version: typeof dataset, paths?: typeof powerIconPaths): void {
   const nextChoice = readDeviceSettings().itemTextures === "modernity";
   if (
     dataset?.id === version?.id &&
     dataset?.checksumSha256 === version?.checksumSha256 &&
+    powerIconPaths === paths &&
     nextChoice === choice
   )
     return;
   dataset = version;
+  powerIconPaths = paths;
   choice = nextChoice;
   update();
   notifyLegacyImages();
@@ -212,6 +216,15 @@ export function getTextureRevision(): string {
 
 export function useTextureRevision(): string {
   return useSyncExternalStore(subscribeTextureRevision, getTextureRevision, () => "0:original");
+}
+
+function originalPath(path: string): string {
+  return path.includes("/textures/rendered/") ? powerIconPaths?.[path] ?? path : path;
+}
+
+/** Canvas 首次绘制和材质回退均使用当前数据集的原图。 */
+export function originalTextureUrl(path: string): string {
+  return textureUrl(originalPath(path));
 }
 
 function modernPath(path: string | undefined): string | undefined {
@@ -283,7 +296,7 @@ export function useTextureIconPath(
   item = true,
   identity?: Parameters<typeof resolveLegacyTextureIcon>[2],
 ): string | undefined {
-  const canUsePack = item && path?.startsWith("/datasets/gtnh/");
+  const canUsePack = (item && path?.startsWith("/datasets/gtnh/")) || path?.includes("/textures/rendered/");
   useSyncExternalStore(
     canUsePack ? subscribeTextureRevision : skipSubscription,
     getTextureRevision,
@@ -302,7 +315,7 @@ export function useTextureIconPath(
   const pack = useSyncExternalStore(subscribeLegacy, getLoadedLegacyTexturePack, () => undefined);
   // 仍在独立旧个人版运行，或者旧图纸缺少可核实的身份时，已有路径照常显示。
   const canonical =
-    legacy && pack ? (resolveLegacyTextureIcon(path, pack, identity)?.path ?? path) : path;
+    legacy && pack ? (resolveLegacyTextureIcon(path, pack, identity)?.path ?? path) : path && originalPath(path);
   const target = item ? modernPath(canonical) : undefined;
   const subscribeImage = useCallback(
     (listener: () => void) => {
@@ -326,11 +339,12 @@ export function useTextureIconPath(
 }
 
 export async function loadTextureIconPath(path: string): Promise<string> {
-  const target = modernPath(path);
-  if (!target) return textureUrl(path);
+  const source = originalPath(path);
+  const target = modernPath(source);
+  if (!target) return textureUrl(source);
   const entry = loadImage(target);
   await entry.pending;
-  return entry.ready && modernPath(path) === target ? target : textureUrl(path);
+  return entry.ready && modernPath(originalPath(path)) === target ? target : originalTextureUrl(path);
 }
 
 export function markTextureImageFailed(path: string): void {

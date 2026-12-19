@@ -1,9 +1,9 @@
-import { textureUrl } from "@/lib/base-path";
 import type { useStoreApi } from "@xyflow/react";
 import { useFactoryStore } from "@/store/factory-store";
 import {
   loadTextureIconPath,
   markTextureImageFailed,
+  originalTextureUrl,
   subscribeTextureRevision,
 } from "@/lib/textures/texture-pack";
 import { drawMinimap, fitView, type MapView } from "./minimap-draw";
@@ -250,7 +250,7 @@ export class MinimapEngine {
     let url = paths.get(source);
     if (!url) {
       // 沿用场景中缓存的原图路径。切换材质只重绘画布，无需重读卡片 DOM。
-      url = textureUrl(source);
+      url = originalTextureUrl(source);
       paths.set(source, url);
       void loadTextureIconPath(source).then((resolved) => {
         if (this.stopped || paths !== this.texturePaths || resolved === url) return;
@@ -258,7 +258,7 @@ export class MinimapEngine {
         this.schedule("draw");
       });
     }
-    if (IMAGE_CACHE.get(url) === "failed") url = textureUrl(source);
+    if (IMAGE_CACHE.get(url) === "failed") url = originalTextureUrl(source);
     const hit = IMAGE_CACHE.get(url);
     if (hit instanceof HTMLImageElement) return hit;
     if (hit === undefined) {

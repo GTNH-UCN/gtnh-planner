@@ -33,6 +33,7 @@ import {
   resourceMatchesInput,
 } from "@/lib/model";
 import { machineTableControlResourceIds } from "@/lib/machines/machine-table";
+import { powerIconPathsBySource } from "@/lib/power/planner-data";
 import { EEC_MACHINE_TYPE } from "@/lib/machines/extreme-entity-crusher";
 import { pickRecipeRefMatch, type RecipeContentRef } from "@/lib/import-export/recipe-ref-match";
 import {
@@ -251,6 +252,7 @@ export async function getDatasetCatalog(versionId: string) {
     recipeMaps: catalog.recipeMaps,
     recipeMapIcons: catalog.recipeMapIcons,
     machineHandlerIcons: withSynthesizedHandlerIcons(catalog),
+    powerIconPaths: powerIconPathsBySource(getCatalogResourcesByKey(catalog)),
     generatedAt: catalog.version.publishedAt,
   };
 }

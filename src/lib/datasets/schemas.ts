@@ -98,6 +98,7 @@ export const recipeDatasetSchema = z.object({
   recipeMaps: z.array(z.string()),
   recipeMapIcons: z.array(recipeMapIconEntrySchema).optional(),
   machineHandlerIcons: z.array(machineHandlerIconEntrySchema).optional(),
+  powerIconPaths: z.record(z.string(), z.string()).optional(),
   generatedAt: z.string(),
 });
 

@@ -109,6 +109,8 @@ export async function initRecipeDatasetVersion(
   // alone does not pin its bytes. The app version joins the cache key so each
   // release misses cleanly; recipe and shard responses stay hash-only.
   url.searchParams.set("appVersion", APP_VERSION);
+  // 旧版长缓存的目录不含发电机和燃料图标映射。
+  url.searchParams.set("catalogVersion", "2");
   return fetchJson<RecipeDataset>(url.toString(), { signal: options.signal });
 }
 

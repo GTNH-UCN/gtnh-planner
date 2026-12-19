@@ -97,11 +97,12 @@ export function FactoryPlannerApp() {
   const checkedRecipesRef = useRef<Map<string, boolean>>(new Map());
   const requestedRecipesRef = useRef<WeakSet<Recipe>>(new WeakSet());
   const datasetVersionId = useFactoryStore((state) => state.dataset?.datasetVersionId);
+  const powerIconPaths = useFactoryStore((state) => state.dataset?.powerIconPaths);
   const datasetManifest = useFactoryStore((state) => state.datasetManifest);
   const datasetManifestUrl = useFactoryStore((state) => state.datasetManifestUrl);
   useEffect(() => {
-    setTextureDataset(datasetManifest?.versions.find((entry) => entry.id === datasetVersionId));
-  }, [datasetManifest, datasetVersionId]);
+    setTextureDataset(datasetManifest?.versions.find((entry) => entry.id === datasetVersionId), powerIconPaths);
+  }, [datasetManifest, datasetVersionId, powerIconPaths]);
   useEffect(() => {
     if (!datasetVersionId) {
       return;

@@ -1,10 +1,10 @@
 "use client";
 
-import { textureUrl } from "@/lib/base-path";
 import { useEffect, useRef } from "react";
 import {
   loadTextureIconPath,
   markTextureImageFailed,
+  originalTextureUrl,
   useTextureRevision,
 } from "@/lib/textures/texture-pack";
 import { getUiScale } from "@/lib/ui-scale";
@@ -359,9 +359,9 @@ export function WelcomeBackdrop({ icons }: { icons: string[] }) {
           image.decoding = "async";
           image.onload = () => resolve({ image, tinted: new Map() });
           image.onerror = () => {
-            if (resolved !== textureUrl(path) && image.getAttribute("src") === resolved) {
+            if (resolved !== originalTextureUrl(path) && image.getAttribute("src") === resolved) {
               markTextureImageFailed(resolved);
-              image.src = textureUrl(path);
+              image.src = originalTextureUrl(path);
             } else {
               resolve(undefined);
             }
