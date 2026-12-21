@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/server/plan-preview", () => ({
@@ -43,4 +45,13 @@ test.each(["", "/planner"])("分享预览回退留在访问者使用的主机 %s
   });
   expect(response.status).toBe(302);
   expect(response.headers.get("location")).toBe(`${base}/opengraph-image.png`);
+});
+
+test("RecipeNode 中的工业农场立绘使用 BASE_PATH 前缀", () => {
+  const source = readFileSync(
+    path.join(process.cwd(), "src", "components", "flow", "RecipeNode.tsx"),
+    "utf8",
+  );
+  expect(source).toContain("`${BASE_PATH}/power-art/industrial-farm.png`");
+  expect(source).not.toContain('"/power-art/industrial-farm.png"');
 });

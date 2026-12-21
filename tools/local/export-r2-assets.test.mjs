@@ -98,9 +98,15 @@ it("导出的 HiGHS、音效包、public 媒体与 _next/static 符合白名单�
     Buffer.from("ogg-bytes-1").toString("base64"),
   );
 
-  // 拒绝覆盖已存在的输出目录。
+  // 拒绝覆盖已存在的输出目录，以及落在源码/资源目录或与 nextStaticDir 重叠的路径。
   await expect(
     exportR2Assets({ outputDir: output, plannerRoot: planner, nextStaticDir: nextStatic }),
   ).rejects.toThrow(/already exists/i);
+  await expect(
+    exportR2Assets({ outputDir: path.join(planner, "public", "out"), plannerRoot: planner }),
+  ).rejects.toThrow(/must not reside inside public/i);
+  await expect(
+    exportR2Assets({ outputDir: path.join(nextStatic, "out"), plannerRoot: planner, nextStaticDir: nextStatic }),
+  ).rejects.toThrow(/overlap nextStaticDir/i);
   expect(existsSync(path.join(output, "r2-assets-manifest.json"))).toBe(true);
 });

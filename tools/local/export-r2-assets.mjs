@@ -117,7 +117,12 @@ export function computeHighsAssetVersion(highsBuildDir) {
   return { version: hash.digest("hex"), bodies };
 }
 
-function assertOutputPath(outputDir, plannerRoot) {
+function isSameOrInside(candidate, baseDir) {
+  const rel = path.relative(baseDir, candidate);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function assertOutputPath(outputDir, plannerRoot, nextStaticDir) {
   const resolvedOut = path.resolve(outputDir);
   const resolvedRoot = path.resolve(plannerRoot);
   if (existsSync(resolvedOut)) {
@@ -127,8 +132,20 @@ function assertOutputPath(outputDir, plannerRoot) {
   if (!existsSync(parent) || !statSync(parent).isDirectory()) {
     throw new Error(`Output parent directory does not exist: ${parent}`);
   }
-  if (resolvedOut === resolvedRoot) {
-    throw new Error(`Output directory must not equal planner root: ${resolvedOut}`);
+  if (isSameOrInside(resolvedRoot, resolvedOut)) {
+    throw new Error(`Output directory must not equal or contain planner root: ${resolvedOut}`);
+  }
+  for (const guarded of ["src", "public", "tools", "node_modules"]) {
+    const guardedPath = path.join(resolvedRoot, guarded);
+    if (isSameOrInside(resolvedOut, guardedPath)) {
+      throw new Error(`Output directory must not reside inside ${guarded}/: ${resolvedOut}`);
+    }
+  }
+  if (nextStaticDir) {
+    const resolvedNext = path.resolve(nextStaticDir);
+    if (isSameOrInside(resolvedOut, resolvedNext) || isSameOrInside(resolvedNext, resolvedOut)) {
+      throw new Error(`Output directory must not overlap nextStaticDir: ${resolvedOut}`);
+    }
   }
 }
 
@@ -181,7 +198,7 @@ export async function exportR2Assets({
 }) {
   const resolvedRoot = path.resolve(plannerRoot);
   const resolvedOut = path.resolve(outputDir);
-  assertOutputPath(resolvedOut, resolvedRoot);
+  assertOutputPath(resolvedOut, resolvedRoot, nextStaticDir);
 
   const stagingDir = path.join(
     path.dirname(resolvedOut),
