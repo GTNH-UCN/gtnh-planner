@@ -7,13 +7,14 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const IMMUTABLE_CACHE = "private, max-age=31536000, immutable";
 const MEDIA_CACHE = "private, max-age=86400";
@@ -124,7 +125,7 @@ function isSameOrInside(candidate, baseDir) {
 
 function assertOutputPath(outputDir, plannerRoot, nextStaticDir) {
   const resolvedOut = path.resolve(outputDir);
-  const resolvedRoot = path.resolve(plannerRoot);
+  const resolvedRoot = realpathSync(path.resolve(plannerRoot));
   if (existsSync(resolvedOut)) {
     throw new Error(`Output directory already exists: ${resolvedOut}`);
   }
@@ -132,18 +133,21 @@ function assertOutputPath(outputDir, plannerRoot, nextStaticDir) {
   if (!existsSync(parent) || !statSync(parent).isDirectory()) {
     throw new Error(`Output parent directory does not exist: ${parent}`);
   }
-  if (isSameOrInside(resolvedRoot, resolvedOut)) {
+  const realOut = path.join(realpathSync(parent), path.basename(resolvedOut));
+  if (isSameOrInside(resolvedRoot, realOut)) {
     throw new Error(`Output directory must not equal or contain planner root: ${resolvedOut}`);
   }
   for (const guarded of ["src", "public", "tools", "node_modules"]) {
     const guardedPath = path.join(resolvedRoot, guarded);
-    if (isSameOrInside(resolvedOut, guardedPath)) {
+    const realGuarded = existsSync(guardedPath) ? realpathSync(guardedPath) : guardedPath;
+    if (isSameOrInside(realOut, realGuarded)) {
       throw new Error(`Output directory must not reside inside ${guarded}/: ${resolvedOut}`);
     }
   }
   if (nextStaticDir) {
-    const resolvedNext = path.resolve(nextStaticDir);
-    if (isSameOrInside(resolvedOut, resolvedNext) || isSameOrInside(resolvedNext, resolvedOut)) {
+    const rawNext = path.resolve(nextStaticDir);
+    const realNext = existsSync(rawNext) ? realpathSync(rawNext) : rawNext;
+    if (isSameOrInside(realOut, realNext) || isSameOrInside(realNext, realOut)) {
       throw new Error(`Output directory must not overlap nextStaticDir: ${resolvedOut}`);
     }
   }
@@ -328,7 +332,7 @@ function parseArgs(argv) {
 }
 
 const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
   const args = parseArgs(process.argv.slice(2));

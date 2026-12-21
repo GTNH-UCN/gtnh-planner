@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -108,5 +109,10 @@ it("导出的 HiGHS、音效包、public 媒体与 _next/static 符合白名单�
   await expect(
     exportR2Assets({ outputDir: path.join(nextStatic, "out"), plannerRoot: planner, nextStaticDir: nextStatic }),
   ).rejects.toThrow(/overlap nextStaticDir/i);
+  const linkToPublic = path.join(work, "link-to-public");
+  symlinkSync(path.join(planner, "public"), linkToPublic);
+  await expect(
+    exportR2Assets({ outputDir: path.join(linkToPublic, "out"), plannerRoot: planner }),
+  ).rejects.toThrow(/must not reside inside public/i);
   expect(existsSync(path.join(output, "r2-assets-manifest.json"))).toBe(true);
 });
