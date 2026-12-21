@@ -52,6 +52,34 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/power-art/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        source: "/nei/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        source: "/announce/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        source: "/mode-art/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
     ];
   },
   async rewrites() {

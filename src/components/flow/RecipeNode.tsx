@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/base-path";
 import { resourceName, machineName, resourceName as localizedResourceName, tr, trf, displayResourceLabel as resourceLabel } from "@/lib/i18n";
 import { powerLabel, powerText } from "@/lib/i18n/power-label";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
@@ -697,7 +698,7 @@ function RecipeNodeComponent({ data, selected, controlsOnly = false, renderEdito
   // the farm's render like a generator wears its own.
   const cropStructureArt =
     selectedMachineHandler.id === CROP_HARVESTER_INDUSTRIAL_FARM_ID
-      ? "/power-art/industrial-farm.png"
+      ? `${BASE_PATH}/power-art/industrial-farm.png`
       : undefined;
   const powerArt =
     (powerInfo ? getPowerStructureArt(powerInfo.sourceId) : undefined) ??
