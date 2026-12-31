@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FLOW_IMAGE_EXPORT_COMPLETE_EVENT, FLOW_IMAGE_EXPORT_EVENT } from "@/lib/import-export/plan-image";
 import { useDesignStore } from "@/store/design-store";
-import { getTextureRevision, selectItemTextures, setTextureDataset } from "@/lib/textures/texture-pack";
+import { getTextureRevision, applyPortalTexture, setTextureDataset } from "@/lib/textures/texture-pack";
 import { ModScreenshot } from "./ModScreenshot";
 
 vi.mock("@/lib/compact-view", () => ({ isCompactViewport: () => false }));
@@ -102,7 +102,7 @@ describe("the screenshot box", () => {
       render(<ModScreenshot onClose={vi.fn()} />);
       await waitFor(() => expect(revisions).toContain(getTextureRevision()));
       const originalPreview = getTextureRevision();
-      await act(async () => selectItemTextures("modernity"));
+      await act(async () => applyPortalTexture("modernity"));
       await waitFor(() => {
         expect(getTextureRevision()).not.toBe(originalPreview);
         expect(revisions).toContain(getTextureRevision());
@@ -110,7 +110,7 @@ describe("the screenshot box", () => {
       await waitFor(() => expect(document.querySelector(".mshot-key[data-save]")?.hasAttribute("data-off")).toBe(false));
     } finally {
       cleanup();
-      selectItemTextures("original");
+      applyPortalTexture("vanilla");
       setTextureDataset(undefined);
       window.removeEventListener(FLOW_IMAGE_EXPORT_EVENT, onCapture);
       vi.unstubAllGlobals();

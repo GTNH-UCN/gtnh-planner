@@ -8,7 +8,7 @@ import type {
   Recipe,
   ResourceAmount,
 } from "../model/types";
-import type { LegacyTexturePack } from "../textures/texture-pack";
+import type { LegacyTexturePack } from "../textures/texture-index";
 
 export const LEGACY_TEXTURE_DATASET_ID = "local-2.9.2-personal-v1";
 

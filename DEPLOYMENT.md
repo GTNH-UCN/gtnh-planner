@@ -22,7 +22,9 @@
 只有身处受保护内网、且所有入口都经过同一受信网关的站点才能使用门户模式。普通独立部署保持默认构建。不要把门户版容器直接发布到宿主端口。
 
 - 构建时设置 `NEXT_PUBLIC_PLANNER_PORTAL=1`，并按站点设置 `NEXT_PUBLIC_BASE_PATH` 和 `NEXT_PUBLIC_SITE_URL`。仅修改已构建镜像的环境变量无法开启此模式。
-- 网关逐请求确认门户成员已启用，覆盖浏览器传入的身份头，只转交账号 UUID `X-Planner-Account-Id` 及可选游戏昵称 `X-Planner-Player-Name`。没有昵称时显示稳定的成员代号。网关限制写请求来源，不透传门户 Cookie、Access 断言和邮箱，不缓存成员内容。
+- 网关逐请求确认门户成员已启用，覆盖浏览器传入的身份和材质头，转交账号 UUID `X-Planner-Account-Id` 及可选游戏昵称 `X-Planner-Player-Name`。没有昵称时显示稳定的成员代号。网关限制写请求来源，不透传门户 Cookie、Access 断言和邮箱，不缓存成员内容。
+- 仅动态分享卡片 `/planner/api/community/plans/{planId}/card` 额外接收查看者的 `X-Planner-Texture-Pack`（`vanilla` 或 `modernity`）。未设置偏好时网关明确传 `vanilla`。已鉴权但未收到该头时，卡片提示同步失败并临时使用原版。作者上传的截图保持原样。
+- 门户模式下浏览器从站点根路径 `/api/v1/me/appearance` 读取账号材质，依赖响应头 `X-Portal-Identity`，与社区是否启用无关。同源标签通过 `gtnh-platform-session` 收到变更通知后重新读取。独立部署使用原版，不请求门户接口。
 - 运行时提供稳定且独立的 `COMMUNITY_HASH_SALT`、内网 PostgREST 根地址 `SUPABASE_URL` 和只读文件路径 `SUPABASE_SERVICE_ROLE_KEY_FILE`。服务端复用原版社区表和迁移，凭据仅授权社区、评论、投票、蓝图和限流所需的表与列。自动截图随帖子保存在 `thumbnail_data_url`，详情按可见性读取。无需公共对象存储。
 
 登录后普通设计继续保存在当前浏览器。门户模式不启用独立注册、账号云同步、实时协作、自定义画布图片上传和附带图纸的反馈入口。

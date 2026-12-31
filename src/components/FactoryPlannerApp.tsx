@@ -12,6 +12,8 @@ import type { Recipe } from "@/lib/model/types";
 import { useDeviceSettings, writeDeviceSettings } from "@/lib/device-settings";
 import { pendingPowerMachineIcons } from "@/lib/power/planner-data";
 import { setTextureDataset } from "@/lib/textures/texture-pack";
+import { PORTAL_MODE } from "@/lib/base-path";
+import { PortalTextures } from "./PortalTextures";
 import { memo, useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
   DEFAULT_DATASET_MANIFEST_URL,
@@ -330,6 +332,7 @@ export function FactoryPlannerApp() {
     // adds a scrollbar that skews `window.innerWidth` measurements. The board
     // and panels carry their own floors.
     <div className="ui-scale-shell flex h-[calc(100*var(--ui-dvh))] flex-col bg-canvas text-fg">
+      {PORTAL_MODE ? <PortalTextures /> : null}
       <RecipeBookOpener />
       <PlacementRevealer />
       <SharedAddressSync />

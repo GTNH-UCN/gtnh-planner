@@ -9,7 +9,7 @@ import {
   markTextureImageFailed,
   originalTextureUrl,
   prepareTextureCapture,
-  selectItemTextures,
+  applyPortalTexture,
   setTextureDataset,
   useTextureIconPath,
 } from "./texture-pack";
@@ -102,13 +102,13 @@ it("restores original images on failure and ignores a map that arrives after swi
       { id: baselineId, checksumSha256: baselineChecksum },
       { [powerPath]: originalPath(original) },
     ));
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(fetch).not.toHaveBeenCalled();
     await waitFor(() => expect(power.result.current).toBe(originalPath(original)));
     expect(await loadTextureIconPath(powerPath)).toBe(originalPath(original));
-    act(() => selectItemTextures("modernity"));
+    act(() => applyPortalTexture("modernity"));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(result.current).toBe(originalPath(original));
-    act(() => selectItemTextures("original"));
+    act(() => applyPortalTexture("vanilla"));
     await act(async () =>
       serveMap(
         Response.json({
@@ -120,15 +120,15 @@ it("restores original images on failure and ignores a map that arrives after swi
     );
     expect(result.current).toBe(originalPath(original));
 
-    act(() => selectItemTextures("modernity"));
+    act(() => applyPortalTexture("modernity"));
     await waitFor(() =>
       expect(result.current).toBe(`/datasets/gtnh/texture-packs/${revision}/images/${replacement}`),
     );
     expect(power.result.current).toBe(result.current);
     expect(await loadTextureIconPath(powerPath)).toBe(result.current);
     const firstActivation = getTextureRevision();
-    act(() => selectItemTextures("original"));
-    act(() => selectItemTextures("modernity"));
+    act(() => applyPortalTexture("vanilla"));
+    act(() => applyPortalTexture("modernity"));
     await waitFor(() => expect(result.current?.endsWith(replacement)).toBe(true));
     expect(getTextureRevision()).not.toBe(firstActivation);
     const beforeImageFailure = getTextureRevision();
@@ -150,7 +150,7 @@ it("restores original images on failure and ignores a map that arrives after swi
     expect(imageRequests).toHaveBeenCalledTimes(1);
 
     const oldStandalonePath = `/datasets/gtnh/${manifest.legacyId}/textures/icons/${replacement}`;
-    act(() => selectItemTextures("original"));
+    act(() => applyPortalTexture("vanilla"));
     const oldBoard = document.createElement("div");
     const oldImage = document.createElement("img");
     // 旧液体封面的图片只有 src，不带 Modernity 的物品标记。
@@ -180,7 +180,7 @@ it("restores original images on failure and ignores a map that arrives after swi
   } finally {
     unmount();
     power.unmount();
-    selectItemTextures("original");
+    applyPortalTexture("vanilla");
     setTextureDataset(undefined);
     vi.unstubAllGlobals();
   }

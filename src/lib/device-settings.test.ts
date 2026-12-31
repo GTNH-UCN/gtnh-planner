@@ -10,7 +10,6 @@ import {
 describe("device settings", () => {
   it("starts at the mod's defaults: names on, problem outlines on, scroll changes values, items on the right, Board section", () => {
     expect(DEFAULT_DEVICE_SETTINGS).toEqual({
-      itemTextures: "original",
       zoomedOutNames: true,
       zoomedOutAt: 0.65,
       problemOutlines: true,
@@ -24,9 +23,11 @@ describe("device settings", () => {
     expect(parseDeviceSettings("not json")).toBe(DEFAULT_DEVICE_SETTINGS);
   });
 
-  it("restores the Modernity choice and uses original textures for an unknown choice", () => {
-    expect(parseDeviceSettings('{"itemTextures":"modernity"}').itemTextures).toBe("modernity");
-    expect(parseDeviceSettings('{"itemTextures":"unknown"}').itemTextures).toBe("original");
+  it("忽略原有本机材质字段并保留其他设备设置", () => {
+    expect(parseDeviceSettings('{"itemTextures":"modernity","zoomedOutNames":false}')).toEqual({
+      ...DEFAULT_DEVICE_SETTINGS,
+      zoomedOutNames: false,
+    });
   });
 
   it("keeps a saved value, and an absent key falls back to its default", () => {
@@ -91,7 +92,6 @@ describe("device settings", () => {
       JSON.stringify({ circuitAsInput: false, zoomedOutNames: false }),
     );
     expect(read).toEqual({
-      itemTextures: "original",
       zoomedOutNames: false,
       zoomedOutAt: 0.65,
       problemOutlines: true,

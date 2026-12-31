@@ -5,6 +5,8 @@ import { ImageResponse } from "next/og";
 import { PNG } from "pngjs";
 import { GT_TIER_COLORS } from "@/components/flow/tier-colors";
 import { getPlanPreviewPng, getPublicPlanRow } from "@/lib/server/plan-preview";
+import { cardIconPaths } from "@/lib/server/card-textures";
+import { portalAccountId } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -148,9 +150,13 @@ function sizePlanPreview(
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ planId: string }> },
 ) {
+  // 缺少已核实的查看者时不读取图纸。只有偏好缺失才允许临时显示原版。
+  if (PORTAL_MODE && !portalAccountId(request.headers)) {
+    return new Response(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  }
   const { planId } = await params;
   const [row, previewPng] = await Promise.all([
     getPublicPlanRow(planId),
@@ -181,10 +187,33 @@ export async function GET(
     row.outputs?.find((stat) => stat.iconPath) ??
     row.needs?.find((stat) => stat.kind === "item" && stat.iconPath) ??
     row.needs?.find((stat) => stat.iconPath);
-  const iconDataUri = preview
-    ? undefined
-    : ((await loadIconDataUri(face?.iconPath)) ?? (await loadIconDataUri(fallback?.iconPath)));
-  const iconBackdrop = (face ?? fallback)?.dominantColor ?? ICON_PANEL_FALLBACK;
+  let iconDataUri: string | undefined;
+  let iconBackdrop = ICON_PANEL_FALLBACK;
+  let notice: string | undefined;
+  if (!preview) {
+    // 只有门户网关覆盖并核实的请求头能影响动态封面。作者上传的截图保持原样。
+    const pack = PORTAL_MODE ? request.headers.get("x-planner-texture-pack") : "vanilla";
+    for (const icon of [face, fallback]) {
+      if (!icon?.iconPath) continue;
+      const { paths, unavailable } = await cardIconPaths(
+        icon,
+        row.dataset_version,
+        pack === "modernity",
+      );
+      for (const candidate of paths) {
+        iconDataUri = await loadIconDataUri(candidate);
+        if (iconDataUri) break;
+      }
+      if (iconDataUri) {
+        iconBackdrop = icon.dominantColor ?? ICON_PANEL_FALLBACK;
+        if (unavailable)
+          notice = "Modernity unavailable for this dataset. Showing original textures.";
+        else if (pack !== "vanilla" && pack !== "modernity")
+          notice = "Could not sync Portal textures. Showing original textures.";
+        break;
+      }
+    }
+  }
 
   return new ImageResponse(
     (
@@ -324,7 +353,7 @@ export async function GET(
         </div>
 
         <div style={{ display: "flex", marginTop: 24, fontSize: 21, color: MUTED }}>
-          Open the link to see the whole board and make it your own.
+          {notice ?? "Open the link to see the whole board and make it your own."}
         </div>
       </div>
     ),
