@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/base-path";
+import { PORTAL_MODE, SITE_URL } from "@/lib/base-path";
 import {
   getCommunityDb,
   isCommunityConfigured,
@@ -17,7 +17,7 @@ import { APP_VERSION } from "@/lib/version";
 export const revalidate = 3600;
 
 async function topPlans(base: string): Promise<string[]> {
-  if (!isCommunityConfigured()) {
+  if (PORTAL_MODE || !isCommunityConfigured()) {
     return [];
   }
   try {

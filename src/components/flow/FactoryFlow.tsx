@@ -254,6 +254,7 @@ import {
   useMotionValue,
   writeBoardMotion,
 } from "./board-motion";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { readImageSize, uploadBoardImage } from "@/lib/community/images";
 import { getDeleteCursor, getPaintBrushCursor } from "./paint-cursor";
 import {
@@ -6215,8 +6216,8 @@ export function FactoryFlow() {
    */
   const placeImageFile = useCallback(
     async (file: File | Blob, dropPoint?: { x: number; y: number }) => {
-      // A plan board has no picture annotations (it shows sticky notes only).
-      if (useFactoryStore.getState().project.planMode === true) {
+      // 粘贴、拖入和文件选择共用此入口。门户不上传自定义图片。
+      if (PORTAL_MODE || useFactoryStore.getState().project.planMode === true) {
         return;
       }
       try {
@@ -6821,7 +6822,8 @@ export function FactoryFlow() {
         <RecipeAddChips />
       </div>
       {isProjectImporting ? <FlowLoadingOverlay /> : null}
-      <FeedbackHost />
+      {/* 原版反馈会附带当前图纸与截图并创建公开工单。 */}
+      {!PORTAL_MODE && <FeedbackHost />}
       <TourHost />
       <TourOffer />
     </div>
@@ -8770,7 +8772,7 @@ const PaintToolbar = memo(function PaintToolbar({
                   />
                 ))}
               </div>
-              {planMode ? null : (
+              {planMode || PORTAL_MODE ? null : (
                 <>
                   <div className="my-0.5 border-t-2 border-[var(--mc-15)]" />
                   <AddImageButton

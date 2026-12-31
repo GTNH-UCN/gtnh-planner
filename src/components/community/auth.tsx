@@ -4,6 +4,7 @@ import { tr } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { loginCommunityUser, registerCommunityUser } from "@/lib/community/client";
 import type { CommunityUser } from "@/lib/community/types";
 import { useCommunityAuthStore } from "@/store/community-auth-store";
@@ -11,14 +12,15 @@ import { useCommunityAuthStore } from "@/store/community-auth-store";
 /** Session state shared across headers, the share dialog, and the hub. */
 export function useCommunityUser() {
   const user = useCommunityAuthStore((state) => state.user);
-  const hasHydrated = useCommunityAuthStore((state) => state.hasHydrated);
+  const isLoading = useCommunityAuthStore((state) => !state.hasHydrated && !(PORTAL_MODE && state.waitingToRetry));
   const hydrate = useCommunityAuthStore((state) => state.hydrate);
   const setUser = useCommunityAuthStore((state) => state.setUser);
   const endSession = useCommunityAuthStore((state) => state.signOut);
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    // 等待重试期间打开另一个弹窗，沿用同一次账号检查。
+    if (isLoading) void hydrate();
+  }, [hydrate, isLoading]);
 
   const signOut = async () => {
     try {
@@ -28,7 +30,7 @@ export function useCommunityUser() {
     }
   };
 
-  return { user, isLoading: !hasHydrated, setUser, signOut };
+  return { user, isLoading, setUser, signOut };
 }
 
 /**

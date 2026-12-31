@@ -1,6 +1,7 @@
 "use client";
 
 import { tr, trf } from "@/lib/i18n";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { isLiveConfigured } from "@/lib/live/live-config";
 import { useFactoryStore } from "@/store/factory-store";
 import { setMinimap } from "../minimap/minimap-settings";
@@ -920,5 +921,5 @@ export const STEPS: Step[] = [
   libraryStep,
   newPlan,
   ...(isLiveConfigured() ? [taskBoardStep, taskStep] : []),
-  feedback,
+  ...(PORTAL_MODE ? [] : [feedback]),
 ];

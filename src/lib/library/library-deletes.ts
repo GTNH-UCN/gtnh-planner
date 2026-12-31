@@ -1,5 +1,7 @@
 "use client";
 
+import { PORTAL_MODE } from "@/lib/base-path";
+
 /**
  * Deletions waiting to reach the account.
  *
@@ -53,6 +55,7 @@ const listeners = new Set<() => void>();
 
 /** Called by the design store whenever it deletes for good. */
 export function noteLibraryDeletion(kind: "design" | "folder", id: string): void {
+  if (PORTAL_MODE) return;
   const pending = readPendingDeletes();
   const list = kind === "design" ? pending.designs : pending.folders;
   if (!list.includes(id)) {

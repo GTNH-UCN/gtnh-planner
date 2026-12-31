@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/base-path";
+import { PORTAL_MODE, SITE_URL } from "@/lib/base-path";
 import type { MetadataRoute } from "next";
 import { getCommunityDb, isCommunityConfigured } from "@/lib/server/community";
 
@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/`, lastModified: new Date(), changeFrequency: "weekly", priority: 1 },
   ];
 
-  if (!isCommunityConfigured()) {
+  if (PORTAL_MODE || !isCommunityConfigured()) {
     return entries;
   }
 

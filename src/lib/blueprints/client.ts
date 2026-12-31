@@ -1,6 +1,7 @@
 "use client";
 
 import { BASE_PATH } from "@/lib/base-path";
+import { boardSelectionPayloadSchema } from "@/lib/model/schemas";
 import type { BoardClipboardPayload } from "@/store/factory-store";
 import { getDeviceId } from "@/lib/community/client";
 import type { EntryIcon } from "@/lib/community/types";
@@ -60,10 +61,17 @@ export async function saveBlueprint(
   return body.blueprint;
 }
 
+/** 私有蓝图与社区副本都要先校验正文，再交给画布粘贴。 */
+async function readBlueprint(response: Response): Promise<BlueprintDetail> {
+  const body = await parseJsonOrThrow<{ blueprint: BlueprintDetail }>(response);
+  const payload = boardSelectionPayloadSchema.safeParse(body.blueprint?.payload);
+  if (!payload.success) throw new Error("Blueprint payload is not valid.");
+  return { ...body.blueprint, payload: payload.data };
+}
+
 export async function getBlueprint(blueprintId: string): Promise<BlueprintDetail> {
   const response = await fetch(`${BASE_PATH}/api/blueprints/${encodeURIComponent(blueprintId)}`);
-  const body = await parseJsonOrThrow<{ blueprint: BlueprintDetail }>(response);
-  return body.blueprint;
+  return readBlueprint(response);
 }
 
 /**
@@ -153,6 +161,5 @@ export async function downloadBlueprint(blueprintId: string): Promise<BlueprintD
   const response = await fetch(`${BASE_PATH}/api/blueprints/${encodeURIComponent(blueprintId)}/download`, {
     method: "POST",
   });
-  const body = await parseJsonOrThrow<{ blueprint: BlueprintDetail }>(response);
-  return body.blueprint;
+  return readBlueprint(response);
 }

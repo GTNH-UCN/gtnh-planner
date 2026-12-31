@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PORTAL_MODE } from "@/lib/base-path";
 import type { CommunityVoteResponse } from "@/lib/community/types";
 import {
   accountKey,
@@ -39,6 +40,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ pla
     const sessionUser = await getSessionUser(request);
     if (!sessionUser) {
       return NextResponse.json({ error: "Sign in to vote." }, { status: 401 });
+    }
+    if (PORTAL_MODE) {
+      const { data, error } = await getCommunityDb().from("community_plans")
+        .select("id").eq("id", planId).eq("is_public", true).maybeSingle();
+      if (error) throw new Error("Voting failed.");
+      if (!data) return NextResponse.json({ error: "Plan not found." }, { status: 404 });
     }
     if (
       !(await checkRateLimits([

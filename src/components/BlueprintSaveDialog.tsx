@@ -3,7 +3,9 @@
 import { tr, trf } from "@/lib/i18n";
 import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { Globe, LoaderCircle, Save, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
+import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
 import { computeBlueprintIo } from "@/lib/blueprints/io-stats";
 import { normalizeBlueprintTags } from "@/lib/blueprints/types";
 import { getNodeMachineBuildCount } from "@/lib/model/passive-production";
@@ -18,8 +20,6 @@ import { EntryIconSlot, IconPicker, iconSuggestionsFromStats } from "./IconPicke
  * plus its icon, tags and whether it goes public at once.
  */
 export function BlueprintSaveDialog() {
-  const localeRevision = useLocaleRevision();
-
   const request = useBlueprintStore((state) => state.saveRequest);
   if (!request) {
     return null;
@@ -30,7 +30,7 @@ export function BlueprintSaveDialog() {
 }
 
 function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
-  const localeRevision = useLocaleRevision();
+  useLocaleRevision();
 
   const setSaveRequest = useBlueprintStore((state) => state.setSaveRequest);
   const save = useBlueprintStore((state) => state.save);
@@ -57,7 +57,13 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
   }, [request.payload]);
   const isOverwrite = Boolean(request.blueprintId);
 
+  const dialog = useRef<HTMLDivElement>(null);
+  const title = isOverwrite ? tr("Overwrite this pocket") : PORTAL_MODE ? tr("Save blueprint") : tr("Save this pocket");
   const close = () => setSaveRequest(undefined);
+  useDialogA11y(dialog, { onClose: () => {
+    if (isPickingIcon) setPickingIcon(false);
+    else if (!isSaving) close();
+  } });
 
   const addTagFromInput = () => {
     const next = normalizeBlueprintTags([...tags, tagInput]);
@@ -68,7 +74,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
 
   const commit = async () => {
     const trimmed = name.trim();
-    if (!trimmed) {
+    if (!trimmed || isSaving) {
       return;
     }
 
@@ -109,16 +115,21 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[110] grid place-items-center bg-neutral-950/50 p-4">
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={title}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab" && event.key !== "Escape") event.stopPropagation();
+      }}
+      className="fixed inset-0 z-[110] grid place-items-center bg-neutral-950/50 p-4">
       <div className="flex max-h-[calc(90*var(--ui-vh))] w-full max-w-2xl flex-col rounded-[6px] border border-neutral-600 bg-[#25272c] p-4 text-neutral-100 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Save className="h-4 w-4" />
-            {isOverwrite ? tr("Overwrite this pocket") : tr("Save this pocket")}
+            {title}
           </h2>
           <button
             type="button"
             onClick={close}
+            disabled={isSaving}
             aria-label={tr("Close")} data-ui-label={"Close"}
             className="rounded p-1 text-neutral-400 hover:text-neutral-100"
           >
@@ -148,7 +159,8 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
                 void commit();
               }
             }}
-            placeholder={tr("Pocket name")}
+            placeholder={PORTAL_MODE ? tr("Blueprint name") : tr("Pocket name")}
+            aria-label={PORTAL_MODE ? tr("Blueprint name") : tr("Pocket name")}
             className="h-10 min-w-0 flex-1 rounded-[4px] border border-neutral-700 bg-[#17191d] px-2.5 text-sm outline-none focus:border-cyan-600"
           />
         </div>
@@ -209,9 +221,9 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
           />
           <Globe className="h-4 w-4 text-emerald-400" />
           <span className="min-w-0">
-            <span className="block leading-tight">{"" + tr("Publish to everyone") + ""}</span>
+            <span className="block leading-tight">{PORTAL_MODE ? tr("Publish to members") : tr("Publish to everyone")}</span>
             <span className="block text-[11px] leading-tight text-neutral-500">
-              {isOverwrite
+              {PORTAL_MODE ? tr("Saved privately on the server unless published.") : isOverwrite
                 ? tr("Off keeps it private. It stays on your shelf either way.")
                 : tr("On the Public shelf the moment it saves. You can flip this any time.")}
             </span>
@@ -224,6 +236,7 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
           <button
             type="button"
             onClick={close}
+            disabled={isSaving}
             className="h-9 rounded-[4px] border border-neutral-700 bg-[#17191d] px-4 text-sm text-neutral-300 hover:border-neutral-500"
           >
             {"" + tr("Cancel") + " "}</button>
@@ -234,13 +247,13 @@ function SaveDialogBody({ request }: { request: BlueprintSaveRequest }) {
             className="flex h-9 items-center gap-1.5 rounded-[4px] border border-cyan-700 bg-cyan-600 px-4 text-sm font-medium text-white enabled:hover:bg-cyan-500 disabled:opacity-50"
           >
             {isSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-            {isOverwrite ? tr("Overwrite") : tr("Save to my shelf")}
+            {isOverwrite ? tr("Overwrite") : PORTAL_MODE ? tr("Save") : tr("Save to my shelf")}
           </button>
         </div>
       </div>
       {isPickingIcon ? (
         <IconPicker
-          title={tr("Pick this pocket's icon")}
+          title={PORTAL_MODE ? tr("Pick an icon") : tr("Pick this pocket's icon")}
           suggestions={iconSuggestionsFromStats(io.needs, io.outputs)}
           onPick={(picked) => {
             setIcon(picked);

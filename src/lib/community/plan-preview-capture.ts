@@ -7,7 +7,7 @@ import {
   FLOW_IMAGE_EXPORT_EVENT,
   type FlowExportCapture,
 } from "@/lib/import-export/plan-image";
-import { BOARD_IMAGE_MAX_BYTES } from "@/lib/community/types";
+import { BOARD_IMAGE_MAX_BYTES, PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from "@/lib/community/types";
 import { randomUUID } from "@/lib/random-id";
 
 /**
@@ -21,9 +21,6 @@ import { randomUUID } from "@/lib/random-id";
  * photograph it, so every failure path resolves to undefined, never a throw.
  */
 
-/** Pixel bounds for the uploaded preview: plenty for a 1200x630 embed. */
-const PREVIEW_MAX_WIDTH = 1600;
-const PREVIEW_MAX_HEIGHT = 1000;
 const CAPTURE_TIMEOUT_MS = 45_000;
 
 export async function capturePlanPreviewPng(): Promise<Blob | undefined> {

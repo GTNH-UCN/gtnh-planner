@@ -1,9 +1,12 @@
+import { PORTAL_MODE } from "@/lib/base-path";
+import { tr } from "@/lib/i18n";
 import type { LibrarySyncStatus } from "./library-sync";
 
 export function accountSaveStatus(
   signedIn: boolean,
   sync: LibrarySyncStatus,
 ): { text: string; error: boolean } {
+  if (PORTAL_MODE) return { text: tr("Saved on this device"), error: false };
   // Refused (too large, not valid, library full): nothing retries until the
   // design changes, and the tooltip carries the reason.
   if (sync.state === "error" && sync.refused) {

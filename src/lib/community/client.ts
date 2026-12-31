@@ -1,6 +1,6 @@
 "use client";
 
-import { BASE_PATH } from "@/lib/base-path";
+import { BASE_PATH, PORTAL_MODE } from "@/lib/base-path";
 import { randomUUID } from "@/lib/random-id";
 import type {
   CommunityComment,
@@ -166,7 +166,8 @@ export async function deleteCommunityPlan(planId: string): Promise<void> {
 
 /** The signed-in user, or undefined; throws when the server could not tell. */
 export async function fetchCurrentUser(): Promise<CommunityUser | undefined> {
-  const response = await fetch(`${BASE_PATH}/api/community/auth/me`);
+  // 旧版页面登录后会立即上传设计库，只有关闭了自动同步的门户版本才请求门户身份。
+  const response = await fetch(`${BASE_PATH}/api/community/auth/me${PORTAL_MODE ? "?portal=1" : ""}`);
   const body = (await response.json().catch(() => undefined)) as
     | { user: CommunityUser | null }
     | undefined;

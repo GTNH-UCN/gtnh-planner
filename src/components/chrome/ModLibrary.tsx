@@ -6,6 +6,7 @@ import "./chrome.css";
 import "./library.css";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { requestShareDialog } from "@/lib/setups-tab";
 import { openDesigns, type DesignSummary } from "@/lib/designs/design-library";
 import { readDesign } from "@/lib/designs/design-storage";
@@ -48,6 +49,7 @@ export function ModLibrary() {
   const filters = useSetupFilters("top");
   const [publicTotal, setPublicTotal] = useState<number>();
   const [mineQuery, setMineQuery] = useState("");
+  const [myPosts, setMyPosts] = useState(false);
   const [menu, setMenu] = useState<{ kind: "sort" | "tier"; anchor: ChromeAnchor }>();
   const { user } = useCommunityUser();
   const showShared = LIVE && Boolean(user);
@@ -125,7 +127,7 @@ export function ModLibrary() {
         ) : (
           <input
             className="ml-search"
-            style={{ width: 300 }}
+            style={PORTAL_MODE ? { width: 240, flexShrink: 1, minWidth: 60 } : { width: 300 }}
             placeholder={tr("Search setups (#tag, @name)")}
             aria-label={tr("Search setups")} data-ui-label={"Search setups"}
             value={filters.query}
@@ -135,6 +137,13 @@ export function ModLibrary() {
         <span className="mb-grow" />
         {shelf === "public" ? (
           <>
+            {/* 桌面计划库只删除本地设计。换设备或删掉原稿后，作者仍可管理私有帖子。 */}
+            {PORTAL_MODE && user ? (
+              <label className="ml-as flex cursor-pointer items-center gap-1">
+                <input type="checkbox" checked={myPosts} onChange={(event) => setMyPosts(event.target.checked)} />
+                {tr("My posts")}
+              </label>
+            ) : null}
             <DropKey
               label={sortLabel}
               open={menu?.kind === "sort"}
@@ -176,7 +185,7 @@ export function ModLibrary() {
           </div>
         ) : (
           <div className="ml-public">
-            <SetupsGrid scope="network" presetQuery={library.view.kind === "public" ? library.view.search : undefined} filters={filters} bare onTotal={onTotal} />
+            <SetupsGrid scope={myPosts ? "mine" : "network"} presetQuery={library.view.kind === "public" ? library.view.search : undefined} filters={filters} bare onTotal={onTotal} />
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { BASE_PATH, HOME_PATH } from "@/lib/base-path";
+import { BASE_PATH, HOME_PATH, PORTAL_MODE } from "@/lib/base-path";
 import type { Metadata } from "next";
 import { FactoryPlannerApp } from "@/components/FactoryPlannerApp";
 import { describePlanRow, getPublicPlanRow } from "@/lib/server/plan-preview";
@@ -17,6 +17,8 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
+  // 内部链接由登录后的客户端加载，页面元数据不导出成员发布的内容。
+  if (PORTAL_MODE) return {};
   const params = await searchParams;
   const planId = typeof params.plan === "string" ? params.plan : undefined;
   const row = planId ? await getPublicPlanRow(planId) : undefined;

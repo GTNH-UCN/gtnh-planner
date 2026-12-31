@@ -359,6 +359,19 @@ Plans: your plans, the ones shared with you, and Community	计划库：您的计
 Play the trailer	播放介绍视频
 Play	播放
 Pocket name	分组名称
+Blueprints...	蓝图库…
+Blueprints	蓝图库
+My blueprints	我的蓝图
+Community blueprints	社区蓝图
+Save selection	保存选中内容
+Save blueprint	保存蓝图
+Blueprint name	蓝图名称
+Publish to members	发布给本站成员
+Saved privately on the server unless published.	默认保存在服务器上，仅自己可见。勾选后本站成员可使用副本。
+Select cards to save a blueprint, or insert one on the board.	先在画布上选中卡片或分组，再保存蓝图。也可将已有蓝图添加到当前画布。
+Search blueprints	搜索蓝图
+No blueprints yet.	暂无蓝图。
+Load more blueprints	加载更多蓝图
 Pool power summary	资源池功率汇总
 Pool power totals	资源池总功率
 Pool products	资源池产物
@@ -474,6 +487,11 @@ Show the tasks in columns	以列显示任务
 Show	显示
 Showing results for {0}	正在显示“{0}”的结果
 Showing {0}, {1}	正在显示 {0}，{1}
+Local plans and member posts	本机计划和成员发布的图纸
+Only portal members can view and copy this post.	仅本站成员可查看和复制已发布的图纸。
+Portal account unavailable.	暂时无法获取门户账号。
+Saved on this device	已保存在此设备
+Send a copy or post it to the members’ community	发送副本或发布到站内社区
 Sign in (top right) to see your posts here. Share a design with the Share button in the header, then manage it from this page.	登录后可在此查看您的帖子。通过顶部的“分享”发布计划，再在此管理。
 Sign in to assign	登录后可分配负责人
 Sign in to comment	登录后可发表评论

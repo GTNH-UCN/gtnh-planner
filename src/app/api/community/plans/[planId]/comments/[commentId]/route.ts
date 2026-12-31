@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PORTAL_MODE } from "@/lib/base-path";
 import {
   communityStorageErrorMessage,
   getCommunityDb,
@@ -38,11 +39,11 @@ export async function DELETE(request: Request, context: RouteContext) {
       .maybeSingle<{ id: string; user_id: string }>(),
     db
       .from("community_plans")
-      .select("user_id")
+      .select("user_id,is_public")
       .eq("id", planId)
-      .maybeSingle<{ user_id: string }>(),
+      .maybeSingle<{ user_id: string; is_public: boolean }>(),
   ]);
-  if (!comment || !plan) {
+  if (!comment || !plan || (PORTAL_MODE && !plan.is_public && plan.user_id !== sessionUser.id)) {
     return NextResponse.json({ error: "Comment not found." }, { status: 404 });
   }
   const allowed =

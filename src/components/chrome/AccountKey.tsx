@@ -5,10 +5,12 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useState } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { useCommunityUser } from "@/components/community/auth";
 import { initialsOf, inkOn } from "@/components/live/LiveFaces";
 import { colorFor } from "@/lib/live/protocol";
 import { useLiveSession } from "@/store/live-session";
+import { useDesignStore } from "@/store/design-store";
 import { BarKey } from "./bar-parts";
 import { ChromeMenu, chromeAnchorOf, type ChromeAnchor } from "./ChromeMenu";
 import { PixelIcon } from "./pixel-icons";
@@ -24,8 +26,9 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
 
   const { user, isLoading, signOut } = useCommunityUser();
   const me = useLiveSession((state) => state.me);
+  const saveState = useDesignStore((state) => PORTAL_MODE ? state.saveState : undefined);
   const [open, setOpen] = useState<{ kind: "form" | "menu"; anchor: ChromeAnchor }>();
-  if (isLoading) {
+  if (isLoading || (PORTAL_MODE && !user)) {
     return null;
   }
   const toggle = (kind: "form" | "menu", element: Element) => {
@@ -53,6 +56,8 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
   }
   // The account's own colour comes with the live service's hello; until then the name's.
   const color = me?.username === user.username ? me.color : colorFor(user.username);
+  const localStatus = saveState === "error" ? tr("Save failed")
+    : saveState === "saving" ? tr("Saving…") : tr("Saved on this device");
   return (
     <>
       <BarKey
@@ -60,7 +65,7 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
         icon
         ariaLabel={trf`Account: ${user.username}`}
         tip={trf`Signed in as ${user.username}`}
-        tipSub={tr("Sign out")}
+        tipSub={PORTAL_MODE ? localStatus : tr("Sign out")}
         open={open?.kind === "menu"}
         onClick={(event) => toggle("menu", event.currentTarget)}
         menuAnchor
@@ -78,7 +83,9 @@ export function AccountKey({ pictures = false }: { pictures?: boolean }) {
           align="right"
           entries={[
             { label: user.username, disabled: true, onSelect: () => undefined },
-            { label: tr("Sign out"), ruleAbove: true, onSelect: () => void signOut() },
+            PORTAL_MODE
+              ? { label: localStatus, disabled: true, onSelect: () => undefined }
+              : { label: tr("Sign out"), ruleAbove: true, onSelect: () => void signOut() },
           ]}
           onClose={() => setOpen(undefined)}
         />

@@ -5338,7 +5338,7 @@ function addConnectedRecipeNodeToState(
  * a minimized board block nothing, exactly as they render. Footprints are
  * the same estimates the wrap tool uses; overshooting only spreads cards out.
  */
-function projectBlockerRects(project: FactoryProject): PlacementRect[] {
+export function projectBlockerRects(project: FactoryProject): PlacementRect[] {
   const view = computeBoardLevelView(project);
   const frameOrigins = new Map(
     computeOpenBoardRects(view.openBoards).map((rect) => [rect.id, rect] as const),

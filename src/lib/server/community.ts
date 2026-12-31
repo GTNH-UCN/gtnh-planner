@@ -1,4 +1,5 @@
-import { HOME_PATH } from "@/lib/base-path";
+import { readFileSync } from "node:fs";
+import { HOME_PATH, PORTAL_MODE } from "@/lib/base-path";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { entryIconSchema } from "@/lib/model/schemas";
@@ -10,7 +11,7 @@ import {
   localDbFetch,
   localDbUrl,
 } from "./local-db/client";
-import { makeSessionToken, readSessionCookie, SESSION_COOKIE, SESSION_DAYS, verifySessionToken } from "./session";
+import { makeSessionToken, portalAccountId, readSessionCookie, SESSION_COOKIE, SESSION_DAYS, verifySessionToken } from "./session";
 
 export { makeSessionToken, SESSION_COOKIE };
 
@@ -108,7 +109,8 @@ export async function fetchWithDbTimeout(
   try {
     response = await send(input, { ...init, signal });
   } catch (error) {
-    if (controller.signal.aborted && !init?.signal?.aborted) {
+    // 内网服务重启时连接会立即失败。沿用超时的提示和熔断，避免把内部地址发给玩家。
+    if (!init?.signal?.aborted && (controller.signal.aborted || (PORTAL_MODE && error instanceof TypeError))) {
       return dbDownResponse(504);
     }
     throw error;
@@ -132,7 +134,20 @@ export async function fetchWithDbTimeout(
 }
 
 export function isCommunityConfigured(): boolean {
-  return isLocalDb() || Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const key = PORTAL_MODE
+    ? process.env.COMMUNITY_HASH_SALT && process.env.SUPABASE_SERVICE_ROLE_KEY_FILE
+    : process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return isLocalDb() || Boolean(process.env.SUPABASE_URL && key);
+}
+
+function portalServiceKey(): string | undefined {
+  const path = process.env.SUPABASE_SERVICE_ROLE_KEY_FILE;
+  if (!path || !process.env.COMMUNITY_HASH_SALT) return undefined;
+  try {
+    return readFileSync(path, "utf8").trim();
+  } catch (cause) {
+    throw new Error("Portal community credentials are unavailable.", { cause });
+  }
 }
 
 export function getCommunityDb(): SupabaseClient {
@@ -151,16 +166,28 @@ export function getCommunityDb(): SupabaseClient {
   }
   if (!cachedClient) {
     const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const key = PORTAL_MODE ? portalServiceKey() : process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) {
       throw new Error(
-        "Community hub is not configured: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
+        PORTAL_MODE ? "Portal community configuration is incomplete."
+          : "Community hub is not configured: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
       );
     }
 
     cachedClient = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: (input, init) => fetchFromDb(input, init) },
+      global: {
+        fetch: (input, init) => {
+          if (!PORTAL_MODE) return fetchFromDb(input, init);
+          // 内网直连 PostgREST，不经过 Supabase 的 /rest/v1 网关，也没有公共存储服务。
+          const target = new URL(input instanceof Request ? input.url : input);
+          if (target.origin !== new URL(url).origin || !target.pathname.startsWith("/rest/v1/")) {
+            throw new Error("Unexpected PostgREST endpoint.");
+          }
+          target.pathname = target.pathname.slice("/rest/v1".length);
+          return fetchFromDb(target, { ...init, cache: "no-store", redirect: "error" });
+        },
+      },
     });
   }
 
@@ -250,6 +277,26 @@ export interface SessionUser {
  * Throws when the database does not answer (see `loadSessionUser`).
  */
 export async function getSessionUser(request: Request): Promise<SessionUser | undefined> {
+  if (PORTAL_MODE) {
+    const id = portalAccountId(request.headers);
+    if (!id) return undefined;
+    const player = request.headers.get("x-planner-player-name");
+    const username = player && /^[a-zA-Z0-9_]{1,16}$/.test(player)
+      ? player
+      : `成员_${saltedKey(id).slice(0, 10)}`;
+    const user = { id, username, is_admin: false };
+    // 外键使用门户 UUID。数据库唯一用户名与可变、可重用的游戏昵称分开。
+    if (!(await loadSessionUser(id))) {
+      const { error } = await getCommunityDb().from("community_users").upsert({
+        id,
+        username: `p_${Buffer.from(id.replaceAll("-", ""), "hex").toString("base64url")}`,
+        password_hash: "!",
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw new Error("Account lookup failed.");
+      sessionUsers.set(id, { at: Date.now(), user });
+    }
+    return user;
+  }
   const token = readSessionCookie(request.headers.get("cookie"));
   const session = token ? verifySessionToken(token) : undefined;
   return session ? loadSessionUser(session.userId) : undefined;
@@ -296,7 +343,7 @@ export function forgetSessionUsers(): void {
 
 export function isAdminRequest(request: Request): boolean {
   const adminToken = process.env.COMMUNITY_ADMIN_TOKEN;
-  return Boolean(adminToken) && request.headers.get("x-admin-token") === adminToken;
+  return !PORTAL_MODE && Boolean(adminToken) && request.headers.get("x-admin-token") === adminToken;
 }
 
 /** Returns true when the action is allowed; records it when it is. */

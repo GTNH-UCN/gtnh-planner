@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PORTAL_MODE } from "@/lib/base-path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { factoryProjectSchema } from "@/lib/model/schemas";
 import { normalizeLoadedProject } from "@/lib/model/project-normalize";
@@ -266,6 +267,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ plan
     }
 
     if (body.plan !== undefined) {
+      // 更新正文后重新上传预览，截图失败时不继续展示旧内容。
+      if (PORTAL_MODE) update.thumbnail_data_url = null;
       const parsedPlan = factoryProjectSchema.safeParse(body.plan);
       if (!parsedPlan.success) {
         return NextResponse.json({ error: "Plan JSON is not a valid project." }, { status: 400 });
@@ -354,12 +357,14 @@ export async function DELETE(
       throw new Error(error.message);
     }
 
-    // The post's board photograph goes with it. Best-effort: a missing
-    // object (pre-preview posts) is the normal case, not a failure.
-    await db.storage
-      .from(PLAN_PREVIEW_BUCKET)
-      .remove([`${planId}.png`])
-      .catch(() => undefined);
+    if (!PORTAL_MODE) {
+      // The post's board photograph goes with it. Best-effort: a missing
+      // object (pre-preview posts) is the normal case, not a failure.
+      await db.storage
+        .from(PLAN_PREVIEW_BUCKET)
+        .remove([`${planId}.png`])
+        .catch(() => undefined);
+    }
 
     invalidatePlanListCache();
     return NextResponse.json({ ok: true });

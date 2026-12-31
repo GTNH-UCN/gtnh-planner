@@ -13,6 +13,12 @@ export const SESSION_DAYS = 180;
 
 const SESSION_USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** 只有受保护的内网网关可以访问门户版 Planner。账号来自其 Portal 鉴权子请求。 */
+export function portalAccountId(headers: Headers): string | undefined {
+  const id = headers.get("x-planner-account-id");
+  return id && SESSION_USER_ID.test(id) ? id.toLowerCase() : undefined;
+}
+
 function sessionSecret(): string {
   return process.env.COMMUNITY_HASH_SALT ?? "gtnh-factory-hub";
 }

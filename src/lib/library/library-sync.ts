@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { forgetDesignCameras } from "@/lib/designs/design-camera";
 import { sharedSource, type DesignFolder, type DesignSummary } from "@/lib/designs/design-library";
 import {
@@ -287,7 +288,7 @@ function isSignedIn(): boolean {
 
 /** Sync now, or queue one more run if one is under way. */
 export function syncLibraryNow(): Promise<void> {
-  if (!isSignedIn()) {
+  if (PORTAL_MODE || !isSignedIn()) {
     return Promise.resolve();
   }
   if (running) {
@@ -676,6 +677,9 @@ function remoteMetaToSummary(remote: RemoteDesignMeta): DesignSummary {
  * teardown. Mounted once by the app shell.
  */
 export function startLibrarySync(): () => void {
+  // 门户身份只用于主动发布和蓝图，不订阅本地保存，也不启动账号轮询。
+  if (PORTAL_MODE) return () => undefined;
+
   let pollTimer: number | undefined;
   let lastUser: string | undefined;
 

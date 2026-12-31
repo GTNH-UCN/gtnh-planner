@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { BOARD_IMAGE_MAX_BYTES } from "@/lib/community/types";
-import { PLAN_PREVIEW_BUCKET, getPlanPreviewPng } from "@/lib/server/plan-preview";
+import { PORTAL_MODE } from "@/lib/base-path";
+import { BOARD_IMAGE_MAX_BYTES, PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from "@/lib/community/types";
+import { portalAccountId } from "@/lib/server/session";
+import { PLAN_PREVIEW_BUCKET, PNG_DATA_PREFIX, getPlanPreviewPng } from "@/lib/server/plan-preview";
 import {
   getCommunityDb,
   getSessionUser,
@@ -11,7 +13,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * The board photograph a shared link unfurls into. Stored in its own public
+ * The standalone site stores each photograph in its own public
  * bucket AT the plan's id — no schema column, no URL to validate: the card
  * route derives the object name from the id it already has, and re-sharing
  * overwrites in place.
@@ -21,7 +23,7 @@ export const dynamic = "force-dynamic";
  * owns the post gets to stamp it.
  */
 
-const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10];
 
 let bucketReady = false;
 
@@ -59,12 +61,13 @@ export async function POST(
     }
 
     const db = getCommunityDb();
-    const { data: existing } = await db
+    const { data: existing, error: lookupError } = await db
       .from("community_plans")
       .select("id,user_id")
       .eq("id", planId)
-      .single<{ id: string; user_id: string | null }>();
+      .maybeSingle<{ id: string; user_id: string | null }>();
 
+    if (lookupError) return NextResponse.json({ error: "Preview lookup failed." }, { status: 503 });
     if (!existing) {
       return NextResponse.json({ error: "Plan not found." }, { status: 404 });
     }
@@ -84,9 +87,31 @@ export async function POST(
       );
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = Buffer.from(await file.arrayBuffer());
     if (bytes.length < 8 || !PNG_MAGIC.every((byte, index) => bytes[index] === byte)) {
       return NextResponse.json({ error: "The preview must be a PNG." }, { status: 415 });
+    }
+
+    if (PORTAL_MODE) {
+      // 读取 IHDR，避免卡片渲染器按不受限的图片尺寸分配内存。
+      if (bytes.length < 33 || bytes.readUInt32BE(8) !== 13 || bytes.toString("latin1", 12, 16) !== "IHDR") {
+        return NextResponse.json({ error: "The preview must be a PNG." }, { status: 415 });
+      }
+      const width = bytes.readUInt32BE(16);
+      const height = bytes.readUInt32BE(20);
+      if (!width || !height || width > PREVIEW_MAX_WIDTH || height > PREVIEW_MAX_HEIGHT) {
+        return NextResponse.json({ error: "Invalid preview size." }, { status: 400 });
+      }
+      // 自动截图随图纸一起备份、删除。列表的摘要字段不包含图片。
+      const { data, error } = await db.from("community_plans")
+        .update({ thumbnail_data_url: PNG_DATA_PREFIX + bytes.toString("base64") })
+        .eq("id", planId)
+        .eq("user_id", sessionUser.id)
+        .select("id")
+        .maybeSingle();
+      if (error) return NextResponse.json({ error: "Preview upload failed." }, { status: 500 });
+      if (!data) return NextResponse.json({ error: "Plan not found." }, { status: 404 });
+      return NextResponse.json({ ok: true });
     }
 
     await ensureBucket();
@@ -115,13 +140,10 @@ export async function POST(
   }
 }
 
-/**
- * The photograph itself, for the library's preview page. Anyone may look:
- * it is the same picture every chat unfurl already shows.
- */
-export async function GET(_request: Request, context: { params: Promise<{ planId: string }> }) {
+/** 门户版允许作者查看未发布图纸的预览。 */
+export async function GET(request: Request, context: { params: Promise<{ planId: string }> }) {
   const { planId } = await context.params;
-  const png = await getPlanPreviewPng(planId);
+  const png = await getPlanPreviewPng(planId, PORTAL_MODE ? portalAccountId(request.headers) : undefined);
   if (!png) {
     return NextResponse.json({ error: "No preview." }, { status: 404 });
   }
@@ -129,7 +151,7 @@ export async function GET(_request: Request, context: { params: Promise<{ planId
     headers: {
       "Content-Type": "image/png",
       // Re-sharing overwrites in place, so a short cache keeps it honest.
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": PORTAL_MODE ? "private, no-store" : "public, max-age=300",
     },
   });
 }

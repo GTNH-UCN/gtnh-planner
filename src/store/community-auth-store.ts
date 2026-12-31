@@ -13,6 +13,7 @@ interface CommunityAuthStore {
   user?: CommunityUser;
   hasHydrated: boolean;
   isHydrating: boolean;
+  waitingToRetry: boolean;
   hydrate: () => Promise<void>;
   setUser: (user?: CommunityUser) => void;
   signOut: () => Promise<void>;
@@ -25,6 +26,7 @@ export const useCommunityAuthStore = create<CommunityAuthStore>((set, get) => ({
   user: undefined,
   hasHydrated: false,
   isHydrating: false,
+  waitingToRetry: false,
   hydrate: async () => {
     if (get().hasHydrated || get().isHydrating) {
       return;
@@ -32,16 +34,17 @@ export const useCommunityAuthStore = create<CommunityAuthStore>((set, get) => ({
 
     set({ isHydrating: true });
     try {
-      set({ user: await fetchCurrentUser(), hasHydrated: true });
+      set({ user: await fetchCurrentUser(), hasHydrated: true, waitingToRetry: false });
     } catch {
       // The server could not say who this is (its database is down, or the
       // network is): not signed out, so ask again until it can.
+      set({ waitingToRetry: true });
       setTimeout(() => void get().hydrate(), HYDRATE_RETRY_MS);
     } finally {
       set({ isHydrating: false });
     }
   },
-  setUser: (user) => set({ user, hasHydrated: true }),
+  setUser: (user) => set({ user, hasHydrated: true, waitingToRetry: false }),
   signOut: async () => {
     await logoutCommunityUser();
     set({ user: undefined });

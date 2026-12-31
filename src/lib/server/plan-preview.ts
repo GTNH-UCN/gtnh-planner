@@ -1,3 +1,4 @@
+import { PORTAL_MODE } from "@/lib/base-path";
 import type { PlanResourceStat } from "@/lib/community/types";
 import {
   getCommunityDb,
@@ -16,17 +17,27 @@ import {
  */
 
 /**
- * Where the share flow puts each post's board photograph, one object per
+ * In standalone mode the share flow stores one photograph per
  * plan named `<planId>.png`. Deliberately not a table column: the object
  * name is derived from the id the card route already holds, so an old row
  * simply has no object and the card falls back to its icon face.
  */
 export const PLAN_PREVIEW_BUCKET = "plan-previews";
 
-/** The plan's stored board photograph, or undefined when none was uploaded. */
-export async function getPlanPreviewPng(planId: string): Promise<Buffer | undefined> {
+export const PNG_DATA_PREFIX = "data:image/png;base64,";
+
+export async function getPlanPreviewPng(planId: string, viewerId?: string): Promise<Buffer | undefined> {
   if (!isCommunityConfigured()) {
     return undefined;
+  }
+  if (PORTAL_MODE) {
+    // 将可见性与截图放在一次查询中判断，撤回后旧链接立即失效。卡片只读已发布图纸。
+    let query = getCommunityDb().from("community_plans").select("thumbnail_data_url").eq("id", planId);
+    query = viewerId ? query.or(`is_public.eq.true,user_id.eq.${viewerId}`) : query.eq("is_public", true);
+    const { data, error } = await query.maybeSingle<{ thumbnail_data_url: string | null }>();
+    if (error) throw new Error("Preview lookup failed.");
+    const url = data?.thumbnail_data_url;
+    return url?.startsWith(PNG_DATA_PREFIX) ? Buffer.from(url.slice(PNG_DATA_PREFIX.length), "base64") : undefined;
   }
   try {
     const { data, error } = await getCommunityDb()

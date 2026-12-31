@@ -328,6 +328,7 @@ export const useBlueprintStore = create<BlueprintStore>((set, get) => ({
     }
   },
   vote: async (blueprintId, value) => {
+    set({ busyId: blueprintId, publicError: undefined });
     try {
       const result = await voteBlueprint(blueprintId, value);
       const apply = (list: BlueprintSummary[]) =>
@@ -348,6 +349,8 @@ export const useBlueprintStore = create<BlueprintStore>((set, get) => ({
       }));
     } catch (error) {
       set({ publicError: error instanceof Error ? error.message : "Voting failed." });
+    } finally {
+      set((state) => (state.busyId === blueprintId ? { busyId: undefined } : state));
     }
   },
   downloadPublic: async (blueprintId) => {

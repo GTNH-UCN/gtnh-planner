@@ -5,6 +5,7 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "../chrome/mod-panel.css";
 import { Check, Link2, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { useDialogA11y } from "@/lib/hooks/use-dialog-a11y";
 import { normalizeBlueprintTags } from "@/lib/blueprints/types";
 import {
@@ -294,6 +295,8 @@ export function SharePlanDialog({
           <div className="grid place-items-center py-8 text-fg-muted">
             <LoaderCircle className="h-5 w-5 animate-spin" />
           </div>
+        ) : PORTAL_MODE && !user ? (
+          <p role="alert" className="text-sm text-red-500">{tr("Portal account unavailable.")}</p>
         ) : !user ? (
           <div className="space-y-3">
             <p className="text-sm text-fg-subtle">
@@ -325,9 +328,10 @@ export function SharePlanDialog({
             <p className="text-sm">
               {"" + tr("Update") + " "}<span className="font-semibold text-fg">{linkedPost.name}</span> {"" + tr("with the plan as it is now. Its votes and comments stay.") + " "}</p>
             <p className="text-xs text-fg-subtle">
-              {isPublic
-                ? tr("Public: it shows in Community. Anyone who opens it gets their own copy.")
-                : tr("Private: only you can see it. The link opens nothing for anyone else.")}
+              {!isPublic
+                ? tr("Private: only you can see it. The link opens nothing for anyone else.")
+                : PORTAL_MODE ? tr("Only portal members can view and copy this post.")
+                : tr("Public: it shows in Community. Anyone who opens it gets their own copy.")}
             </p>
             {error ? <p className="text-sm text-red-500">{tr(error)}</p> : null}
             <div className="flex flex-wrap gap-2">
@@ -413,6 +417,7 @@ export function SharePlanDialog({
 
             <p className="text-xs text-fg-muted">
               {"" + tr("Posting as") + " "}<span className="font-semibold text-fg">{user.username}</span>
+              {PORTAL_MODE && <span className="ml-2">{tr("Only portal members can view and copy this post.")}</span>}
             </p>
 
             <div className="block text-sm">

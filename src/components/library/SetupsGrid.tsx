@@ -5,6 +5,7 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCommunityUser } from "@/components/community/auth";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { IconPicker, iconSuggestionsFromStats } from "@/components/IconPicker";
 import { formatRelativeDate } from "@/components/shelf-cards";
 import {
@@ -559,7 +560,7 @@ export function SetupsGrid({
         {error ? <p className="mb-2 text-[11px] text-red-400">{tr(error)}</p> : null}
         {needsAccount && !isAuthLoading ? (
           <p className="text-[12px] leading-relaxed text-[var(--mc-ink-muted)]">
-            {"" + tr("Sign in (top right) to see your posts here. Share a design with the Share button in the header, then manage it from this page.") + " "}</p>
+            {PORTAL_MODE ? tr("Portal account unavailable.") : tr("Sign in (top right) to see your posts here. Share a design with the Share button in the header, then manage it from this page.")}</p>
         ) : isLoading && plans.length === 0 ? (
           // Loading is a moment the whole page is about, so it sits in the
           // middle, large, and breathes: not a whisper in the corner.

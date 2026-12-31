@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { factoryProjectSchema } from "@/lib/model/schemas";
 import { calculateThroughput } from "@/lib/solver";
 import { normalizeLoadedProject } from "@/lib/model/project-normalize";
@@ -176,9 +177,9 @@ export async function GET(request: Request) {
       if (cached) {
         return cached;
       }
-      const { data: versionRows } = await db
-        .from("community_plans")
-        .select("game_version")
+      const versionsQuery = db.from("community_plans").select("game_version");
+      if (PORTAL_MODE) versionsQuery.eq("is_public", true);
+      const { data: versionRows } = await versionsQuery
         .limit(1000)
         .returns<Array<{ game_version: string }>>();
       const versions = [

@@ -1,4 +1,4 @@
-import { BASE_PATH } from "@/lib/base-path";
+import { BASE_PATH, PORTAL_MODE } from "@/lib/base-path";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 /**
  * The card a shared plan link unfurls into (1200x630): the plan's name and
  * numbers over its face, drawn server-side from the summary row. The face is
- * the uploaded board photograph (plan-previews bucket), else the plan's icon
+ * the uploaded board photograph (protected by the same visibility rule), else the plan's icon
  * large on its dominant colour, else any resource the plan makes or needs.
  * Inputs and outputs stay in the embed's text (describePlanRow).
  *
@@ -338,7 +338,7 @@ export async function GET(
       headers: {
         // Discord and friends cache aggressively anyway; an hour on the CDN
         // keeps a hot link from re-rendering the card per paste.
-        "Cache-Control": "public, max-age=300, s-maxage=3600",
+        "Cache-Control": PORTAL_MODE ? "private, no-store" : "public, max-age=300, s-maxage=3600",
       },
     },
   );

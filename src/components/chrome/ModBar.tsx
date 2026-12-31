@@ -5,6 +5,7 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import "./chrome.css";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { isCompactViewport, useIsCompactViewport } from "@/lib/compact-view";
 import { usePlanLayout } from "@/components/use-plan-layout";
 import { leaveLibrary, openLibrary, useLibraryTab } from "@/lib/library/library-tab";
@@ -15,7 +16,8 @@ import { subscribeActivePlanChange, useDesignStore } from "@/store/design-store"
 import { stampOpened } from "@/lib/library/last-open";
 import { ensureInteractionHost } from "@/components/flow/clean/interaction";
 import { tipAttrs } from "@/components/flow/clean/interaction";
-import { isEditableKeyboardTarget } from "@/components/flow/keyboard";
+import { isBoardCovered, isEditableKeyboardTarget } from "@/components/flow/keyboard";
+import { BlueprintShelf } from "@/components/BlueprintShelf";
 import { downloadPlanFile } from "@/lib/import-export/open-plan-file";
 import { PastePlanDialog } from "@/components/export/PastePlanDialog";
 import { BarKey, useBarFit, useTopBarFit } from "./bar-parts";
@@ -117,6 +119,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   const [pasting, setPasting] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [blueprintsOpen, setBlueprintsOpen] = useState(false);
   const signedIn = useCommunityAuthStore((state) => Boolean(state.user));
   const username = useCommunityAuthStore((state) => state.user?.username ?? "");
   const faces = useLiveSession((state) => (state.status === "off" ? 0 : state.present.length));
@@ -131,6 +134,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
   useEffect(() => subscribeActivePlanChange(() => {
     setMenu((current) => current?.kind === "share" ? undefined : current);
     setInviting(false);
+    setBlueprintsOpen(false);
   }), []);
 
   // The power unit comes back from storage (the old toolbar restored it; it is gone from plan boards).
@@ -182,6 +186,12 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       void detail;
       return index === 0 ? { ...row, ruleAbove: true } : row;
     }),
+    ...(PORTAL_MODE && !isTaskBoardPlan ? [{
+      label: tr("Blueprints..."),
+      tip: !signedIn ? tr("Portal account unavailable.") : tr("Select cards to save a blueprint, or insert one on the board."),
+      disabled: !signedIn || !activeDesignId || isReadOnly || isBoardCovered(),
+      onSelect: () => setBlueprintsOpen(true),
+    }] : []),
   ];
 
   const openMenuFrom = (kind: "share" | "help", event: MouseEvent<HTMLElement>) => {
@@ -224,7 +234,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         ariaLabel={tr("Plans")}
         width={pictures ? undefined : 42}
         open={library.active}
-        tip={tr("Plans: your plans, the ones shared with you, and Community")}
+        tip={PORTAL_MODE ? tr("Local plans and member posts") : tr("Plans: your plans, the ones shared with you, and Community")}
         // Opens the library on My plans, and shuts it again; its shelves are along its top.
         onClick={() => (library.active ? leaveLibrary() : openLibrary({ kind: "all" }))}
       >
@@ -237,7 +247,7 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         icon={pictures}
         ariaLabel={tr("Share")}
         width={pictures ? undefined : 42}
-        tip={tr("Share this plan: invite people to edit it with you, or send a copy")}
+        tip={PORTAL_MODE ? tr("Send a copy or post it to the members’ community") : tr("Share this plan: invite people to edit it with you, or send a copy")}
         open={menu?.kind === "share"}
         onClick={(event) => openMenuFrom("share", event)}
         menuAnchor
@@ -245,24 +255,26 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
         {pictures ? <PixelIcon name="share" /> : undefined}
       </BarKey>
       <AccountKey pictures={pictures} />
-      <BarKey
-        id="feedback"
-        gap
-        icon
-        open={feedbackOpen}
-        ariaLabel={tr("Feedback")}
-        tip={tr("Feedback: report a bug, share an idea, or ask for help")}
-        onClick={() => {
-          if (feedbackOpen) {
-            closeFeedback();
-            return;
-          }
-          if (!knock(OPEN_FEEDBACK_EVENT)) window.open(HelpLinks.bugReport, "_blank", "noopener,noreferrer");
-        }}
-      >
-        <PixelIcon name="bug" className="mb-bug" />
-      </BarKey>
-      <BarKey id="settings" icon ariaLabel={tr("Settings")} tip={tr("Settings")} onClick={onSettings}>
+      {!PORTAL_MODE && (
+        <BarKey
+          id="feedback"
+          gap
+          icon
+          open={feedbackOpen}
+          ariaLabel={tr("Feedback")}
+          tip={tr("Feedback: report a bug, share an idea, or ask for help")}
+          onClick={() => {
+            if (feedbackOpen) {
+              closeFeedback();
+              return;
+            }
+            if (!knock(OPEN_FEEDBACK_EVENT)) window.open(HelpLinks.bugReport, "_blank", "noopener,noreferrer");
+          }}
+        >
+          <PixelIcon name="bug" className="mb-bug" />
+        </BarKey>
+      )}
+      <BarKey id="settings" gap={PORTAL_MODE} icon ariaLabel={tr("Settings")} tip={tr("Settings")} onClick={onSettings}>
         <PixelIcon name="gear" />
       </BarKey>
       <BarKey
@@ -305,6 +317,9 @@ export function ModBar({ onShare, onScreenshot, onSettings, onChangelog, onDevMe
       {/* Outside the bar: its stacking context (z 30) would put the box under the side columns and drawers. */}
       {pasting ? <PastePlanDialog onClose={() => setPasting(false)} /> : null}
       {inviting ? <PlanShareDialog onClose={() => setInviting(false)} /> : null}
+      {PORTAL_MODE && blueprintsOpen && activeDesignId && signedIn ? (
+        <BlueprintShelf designId={activeDesignId} onClose={() => setBlueprintsOpen(false)} />
+      ) : null}
     </>
   );
 }

@@ -5,6 +5,7 @@ import { useLocaleRevision } from "@/lib/i18n/use-locale";
 import { LoaderCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCommunityUser } from "@/components/community/auth";
+import { PORTAL_MODE } from "@/lib/base-path";
 import { formatRelativeDate } from "@/components/shelf-cards";
 import { deletePlanComment, listPlanComments, postPlanComment } from "@/lib/community/client";
 import type { CommunityComment } from "@/lib/community/types";
@@ -167,7 +168,7 @@ export function PlanComments({ planId }: { planId: string }) {
               void post();
             }
           }}
-          placeholder={user ? tr("Add a comment") : tr("Sign in to comment")}
+          placeholder={user || PORTAL_MODE ? tr("Add a comment") : tr("Sign in to comment")}
           aria-label={tr("Your comment")} data-ui-label={"Your comment"}
           className="h-9 min-w-0 flex-1 bg-transparent px-2.5 text-[12px] text-neutral-100 outline-none placeholder:text-[var(--mc-ink-muted)] disabled:cursor-default"
         />
